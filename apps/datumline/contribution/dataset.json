@@ -1,38 +1,52 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "datumline-noaa-coops",
-  "version": "1.0.0",
-  "description": "2025-01-01 through 2026-12-31 evaluation mirror of NOAA Tides & Currents. 302 active nationwide water-level stations with real NOAA station photographs, 901 3-region tide-prediction stations, 978 3-region current station-bins, 30 core 6-minute/hourly water-level & meteorological stations (1,758,261 raw water-level measurements collected), 143 Sea Level Trends stations, 283 Extreme Water Level stations, and 110 High Tide Flooding Outlook stations.",
+  "version": "2.0.0",
+  "description": "2025-01-01 through 2026-12-31 mirror of NOAA Tides & Currents. 302 active and 2,932 historic nationwide water-level stations, all 2,312 real NOAA station photographs (1,763 on active stations), all 3,502 nationwide tide-prediction stations, all 5,860 nationwide current station-bins (334 in CA), all 43 NOAA PORTS programs, all 16 NOAA OFS models, 30 NOAA CO-OPS news articles, and 33 Core Stations with continuous 2025-01-01..2026-11-18T17:00:00Z 6-minute water-level readings (5,125,327 in compressed repo archive) and hourly/6-minute meteorological readings (5,221,523 channel readings).",
   "record_source_ids": [
     "coops",
     "coops-photos",
+    "usgs-tnm",
     "synthetic-account"
   ],
   "sources": [
     {
       "source_id": "coops",
       "kind": "collected",
-      "description": "NOAA CO-OPS Metadata API (mdapi), Data Products API (dpapi), and DataGetter API (datagetter) across active water-level, tide-prediction, current-prediction, meteorological, sea-level, extreme-water, and high-tide-flooding products.",
+      "description": "NOAA CO-OPS Metadata API (mdapi), Data Products API (dpapi), DataGetter API (datagetter), and CO-OPS CMS across water-level, historic, tide-prediction, current-prediction, PORTS, OFS, meteorological, sea-level, extreme-water, high-tide-flooding, and news products.",
       "uri": "https://api.tidesandcurrents.noaa.gov/",
       "license": "US public domain (17 U.S.C. 105, NOAA/NOS/CO-OPS)",
       "usage": "permitted",
       "generation": null,
       "collection": {
-        "method": "Public NOAA CO-OPS HTTP JSON APIs",
-        "collected_at": "2026-12-31T08:18:37+00:00"
+        "method": "Public NOAA CO-OPS HTTP JSON/HTML APIs",
+        "collected_at": "2027-01-02T01:55:59+00:00"
       }
     },
     {
       "source_id": "coops-photos",
       "kind": "collected",
-      "description": "Official NOAA CO-OPS station photographs from cdn.tidesandcurrents.noaa.gov/assets/stationphotos/.",
+      "description": "Official NOAA CO-OPS station photographs, OFS forecast plots, and news photographs from cdn.tidesandcurrents.noaa.gov and tidesandcurrents.noaa.gov.",
       "uri": "https://cdn.tidesandcurrents.noaa.gov/assets/stationphotos/",
       "license": "US public domain (17 U.S.C. 105, NOAA/NOS/CO-OPS)",
       "usage": "permitted",
       "generation": null,
       "collection": {
-        "method": "Public NOAA station photo CDN",
-        "collected_at": "2026-12-31T08:18:37+00:00"
+        "method": "Public NOAA station photo & OFS CDN",
+        "collected_at": "2027-01-02T01:55:59+00:00"
+      }
+    },
+    {
+      "source_id": "usgs-tnm",
+      "kind": "collected",
+      "description": "USGS The National Map (USGSTopo) and NOAA Maritime Chart Service (ENCOnline) public-domain basemap exports for station and PORTS locator maps, plus US Census Bureau 2023 ZCTA Gazetteer coordinates.",
+      "uri": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer",
+      "license": "US public domain (17 U.S.C. 105, USGS / NOAA / US Census Bureau)",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Public USGS/NOAA ArcGIS REST export & Census ZCTA Gazetteer",
+        "collected_at": "2027-01-02T01:55:59+00:00"
       }
     },
     {
@@ -46,23 +60,28 @@
       "generation": {
         "method": "Deterministic account fixture and seeded AR(1) subtidal residual tail",
         "tool": "apps/datumline/scripts/build_catalog.py",
-        "tool_version": "2.0",
+        "tool_version": "3.0",
         "seed": 472,
         "parameters": {}
       }
     }
   ],
   "transformations": [
-    "All 302 active US NOAA CO-OPS water-level stations nationwide (mdapi type=waterlevels, expanded with details, datums, superseded datums, flood levels, sensors, 37 harmonic constituents, bench marks + 'How to reach' text, nearby stations, disclaimers, and 453 real NOAA station photographs across 293 stations); 901 harmonic and subordinate tide-prediction stations across California, Gulf of Mexico (TX/LA/MS/AL/FL), and New England (ME/NH/MA/RI/CT) backed by 2025-2026 high/low and hourly harmonic series and official tidepredoffsets; 978 tidal-current station-bins across CA, Gulf, and New England (every depth bin included, e.g. all 3 bins of SFB1203) backed by 2025-2026 max/slack series and currentpredictionoffsets; continuous 6-minute water-level observations (2026-10-01 through 2026-11-18T17:00:00Z across all 30 core gauges in CA/Gulf/NE, plus full 2025-01-01..2026-11-18T17:00:00Z 6-minute series on regional anchors 9414290, 8443970, 8418150, 8771450 and 100% hourly/high-low/monthly series across 2025-01..2026-11 on all 30 core gauges; 1,376,879 pre-clock readings in seed and 36,030 post-clock archived readings in replay); 2025-2026 hourly and Nov 2026 6-minute meteorological/oceanographic observations across the 30 core gauges; all 143 NOAA Sea Level Trends stations, 283 Extreme Water Level / Top-10 stations, and 110 High Tide Flooding Outlook stations.",
+    "Full 100% nationwide NOAA CO-OPS station & product catalogs plus 33-station continuous 6-minute observation archive: (1) all 302/302 active US water-level stations nationwide with datums (including HAT, LAT, Max/Min observed tides), superseded datums, flood thresholds, sensors, 37 harmonic constituents, bench marks + 'How to reach' text, Data Inventory timelines, real USGS National Map / NOAA ENC static locator maps, and all 1,763 active-station NOAA photographs (2,312 total photographs across active & historic sites); (2) all 2,932 historic NOAA water-level stations nationwide with coordinates and established/removed dates; (3) all 3,502 NOAA tide-prediction stations nationwide (1,260 Harmonic + 2,242 Subordinate across every US state, territory & island group); (4) all 5,860 NOAA current-prediction station-bins nationwide (including all 334 California bins); (5) all 43 real NOAA PORTS programs, all 16 real NOAA Operational Forecast Systems with domain maps & saved static forecast plots, and 30 real NOAA CO-OPS News articles with photographs up to 2026-11-18; (6) continuous 2025-01-01 through 2026-11-18T17:00:00Z 6-minute water-level readings (5,125,327 pre-clock readings compressed in data/readings.json.gz + 39,897 post-clock archived readings in replay) and full 1-hour + 6-minute meteorological/oceanographic readings (5,221,523 channel readings) across 33 Core Stations covering California, Gulf of Mexico, New England, and #832 coastal/Great-Lakes standard cities (NYC, LA, Chicago, Houston, Philadelphia, San Diego, San Jose); (7) all 143 Sea Level Trend stations (with 1900-2026 monthly MSL series & 2022 projections, keeping unpublished trends null), 285 Extreme Water Level / Top-10 stations, and 110 High Tide Flooding Outlook stations.",
     "water_level_stations | 302 | real, public",
-    "tide_prediction_stations | 901 | real, public",
-    "current_stations | 978 | real, public",
-    "tide_predictions | 2760 | real, public",
-    "current_predictions | 3720 | real, public",
-    "water_level_observations | 4692 | real, public",
-    "meteorological_observations | 818 | real, public",
+    "historic_water_level_stations | 2932 | real, public",
+    "tide_prediction_stations | 3502 | real, public",
+    "current_stations | 5860 | real, public",
+    "secondary_stations | 287 | real, public",
+    "ports_systems | 43 | real, public",
+    "ofs_systems | 16 | real, public",
+    "news_articles | 30 | real, public",
+    "tide_predictions | 4824 | real, public",
+    "current_predictions | 7512 | real, public",
+    "water_level_observations | 716 | real, public",
+    "meteorological_observations | 907 | real, public",
     "sea_level_trends | 143 | real, public",
-    "extreme_water_levels | 283 | real, public",
+    "extreme_water_levels | 285 | real, public",
     "high_tide_flooding | 110 | real, public",
     "favorites | 5 | private, synthetic",
     "accounts | 1 | private, synthetic"
@@ -79,6 +98,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Pending maintainer review of expanded NOAA Tides & Currents scale, station photographs, and layout comparison."
+    "notes": "Full nationwide NOAA Tides & Currents station/product/photo coverage, compressed 2025-2026 6-minute archive, external Hugging Face dataset loader, and #633/#832 report."
   }
 }

@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const catalog = require('../data/catalog.json');
+const { catalog } = require('../domain/ocean.cjs');
 const events = require('../fixtures/events/nov_dec_2026.json');
 const seed = require('../data/account_seed.json');
 const minimal = require('../fixtures/minimal.json');
@@ -33,7 +33,7 @@ assert.deepEqual(catalog.favorites, seed.favorites);
 assert.equal(seed.readings.length, 0);
 assert.equal(seed.met_readings.length, 0);
 
-// 1. Pre-clock water-level observations (strictly <= cut)
+// 1. Pre-clock water-level observations hydrated from data/readings.json.gz (strictly <= cut)
 let pastCutoffInSeed = 0;
 for (const r of catalog.water_level_observations) {
   const startMs = Date.parse(r.timestamp);
@@ -57,7 +57,7 @@ for (const r of catalog.water_level_observations) {
   }
 }
 
-// 2. Pre-clock meteorological observations (strictly <= cut)
+// 2. Pre-clock meteorological observations hydrated from data/readings.json.gz (strictly <= cut)
 for (const r of catalog.meteorological_observations) {
   const startMs = Date.parse(r.timestamp);
   const stepMs = (r.step_min || 60) * 60000;
@@ -80,7 +80,7 @@ for (const r of catalog.meteorological_observations) {
   }
 }
 
-// 3. 2025-2026 Tide & Current Predictions
+// 3. 2025-2026 Tide & Current Predictions hydrated from data/readings.json.gz
 for (const r of catalog.tide_predictions) {
   const mStart = Date.parse(r.timestamp);
   for (const h of r.hilo || []) count('real.tide_hilo', mStart + h[0] * 60000);
@@ -136,8 +136,12 @@ console.log(
       last: dates.at(-1),
       catalog_counts: {
         water_level_stations: catalog.water_level_stations.length,
+        historic_water_level_stations: (catalog.historic_water_level_stations || []).length,
         tide_prediction_stations: catalog.tide_prediction_stations.length,
         current_stations: catalog.current_stations.length,
+        ports_systems: (catalog.ports_systems || []).length,
+        ofs_systems: (catalog.ofs_systems || []).length,
+        news_articles: (catalog.news_articles || []).length,
         sea_level_trends: catalog.sea_level_trends.length,
         extreme_water_levels: catalog.extreme_water_levels.length,
         high_tide_flooding: catalog.high_tide_flooding.length,

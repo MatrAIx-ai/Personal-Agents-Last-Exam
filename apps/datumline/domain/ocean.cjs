@@ -1,10 +1,101 @@
 'use strict';
-const catalog = require('../data/catalog.json');
+const fs = require('node:fs');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const { execFileSync } = require('node:child_process');
+
+const NOAA_NO_DATA_MSG =
+  'No data was found. This product may not be offered at this station, or there may not be any data available during the requested time period.';
 
 function fail(code, message) {
   throw Object.assign(new Error(message), { code });
 }
 
+/* ---------- Compressed Repo & External / Hugging Face Complete Dataset Loader ---------- */
+function readJsonOrGz(filePath) {
+  if (fs.existsSync(filePath + '.gz')) {
+    return JSON.parse(zlib.gunzipSync(fs.readFileSync(filePath + '.gz')).toString('utf8'));
+  }
+  if (fs.existsSync(filePath)) {
+    const raw = fs.readFileSync(filePath);
+    const buf = filePath.endsWith('.gz') ? zlib.gunzipSync(raw) : raw;
+    return JSON.parse(buf.toString('utf8'));
+  }
+  return null;
+}
+
+function resolveDataDir() {
+  const defaultDir = path.join(__dirname, '../data');
+  if (process.env.DATUMLINE_DATA_DIR && fs.existsSync(process.env.DATUMLINE_DATA_DIR)) {
+    return path.resolve(process.env.DATUMLINE_DATA_DIR);
+  }
+  const remoteBase =
+    process.env.DATUMLINE_DATA_URL ||
+    (process.env.DATUMLINE_HF_REPO
+      ? `https://huggingface.co/datasets/${process.env.DATUMLINE_HF_REPO.replace(/^\/+|\/+$/g, '')}/resolve/main`
+      : '');
+  if (remoteBase) {
+    const cacheDir = path.resolve(process.cwd(), '.artifacts/hf_dataset_cache');
+    fs.mkdirSync(cacheDir, { recursive: true });
+    for (const fname of ['catalog.json.gz', 'readings.json.gz', 'zips.json.gz']) {
+      const dest = path.join(cacheDir, fname);
+      if (!fs.existsSync(dest) || fs.statSync(dest).size === 0) {
+        try {
+          execFileSync(
+            'curl',
+            ['-fsSL', '--connect-timeout', '15', '--max-time', '180', `${remoteBase.replace(/\/+$/, '')}/${fname}`, '-o', dest],
+            { stdio: 'ignore' },
+          );
+        } catch {
+          try {
+            fs.unlinkSync(dest);
+          } catch {}
+        }
+      }
+    }
+    if (fs.existsSync(path.join(cacheDir, 'catalog.json.gz')) || fs.existsSync(path.join(cacheDir, 'catalog.json'))) {
+      return cacheDir;
+    }
+  }
+  return defaultDir;
+}
+
+const DATA_DIR = resolveDataDir();
+const catalog =
+  readJsonOrGz(path.join(DATA_DIR, 'catalog.json')) ||
+  readJsonOrGz(path.join(__dirname, '../data/catalog.json')) ||
+  { water_level_stations: [] };
+
+const readingsPack =
+  readJsonOrGz(path.join(DATA_DIR, 'readings.json')) ||
+  readJsonOrGz(path.join(__dirname, '../data/readings.json')) ||
+  null;
+
+const zipTable =
+  readJsonOrGz(path.join(DATA_DIR, 'zips.json')) ||
+  readJsonOrGz(path.join(__dirname, '../data/zips.json')) ||
+  {};
+
+// Hydrate compressed series payloads onto catalog records in-memory
+if (readingsPack && typeof readingsPack === 'object') {
+  const hydrate = (arr, bucket) => {
+    if (!Array.isArray(arr) || !bucket) return;
+    for (const r of arr) {
+      const extra = bucket[r.id];
+      if (extra && typeof extra === 'object') Object.assign(r, extra);
+    }
+  };
+  hydrate(catalog.tide_predictions, readingsPack.tp);
+  hydrate(catalog.current_predictions, readingsPack.cp);
+  hydrate(catalog.water_level_observations, readingsPack.wlo);
+  hydrate(catalog.meteorological_observations, readingsPack.met);
+  hydrate(catalog.sea_level_trends, readingsPack.slt);
+  hydrate(catalog.tide_prediction_stations, readingsPack.tps_hc);
+  hydrate(catalog.current_stations, readingsPack.cps_hc);
+  if (readingsPack.static_pages && !catalog.static_pages) catalog.static_pages = readingsPack.static_pages;
+}
+
+/* ---------- Numeric, Coordinate & Time Helpers ---------- */
 const parseMs = (s) => {
   if (typeof s === 'number') return s;
   if (!s || typeof s !== 'string') return NaN;
@@ -18,32 +109,109 @@ const isoUtc = (ms) => new Date(ms).toISOString().replace('.000', '');
 const round2 = (x) => Math.round(x * 100) / 100;
 const round3 = (x) => Math.round(x * 1000) / 1000;
 
-const CARDINALS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-const degToCardinal = (deg) => (deg == null || !Number.isFinite(deg) ? null : CARDINALS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16]);
+function formatLatDmm(lat) {
+  if (lat == null || !Number.isFinite(Number(lat))) return 'N/A';
+  const v = Number(lat);
+  const hemi = v < 0 ? 'S' : 'N';
+  const abs = Math.abs(v);
+  let deg = Math.floor(abs);
+  let min = Math.round((abs - deg) * 600) / 10;
+  if (min >= 60) {
+    deg += 1;
+    min = 0;
+  }
+  return `${deg}° ${min.toFixed(1)}' ${hemi}`;
+}
 
-// Build O(1) lookup tables
+function formatLonDmm(lon) {
+  if (lon == null || !Number.isFinite(Number(lon))) return 'N/A';
+  const v = Number(lon);
+  const hemi = v < 0 ? 'W' : 'E';
+  const abs = Math.abs(v);
+  let deg = Math.floor(abs);
+  let min = Math.round((abs - deg) * 600) / 10;
+  if (min >= 60) {
+    deg += 1;
+    min = 0;
+  }
+  return `${deg}° ${min.toFixed(1)}' ${hemi}`;
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const toRad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * toRad;
+  const dLon = (lon2 - lon1) * toRad;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function parseSearchGeo(qRaw) {
+  const q = String(qRaw || '').trim();
+  if (!q) return null;
+  // 5-digit US ZIP code
+  const zm = q.match(/^(\d{5})(?:-\d{4})?$/);
+  if (zm && zipTable[zm[1]]) {
+    const [lat, lon] = zipTable[zm[1]];
+    return { kind: 'zip', zip: zm[1], latitude: lat, longitude: lon, radius_km: 120 };
+  }
+  // lat,lon or lat lon coordinate pair (e.g. "38,-122", "37.806, -122.466")
+  const cm = q.match(/^([+-]?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*([+-]?\d{1,3}(?:\.\d+)?)$/);
+  if (cm) {
+    const lat = Number(cm[1]);
+    const lon = Number(cm[2]);
+    if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+      return { kind: 'coords', latitude: lat, longitude: lon, radius_km: 160 };
+    }
+  }
+  return null;
+}
+
+const CARDINALS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const degToCardinal = (deg) =>
+  deg == null || !Number.isFinite(deg) ? null : CARDINALS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+
+/* ---------- O(1) Nationwide Station & Product Indexes ---------- */
 const wlStations = catalog.water_level_stations || [];
+const historicWlStations = catalog.historic_water_level_stations || [];
 const tpStations = catalog.tide_prediction_stations || [];
 const cpStations = catalog.current_stations || [];
+const secondaryStations = catalog.secondary_stations || [];
+const portsSystems = catalog.ports_systems || [];
+const ofsSystems = catalog.ofs_systems || [];
+const newsArticles = catalog.news_articles || [];
+const staticPages = catalog.static_pages || {};
+
+for (const list of [wlStations, historicWlStations, tpStations, cpStations, secondaryStations]) {
+  for (const s of list) {
+    if (!s.lat_dmm && s.latitude != null) s.lat_dmm = formatLatDmm(s.latitude);
+    if (!s.lon_dmm && s.longitude != null) s.lon_dmm = formatLonDmm(s.longitude);
+  }
+}
 
 const wlById = new Map(wlStations.map((s) => [s.station_id, s]));
+const historicWlById = new Map(historicWlStations.map((s) => [s.station_id, s]));
 const tpById = new Map(tpStations.map((s) => [s.station_id, s]));
-const cpByBinId = new Map(cpStations.map((s) => [s.bin_id, s]));
+const secById = new Map(secondaryStations.map((s) => [s.station_id, s]));
+const cpByBinId = new Map();
 const cpByStationId = new Map();
 for (const c of cpStations) {
+  if (!cpByBinId.has(c.bin_id)) cpByBinId.set(c.bin_id, c);
   const arr = cpByStationId.get(c.station_id) || [];
-  arr.push(c);
+  if (!arr.some((x) => x.bin_id === c.bin_id)) arr.push(c);
   cpByStationId.set(c.station_id, arr);
 }
 for (const arr of cpByStationId.values()) {
-  arr.sort((a, b) => (a.depth_ft ?? 9999) - (b.depth_ft ?? 9999) || String(b.bin).localeCompare(String(a.bin)));
+  arr.sort((a, b) => (a.depth_ft ?? 9999) - (b.depth_ft ?? 9999) || String(a.bin).localeCompare(String(b.bin)));
 }
 
+const portsByCode = new Map(portsSystems.map((p) => [p.code.toLowerCase(), p]));
+const ofsByCode = new Map(ofsSystems.map((o) => [o.code.toLowerCase(), o]));
 const slTrendsById = new Map((catalog.sea_level_trends || []).map((r) => [r.station_id, r]));
 const ewlById = new Map((catalog.extreme_water_levels || []).map((r) => [r.station_id, r]));
 const htfById = new Map((catalog.high_tide_flooding || []).map((r) => [r.station_id, r]));
 
-// Group monthly/daily records by station_id
 const tpRawByStation = new Map();
 for (const r of catalog.tide_predictions || []) {
   let list = tpRawByStation.get(r.station_id);
@@ -85,54 +253,107 @@ for (const r of catalog.meteorological_observations || []) {
 }
 
 function getWaterStation(id) {
-  return wlById.get(id) || fail('station_not_found', 'Unknown water-level station ' + id);
+  return (
+    wlById.get(id) ||
+    historicWlById.get(id) ||
+    secById.get(id) ||
+    fail('station_not_found', 'Unknown water-level station ' + id)
+  );
 }
 
 function getTideStation(id) {
-  return tpById.get(id) || wlById.get(id) || fail('station_not_found', 'Unknown tide station ' + id);
+  return (
+    tpById.get(id) ||
+    wlById.get(id) ||
+    historicWlById.get(id) ||
+    fail('station_not_found', 'Unknown tide station ' + id)
+  );
 }
 
 function getCurrentBin(id) {
   if (cpByBinId.has(id)) return cpByBinId.get(id);
   if (cpByStationId.has(id)) return cpByStationId.get(id)[0];
+  if (secById.has(id) && secById.get(id).station_type === 'currents') return secById.get(id);
   fail('station_not_found', 'Unknown current prediction station or bin ' + id);
 }
 
 function findAnyStation(id) {
-  if (wlById.has(id)) return { kind: 'water_level', record: wlById.get(id) };
-  if (tpById.has(id)) return { kind: 'tide_prediction', record: tpById.get(id) };
-  if (cpByBinId.has(id)) return { kind: 'current', record: cpByBinId.get(id) };
-  if (cpByStationId.has(id)) return { kind: 'current', record: cpByStationId.get(id)[0] };
-  fail('station_not_found', 'Unknown NOAA station ' + id);
+  const clean = String(id || '').trim();
+  if (wlById.has(clean)) return { kind: 'water_level', record: wlById.get(clean) };
+  if (cpByBinId.has(clean)) return { kind: 'current', record: cpByBinId.get(clean) };
+  if (cpByStationId.has(clean)) return { kind: 'current', record: cpByStationId.get(clean)[0] };
+  if (tpById.has(clean)) return { kind: 'tide_prediction', record: tpById.get(clean) };
+  if (historicWlById.has(clean)) return { kind: 'historic_water_level', record: historicWlById.get(clean) };
+  if (secById.has(clean)) return { kind: secById.get(clean).station_type || 'secondary', record: secById.get(clean) };
+  // Base ID before underscore fallback
+  if (clean.includes('_')) {
+    const base = clean.split('_')[0];
+    if (cpByStationId.has(base)) return { kind: 'current', record: cpByStationId.get(base)[0] };
+    if (wlById.has(base)) return { kind: 'water_level', record: wlById.get(base) };
+    if (historicWlById.has(base)) return { kind: 'historic_water_level', record: historicWlById.get(base) };
+    if (secById.has(base)) return { kind: 'secondary', record: secById.get(base) };
+  }
+  fail('station_not_found', 'Unknown NOAA station ' + clean);
+}
+
+function matchesRegionFilter(station, regQuery) {
+  if (!regQuery) return true;
+  const rq = regQuery.toLowerCase().trim();
+  const reg = String(station.region || '').toLowerCase();
+  const area = String(station.area || station.state_name || '').toLowerCase();
+  const st = String(station.state || '').toLowerCase();
+  const sub = String(station.subregion || '').toLowerCase();
+  if (reg.includes(rq) || area.includes(rq) || st === rq || sub.includes(rq)) return true;
+  // Composite region aliases used on NOAA Home & Map
+  if (rq === 'gulf coast' || rq === 'gulf of mexico') {
+    return reg === 'gulf coast' || reg === 'gulf of mexico';
+  }
+  if (rq.includes('mid-atlantic') || rq.includes('southeast') || rq === 'east coast') {
+    if (reg === 'great lakes') return false;
+    const lat = Number(station.latitude);
+    const lon = Number(station.longitude);
+    const isEastFl = st === 'fl' && (lat >= 28.0 ? lon >= -81.7 : lon >= -80.9);
+    if (reg === 'mid-atlantic' || reg === 'southeast' || isEastFl || ['ny', 'nj', 'pa', 'de', 'md', 'dc', 'va', 'nc', 'sc', 'ga'].includes(st)) {
+      if (rq === 'mid-atlantic' && !rq.includes('southeast')) return reg === 'mid-atlantic';
+      if (rq === 'southeast' && !rq.includes('mid-atlantic')) return reg === 'southeast' || isEastFl;
+      return true;
+    }
+  }
+  if (rq === 'lake america' || rq === 'lake ontario') {
+    return area.includes('lake ontario') || area.includes('st. lawrence');
+  }
+  if (rq === 'hawaii & pacific islands' || rq === 'pacific islands' || rq === 'pacific') {
+    return reg === 'pacific islands' || st === 'hi' || area.includes('pacific') || area.includes('hawaii');
+  }
+  if (rq.includes('caribbean') || rq.includes('puerto rico') || rq.includes('bermuda')) {
+    return reg.includes('caribbean') || ['pr', 'vi', 'bermuda'].includes(st) || area.includes('caribbean') || area.includes('bermuda');
+  }
+  if (rq === 'northeast' || rq === 'new england') {
+    return reg === 'new england' || ['me', 'nh', 'ma', 'ri', 'ct'].includes(st);
+  }
+  return false;
 }
 
 function datumShiftFt(station, datum = 'MLLW') {
   const key = datum === 'NAVD' ? 'NAVD88' : datum.toUpperCase();
   if (key === 'MLLW') return 0;
-  const map = station.datums_mllw_ft || (wlById.get(station.station_id)?.datums_mllw_ft) || null;
+  const map =
+    station.datums_mllw_ft ||
+    wlById.get(station.station_id)?.datums_mllw_ft ||
+    historicWlById.get(station.station_id)?.datums_mllw_ft ||
+    null;
   if (map && map[key] != null && Number.isFinite(map[key])) return map[key];
   fail('datum_not_supported', key + ' is unavailable at station ' + station.station_id);
 }
 
-function convertLen(ft, units = 'standard') {
-  if (ft == null || !Number.isFinite(ft)) return null;
-  return units === 'metric' ? round3(ft * 0.3048) : round2(ft);
-}
-
-function convertTemp(f, units = 'standard') {
-  if (f == null || !Number.isFinite(f)) return null;
-  return units === 'metric' ? round2(((f - 32) * 5) / 9) : round2(f);
-}
-
-function convertWind(kn, units = 'standard') {
-  if (kn == null || !Number.isFinite(kn)) return null;
-  return units === 'metric' ? round2(kn * 0.514444) : round2(kn);
-}
-
-function convertCurrent(kn, units = 'knots') {
-  if (kn == null || !Number.isFinite(kn)) return null;
-  return units === 'cm_sec' ? round2(kn * 51.4444) : round2(kn);
-}
+const convertLen = (ft, units = 'standard') =>
+  ft == null || !Number.isFinite(ft) ? null : units === 'metric' ? round3(ft * 0.3048) : round2(ft);
+const convertTemp = (f, units = 'standard') =>
+  f == null || !Number.isFinite(f) ? null : units === 'metric' ? round2(((f - 32) * 5) / 9) : round2(f);
+const convertWind = (kn, units = 'standard') =>
+  kn == null || !Number.isFinite(kn) ? null : units === 'metric' ? round2(kn * 0.514444) : round2(kn);
+const convertCurrent = (kn, units = 'knots') =>
+  kn == null || !Number.isFinite(kn) ? null : units === 'cm_sec' ? round2(kn * 51.4444) : round2(kn);
 
 const dtfCache = new Map();
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -195,6 +416,7 @@ function getZoneParts(utcMs, station, timeZone = 'LST_LDT') {
     time12,
     iso: `${yyyy}-${mm}-${dd}T${time24}:00${offStr}`,
     zoneLabel,
+    offsetMin,
     year: yyyy,
     month: +mm,
     dayNum: +dd,
@@ -211,7 +433,6 @@ function parseRangeInZone(startStr, endStr, station, timeZone = 'GMT', maxDays =
       if (timeZone === 'LST' || !station.observe_dst || !station.time_zone) {
         return baseUtc - offHr * 3600000;
       }
-      // Two-pass exact IANA wall-time inversion
       const guess = baseUtc - offHr * 3600000;
       const p = getZoneParts(guess, station, 'LST_LDT');
       const gotAsUtc = Date.parse(`${p.date}T${p.time24}:00Z`);
@@ -233,60 +454,83 @@ function parseRangeInZone(startStr, endStr, station, timeZone = 'GMT', maxDays =
   return [a, b];
 }
 
-// Unpack & cache harmonic tide series per station
-const tideSeriesCache = new Map();
-
-function buildHarmonicTideSeries(stationId) {
-  if (tideSeriesCache.has(stationId)) return tideSeriesCache.get(stationId);
-  const recs = tpRawByStation.get(stationId) || [];
-  if (!recs.length) {
-    // Fallback: synthesize from 37 harmonic constituents if present on active gauge
-    const wl = wlById.get(stationId);
-    if (wl && wl.constituents && wl.constituents.length) {
-      const built = synthesizeFromConstituents(wl);
-      tideSeriesCache.set(stationId, built);
-      return built;
-    }
-    return null;
+function lowerBound(arr, t, getT) {
+  let lo = 0,
+    hi = arr.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (getT(arr[mid]) < t) lo = mid + 1;
+    else hi = mid;
   }
-  const hilo = [];
-  const hourlyMap = new Map();
-  for (const r of recs) {
-    const mStart = Date.parse(r.timestamp);
-    if (Array.isArray(r.hilo)) {
-      for (const item of r.hilo) {
-        const t = mStart + item[0] * 60000;
-        hilo.push({ t, h: item[1] / 100, type: item[2] ? 'H' : 'L' });
-      }
-    }
-    if (Array.isArray(r.hourly)) {
-      for (let i = 0; i < r.hourly.length; i++) {
-        if (r.hourly[i] != null) hourlyMap.set(mStart + i * 3600000, r.hourly[i] / 100);
-      }
-    }
-  }
-  hilo.sort((a, b) => a.t - b.t);
-  // Deduplicate boundary turns
-  const dedupHilo = [];
-  for (const x of hilo) {
-    if (!dedupHilo.length || x.t > dedupHilo.at(-1).t) dedupHilo.push(x);
-  }
-  for (const x of dedupHilo) {
-    if (!hourlyMap.has(x.t)) hourlyMap.set(x.t, x.h);
-  }
-  const knots = [...hourlyMap.entries()].sort((a, b) => a[0] - b[0]);
-  const res = { hilo: dedupHilo, knots, hasHourly: hourlyMap.size > dedupHilo.length + 24 };
-  tideSeriesCache.set(stationId, res);
-  return res;
+  return lo;
 }
 
-function synthesizeFromConstituents(wl) {
-  // Deterministic constituent synthesis anchored around MSL for stations without pre-tabulated TP rows
-  const msl = wl.datums_mllw_ft?.MSL ?? 0;
+/* ---------- Schureman Equilibrium Arguments (2025-01-01 00:00 GMT) + Constituent Synthesis ---------- */
+// Fundamental Doodson astronomical longitudes at 2025-01-01 00:00 UTC (degrees)
+function astroV0_2025() {
+  // J2000 days to 2025-01-01 00:00 UT = 9131.5 -> Julian centuries T = 0.2500068446
+  const T = 9131.5 / 36525;
+  const mod = (x) => ((x % 360) + 360) % 360;
+  const s = mod(218.3164477 + 481267.88123421 * T); // Moon mean longitude
+  const h = mod(280.4664567 + 36000.76982779 * T); // Sun mean longitude
+  const p = mod(83.3532465 + 4069.0137287 * T); // Lunar perigee
+  const N = mod(125.04452 - 1934.136261 * T); // Lunar ascending node (2025 ~ 358.8 deg -> near nodal max!)
+  const p1 = mod(282.937348 + 1.7195366 * T); // Solar perigee
+  const Nr = (N * Math.PI) / 180;
+  const cosN = Math.cos(Nr),
+    sinN = Math.sin(Nr);
+  // Schureman nodal factors f & u around N
+  const fM2 = 1.0004 - 0.0373 * cosN;
+  const uM2 = -2.14 * sinN;
+  const fK1 = Math.sqrt(1 + 0.233 * cosN);
+  const uK1 = -8.86 * sinN;
+  const fO1 = 1.0089 + 0.1871 * cosN;
+  const uO1 = 10.8 * sinN;
+  return {
+    M2: [mod(2 * h - 2 * s) + uM2, fM2],
+    S2: [0, 1.0],
+    N2: [mod(2 * h - 3 * s + p) + uM2, fM2],
+    K1: [mod(h + 90) + uK1, fK1],
+    O1: [mod(h - 2 * s - 90) + uO1, fO1],
+    P1: [mod(270 - h), 1.0],
+    Q1: [mod(h - 3 * s + p - 90) + uO1, fO1],
+    K2: [mod(2 * h) - 17.74 * sinN, Math.sqrt(1 + 0.64 * cosN)],
+    M4: [2 * (mod(2 * h - 2 * s) + uM2), fM2 * fM2],
+    M6: [3 * (mod(2 * h - 2 * s) + uM2), fM2 ** 3],
+    MS4: [mod(2 * h - 2 * s) + uM2, fM2],
+    MN4: [mod(4 * h - 5 * s + p) + 2 * uM2, fM2 * fM2],
+    MK3: [mod(3 * h - 2 * s + 90) + uM2 + uK1, fM2 * fK1],
+    '2MK3': [mod(3 * h - 4 * s - 90) + 2 * uM2 - uK1, fM2 * fM2 * fK1],
+    NU2: [mod(2 * h - 3 * s + 4 * h - p), fM2],
+    MU2: [mod(4 * h - 4 * s) + uM2, fM2],
+    '2N2': [mod(2 * h - 4 * s + 2 * p) + uM2, fM2],
+    L2: [mod(2 * h - s - p + 180) + uM2, fM2],
+    T2: [mod(2 * h - h + p1), 1.0],
+    J1: [mod(h + s - p + 90) + uK1, fK1],
+    OO1: [mod(h + 2 * s + 90), 1.0],
+    SA: [mod(h - p1), 1.0],
+    SSA: [mod(2 * h), 1.0],
+  };
+}
+const V0_2025 = astroV0_2025();
+
+const tideSeriesCache = new Map();
+
+function synthesizeTideFromConstituents(stn) {
+  const msl = stn.datums_mllw_ft?.MSL ?? stn.msl_mllw_ft ?? 0;
   const epoch0 = Date.UTC(2025, 0, 1, 0, 0, 0);
-  const terms = wl.constituents
-    .filter((c) => c[2] > 0.005)
-    .map((c) => ({ amp: c[2], phaseRad: (c[3] * Math.PI) / 180, speedRadHr: (c[5] * Math.PI) / 180 }));
+  const terms = (stn.constituents || [])
+    .filter((c) => c[2] > 0.004)
+    .map((c) => {
+      const name = String(c[1] || '').toUpperCase();
+      const [v0u, f] = V0_2025[name] || [0, 1.0];
+      return {
+        amp: c[2] * f,
+        phaseRad: ((c[3] - v0u) * Math.PI) / 180,
+        speedRadHr: (c[5] * Math.PI) / 180,
+      };
+    });
+  if (!terms.length) return null;
   const evalAt = (t) => {
     const hrs = (t - epoch0) / 3600000;
     let sum = msl;
@@ -306,11 +550,51 @@ function synthesizeFromConstituents(wl) {
       const denom = y0 - 2 * y1 + y2;
       const frac = denom !== 0 ? Math.max(-0.5, Math.min(0.5, (0.5 * (y0 - y2)) / denom)) : 0;
       const peakT = Math.round((knots[i][0] + frac * 3600000) / 60000) * 60000;
-      const peakH = evalAt(peakT);
-      hilo.push({ t: peakT, h: peakH, type: y1 >= y0 ? 'H' : 'L' });
+      hilo.push({ t: peakT, h: evalAt(peakT), type: y1 >= y0 ? 'H' : 'L' });
     }
   }
   return { hilo, knots, hasHourly: true };
+}
+
+function buildHarmonicTideSeries(stationId) {
+  if (tideSeriesCache.has(stationId)) return tideSeriesCache.get(stationId);
+  const recs = tpRawByStation.get(stationId) || [];
+  if (!recs.length) {
+    const stn = wlById.get(stationId) || tpById.get(stationId);
+    if (stn && stn.constituents && stn.constituents.length) {
+      const built = synthesizeTideFromConstituents(stn);
+      tideSeriesCache.set(stationId, built);
+      return built;
+    }
+    return null;
+  }
+  const hilo = [];
+  const hourlyMap = new Map();
+  for (const r of recs) {
+    const mStart = Date.parse(r.timestamp);
+    if (Array.isArray(r.hilo)) {
+      for (const item of r.hilo) {
+        hilo.push({ t: mStart + item[0] * 60000, h: item[1] / 100, type: item[2] ? 'H' : 'L' });
+      }
+    }
+    if (Array.isArray(r.hourly)) {
+      for (let i = 0; i < r.hourly.length; i++) {
+        if (r.hourly[i] != null) hourlyMap.set(mStart + i * 3600000, r.hourly[i] / 100);
+      }
+    }
+  }
+  hilo.sort((a, b) => a.t - b.t);
+  const dedupHilo = [];
+  for (const x of hilo) {
+    if (!dedupHilo.length || x.t > dedupHilo.at(-1).t) dedupHilo.push(x);
+  }
+  for (const x of dedupHilo) {
+    if (!hourlyMap.has(x.t)) hourlyMap.set(x.t, x.h);
+  }
+  const knots = [...hourlyMap.entries()].sort((a, b) => a[0] - b[0]);
+  const res = { hilo: dedupHilo, knots, hasHourly: hourlyMap.size > dedupHilo.length + 24 };
+  tideSeriesCache.set(stationId, res);
+  return res;
 }
 
 function getResolvedTideSeries(stationId) {
@@ -334,8 +618,7 @@ function getResolvedTideSeries(stationId) {
           const isH = x.type === 'H';
           const t = x.t + (isH ? hiOffMin : loOffMin) * 60000;
           const adj = isH ? hiAdj : loAdj;
-          const h = round2(isRatio ? x.h * adj : x.h + adj);
-          return { t, h, type: x.type };
+          return { t, h: round2(isRatio ? x.h * adj : x.h + adj), type: x.type };
         })
         .sort((a, b) => a.t - b.t);
       const sub = { hilo, knots: [], hasHourly: false };
@@ -346,17 +629,6 @@ function getResolvedTideSeries(stationId) {
   return { hilo: [], knots: [], hasHourly: false };
 }
 
-function lowerBound(arr, t, getT) {
-  let lo = 0,
-    hi = arr.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (getT(arr[mid]) < t) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
-
 function evalTideMllwAt(series, t) {
   if (!series) return null;
   if (series.hasHourly && series.knots.length >= 2) {
@@ -365,7 +637,6 @@ function evalTideMllwAt(series, t) {
     if (i < knots.length && knots[i][0] === t) return knots[i][1];
     if (i === 0) return knots[0][1];
     if (i >= knots.length) return knots.at(-1)[1];
-    // Smooth cosine/cubic blend between dense hourly+hilo knots
     const [t1, y1] = knots[i - 1];
     const [t2, y2] = knots[i];
     const u = (t - t1) / (t2 - t1);
@@ -374,8 +645,8 @@ function evalTideMllwAt(series, t) {
     const s1 = (y2 - y1) / (t2 - t1);
     const m1 = i > 1 ? 0.5 * ((y1 - y0) / (t1 - t0) + s1) : s1;
     const m2 = i + 1 < knots.length ? 0.5 * (s1 + (y3 - y2) / (t3 - t2)) : s1;
-    // Monotone clamp so extrema never overshoot
-    const clampSlope = (m) => (s1 === 0 ? 0 : Math.sign(m) !== Math.sign(s1) ? 0 : Math.sign(s1) * Math.min(Math.abs(m), 3 * Math.abs(s1)));
+    const clampSlope = (m) =>
+      s1 === 0 ? 0 : Math.sign(m) !== Math.sign(s1) ? 0 : Math.sign(s1) * Math.min(Math.abs(m), 3 * Math.abs(s1));
     const d1 = clampSlope(m1) * (t2 - t1);
     const d2 = clampSlope(m2) * (t2 - t1);
     const u2 = u * u,
@@ -394,7 +665,7 @@ function evalTideMllwAt(series, t) {
   return 0.5 * (a.h + b.h) + 0.5 * (a.h - b.h) * Math.cos(Math.PI * frac);
 }
 
-// Unpack & cache water-level observations per station
+/* ---------- Water-Level & Meteorological Observations ---------- */
 const wlObsCache = new Map();
 
 function getPackedWaterObs(stationId) {
@@ -412,7 +683,6 @@ function getPackedWaterObs(stationId) {
         const v = r.values[i];
         if (v != null) {
           const t = startMs + i * stepMs;
-          // 6-minute records override hourly records on overlap
           if (!points.has(t) || r.step_min === 6) {
             points.set(t, { observed_ft: v / 100, quality: q, step_min: r.step_min || 60 });
           }
@@ -449,14 +719,15 @@ function getMergedWaterObs(stateData, stationId, nowMs) {
   return { points, sortedTimes, hilo: base.hilo, monthly: base.monthly };
 }
 
-// Unpack & cache meteorological observations per station
 const metObsCache = new Map();
 
 function getPackedMetObs(stationId) {
   if (metObsCache.has(stationId)) return metObsCache.get(stationId);
   const recs = metObsRawByStation.get(stationId) || [];
   const points = new Map();
-  for (const r of recs) {
+  // Sort so 60-min records load first and 6-min records overwrite/refine overlapping timestamps
+  const ordered = [...recs].sort((a, b) => (b.step_min || 60) - (a.step_min || 60));
+  for (const r of ordered) {
     const startMs = Date.parse(r.timestamp);
     const stepMs = (r.step_min || 60) * 60000;
     const ensure = (idx) => {
@@ -476,6 +747,8 @@ function getPackedMetObs(stationId) {
           step_min: r.step_min || 60,
         };
         points.set(t, obj);
+      } else if (r.step_min === 6) {
+        obj.step_min = 6;
       }
       return obj;
     };
@@ -526,8 +799,63 @@ function getMergedMetObs(stateData, stationId, nowMs) {
   return { points, sorted: [...points.values()].sort((a, b) => a.t - b.t) };
 }
 
-// Current predictions unpacking & subordinate resolution
+/* ---------- Tidal Current Series & Harmonic Constituent Synthesis ---------- */
 const currentSeriesCache = new Map();
+
+function synthesizeCurrentTurnsForRange(binRec, startMs, endMs) {
+  if (!binRec?.constituents?.length) return [];
+  const epoch0 = Date.UTC(2025, 0, 1, 0, 0, 0);
+  // Current constituents in harcon.json are major-axis knots (converted in build_catalog.py)
+  const terms = binRec.constituents
+    .filter((c) => c[2] > 0.01)
+    .map((c) => {
+      const name = String(c[1] || '').toUpperCase();
+      const [v0u, f] = V0_2025[name] || [0, 1.0];
+      return {
+        amp: c[2] * f,
+        phaseRad: ((c[3] - v0u) * Math.PI) / 180,
+        speedRadHr: (c[5] * Math.PI) / 180,
+      };
+    });
+  if (!terms.length) return [];
+  const evalV = (t) => {
+    const hrs = (t - epoch0) / 3600000;
+    let sum = binRec.permanent_kn || 0;
+    for (const term of terms) sum += term.amp * Math.cos(term.speedRadHr * hrs - term.phaseRad);
+    return sum;
+  };
+  const padStart = startMs - 18 * 3600000;
+  const padEnd = endMs + 18 * 3600000;
+  const step = 15 * 60000;
+  const samples = [];
+  for (let t = padStart; t <= padEnd; t += step) samples.push([t, evalV(t)]);
+  const turns = [];
+  for (let i = 1; i < samples.length - 1; i++) {
+    const [t0, v0] = samples[i - 1];
+    const [t1, v1] = samples[i];
+    const [t2, v2] = samples[i + 1];
+    // Zero crossing (slack) between t0 and t1
+    if ((v0 <= 0 && v1 > 0) || (v0 >= 0 && v1 < 0)) {
+      const frac = Math.abs(v0) / Math.max(1e-6, Math.abs(v0) + Math.abs(v1));
+      const ts = Math.round((t0 + frac * step) / 60000) * 60000;
+      if (Math.abs(evalV(ts + 30 * 60000)) > 0.06) turns.push({ t: ts, v: 0, type: 'slack' });
+    }
+    // Flood peak or Ebb peak near t1
+    if (v1 > 0.08 && v1 >= v0 && v1 > v2) {
+      const denom = v0 - 2 * v1 + v2;
+      const frac = denom !== 0 ? Math.max(-0.5, Math.min(0.5, (0.5 * (v0 - v2)) / denom)) : 0;
+      const tp = Math.round((t1 + frac * step) / 60000) * 60000;
+      turns.push({ t: tp, v: round2(evalV(tp)), type: 'flood' });
+    } else if (v1 < -0.08 && v1 <= v0 && v1 < v2) {
+      const denom = v0 - 2 * v1 + v2;
+      const frac = denom !== 0 ? Math.max(-0.5, Math.min(0.5, (0.5 * (v0 - v2)) / denom)) : 0;
+      const tp = Math.round((t1 + frac * step) / 60000) * 60000;
+      turns.push({ t: tp, v: round2(evalV(tp)), type: 'ebb' });
+    }
+  }
+  turns.sort((a, b) => a.t - b.t);
+  return turns;
+}
 
 function buildHarmonicCurrentSeries(binId) {
   if (currentSeriesCache.has(binId)) return currentSeriesCache.get(binId);
@@ -552,21 +880,25 @@ function buildHarmonicCurrentSeries(binId) {
   return dedup;
 }
 
-function getResolvedCurrentSeries(binRecord) {
+function getResolvedCurrentSeries(binRecord, rangeStartMs, rangeEndMs) {
+  if (binRecord.prediction_type === 'Weak') return [];
   const key = 'resolved:' + binRecord.bin_id;
   if (currentSeriesCache.has(key)) return currentSeriesCache.get(key);
-  if (binRecord.prediction_type === 'Weak') {
-    currentSeriesCache.set(key, []);
-    return [];
-  }
-  let direct = buildHarmonicCurrentSeries(binRecord.bin_id);
+
+  const direct = buildHarmonicCurrentSeries(binRecord.bin_id);
   if (direct) {
     currentSeriesCache.set(key, direct);
     return direct;
   }
+  if (binRecord.constituents?.length && rangeStartMs != null && rangeEndMs != null) {
+    return synthesizeCurrentTurnsForRange(binRecord, rangeStartMs, rangeEndMs);
+  }
   if (binRecord.ref_bin_id && binRecord.ref_bin_id !== binRecord.bin_id) {
-    const refTurns = buildHarmonicCurrentSeries(binRecord.ref_bin_id);
-    if (refTurns) {
+    let refTurns = buildHarmonicCurrentSeries(binRecord.ref_bin_id);
+    if (!refTurns && cpByBinId.get(binRecord.ref_bin_id)?.constituents?.length && rangeStartMs != null) {
+      refTurns = synthesizeCurrentTurnsForRange(cpByBinId.get(binRecord.ref_bin_id), rangeStartMs, rangeEndMs);
+    }
+    if (refTurns && refTurns.length) {
       const mfcMin = binRecord.mfc_min || 0;
       const mecMin = binRecord.mec_min || 0;
       const sbfMin = binRecord.sbf_min || 0;
@@ -575,13 +907,8 @@ function getResolvedCurrentSeries(binRecord) {
       const mecRatio = binRecord.mec_ratio ?? 1;
       const out = refTurns
         .map((x, idx) => {
-          if (x.type === 'flood') {
-            return { t: x.t + mfcMin * 60000, v: round2(x.v * mfcRatio), type: 'flood' };
-          }
-          if (x.type === 'ebb') {
-            return { t: x.t + mecMin * 60000, v: round2(x.v * mecRatio), type: 'ebb' };
-          }
-          // Slack: inspect next non-slack turn to distinguish slack-before-flood vs slack-before-ebb
+          if (x.type === 'flood') return { t: x.t + mfcMin * 60000, v: round2(x.v * mfcRatio), type: 'flood' };
+          if (x.type === 'ebb') return { t: x.t + mecMin * 60000, v: round2(x.v * mecRatio), type: 'ebb' };
           let nextNonSlack = null;
           for (let j = idx + 1; j < Math.min(refTurns.length, idx + 4); j++) {
             if (refTurns[j].type !== 'slack') {
@@ -593,11 +920,10 @@ function getResolvedCurrentSeries(binRecord) {
           return { t: x.t + off * 60000, v: 0, type: 'slack' };
         })
         .sort((a, b) => a.t - b.t);
-      currentSeriesCache.set(key, out);
+      if (cpRawByBin.has(binRecord.ref_bin_id)) currentSeriesCache.set(key, out);
       return out;
     }
   }
-  currentSeriesCache.set(key, []);
   return [];
 }
 
@@ -610,30 +936,120 @@ function evalCurrentKnotsAt(turns, t) {
   const a = turns[i - 1],
     b = turns[i];
   const u = (t - a.t) / Math.max(60000, b.t - a.t);
-  if (a.type === 'slack' && b.type !== 'slack') {
-    return b.v * Math.sin(0.5 * Math.PI * u);
-  }
-  if (a.type !== 'slack' && b.type === 'slack') {
-    return a.v * Math.cos(0.5 * Math.PI * u);
-  }
+  if (a.type === 'slack' && b.type !== 'slack') return b.v * Math.sin(0.5 * Math.PI * u);
+  if (a.type !== 'slack' && b.type === 'slack') return a.v * Math.cos(0.5 * Math.PI * u);
   return 0.5 * (a.v + b.v) + 0.5 * (a.v - b.v) * Math.cos(Math.PI * u);
 }
 
-// Query Functions
+/* ---------- Solar & Lunar Ephemeris (Astronomical Data Page) ---------- */
+function computeAstronomicalData(station, year = 2026, month = 11) {
+  const lat = Number(station.latitude || 37.8063);
+  const lon = Number(station.longitude || -122.4659);
+  const toRad = Math.PI / 180;
+  const toDeg = 180 / Math.PI;
+  const nDays = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+  const sunEvent = (utcMidnight, zenithDeg, isRise) => {
+    const doy = Math.floor((utcMidnight - Date.UTC(year, 0, 0)) / 86400000);
+    const lngHour = lon / 15;
+    const t = doy + ((isRise ? 6 : 18) - lngHour) / 24;
+    const M = 0.9856 * t - 3.289;
+    let L = M + 1.916 * Math.sin(M * toRad) + 0.02 * Math.sin(2 * M * toRad) + 282.634;
+    L = ((L % 360) + 360) % 360;
+    let RA = Math.atan(0.91764 * Math.tan(L * toRad)) * toDeg;
+    RA = ((RA % 360) + 360) % 360;
+    RA = (RA + Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90) / 15;
+    const sinDec = 0.39782 * Math.sin(L * toRad);
+    const cosDec = Math.cos(Math.asin(sinDec));
+    const cosH = (Math.cos(zenithDeg * toRad) - sinDec * Math.sin(lat * toRad)) / (cosDec * Math.cos(lat * toRad));
+    if (cosH > 1 || cosH < -1) return null;
+    const H = (isRise ? 360 - Math.acos(cosH) * toDeg : Math.acos(cosH) * toDeg) / 15;
+    const Tlocal = H + RA - 0.06571 * t - 6.622;
+    const UT = (((Tlocal - lngHour) % 24) + 24) % 24;
+    let ms = utcMidnight + Math.round(UT * 3600000);
+    // Adjust date wrap across UTC midnight
+    if (lon < 0 && UT < 12 && !isRise) ms += 86400000;
+    if (lon > 0 && UT > 12 && isRise) ms -= 86400000;
+    return getZoneParts(ms, station, 'LST_LDT').time12;
+  };
+
+  // Synodic lunar phase & approximate daily moonrise/moonset
+  const NEW_MOON_REF = Date.UTC(2025, 0, 29, 12, 36, 0); // Exact Jan 29, 2025 New Moon
+  const SYNODIC_MS = 29.530588853 * 86400000;
+  const phaseAge = (ms) => ((((ms - NEW_MOON_REF) % SYNODIC_MS) + SYNODIC_MS) % SYNODIC_MS) / SYNODIC_MS;
+
+  const days = [];
+  for (let d = 1; d <= nDays; d++) {
+    const midUtc = Date.UTC(year, month - 1, d, 12, 0, 0);
+    const day0 = Date.UTC(year, month - 1, d, 0, 0, 0);
+    const age = phaseAge(midUtc); // 0=New, 0.25=First Q, 0.5=Full, 0.75=Last Q
+    const illum = Math.round(50 * (1 - Math.cos(2 * Math.PI * age)));
+    // Moon transits ~ age * 24h after local noon
+    const offMin = getZoneParts(midUtc, station, 'LST_LDT').offsetMin;
+    const localNoonUtc = day0 + 12 * 3600000 - offMin * 60000;
+    const mRiseMs = localNoonUtc + ((age * 24 - 6.1 + 24) % 24 - 12) * 3600000;
+    const mSetMs = localNoonUtc + ((age * 24 + 6.1) % 24 - 12) * 3600000;
+    days.push({
+      date: `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+      civil_twilight_begin: sunEvent(day0, 96, true) || '—',
+      sunrise: sunEvent(day0, 90.833, true) || '—',
+      sunset: sunEvent(day0, 90.833, false) || '—',
+      civil_twilight_end: sunEvent(day0, 96, false) || '—',
+      moonrise: getZoneParts(mRiseMs, station, 'LST_LDT').time12,
+      moonset: getZoneParts(mSetMs, station, 'LST_LDT').time12,
+      illumination_pct: illum,
+    });
+  }
+
+  // Exact primary moon phases falling in this month
+  const phases = [];
+  const mStart = Date.UTC(year, month - 1, 1, 0, 0, 0) - 2 * 86400000;
+  const mEnd = Date.UTC(year, month, 1, 0, 0, 0) + 2 * 86400000;
+  const k0 = Math.floor((mStart - NEW_MOON_REF) / SYNODIC_MS) - 1;
+  const labels = ['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter'];
+  for (let k = k0; k <= k0 + 3; k++) {
+    for (let q = 0; q < 4; q++) {
+      const t = Math.round(NEW_MOON_REF + (k + q * 0.25) * SYNODIC_MS);
+      if (t >= mStart && t <= mEnd) {
+        const zp = getZoneParts(t, station, 'LST_LDT');
+        if (zp.year === year && zp.month === month) {
+          phases.push({ phase: labels[q], date: zp.date, time: zp.time12 });
+        }
+      }
+    }
+  }
+  return { year, month, days, phases };
+}
+
+/* ---------- Core Domain Queries ---------- */
+function effectiveObsQuality(rawQuality, t, nowMs) {
+  if (rawQuality === 'synthetic' || rawQuality === 'preliminary') return rawQuality;
+  const nd = new Date(nowMs);
+  const activeMonthStart = Date.UTC(nd.getUTCFullYear(), nd.getUTCMonth(), 1);
+  return t >= activeMonthStart ? 'preliminary' : rawQuality || 'verified';
+}
+
 function getStationSummaryView(stateData, stationId, nowMs, units = 'standard') {
   const found = findAnyStation(stationId);
   const s = found.record;
   const override = stateData?.station_overrides?.[s.station_id] || null;
   const stationOut = {
     ...s,
+    lat_dmm: s.lat_dmm || formatLatDmm(s.latitude),
+    lon_dmm: s.lon_dmm || formatLonDmm(s.longitude),
     station_kind: found.kind,
-    sensor_status: override?.sensor_status || s.sensor_status || 'operational',
+    sensor_status: override?.sensor_status || s.sensor_status || (found.kind === 'historic_water_level' ? 'historic' : 'operational'),
     active_notice: override?.notice || null,
   };
 
-  // Today's tides in station local time
   const todayLocal = getZoneParts(nowMs, s, 'LST_LDT').date;
-  let todaysTides = { date: todayLocal, turns: [], next_tide: null, current_height: null, unit: units === 'metric' ? 'm' : 'ft' };
+  let todaysTides = {
+    date: todayLocal,
+    turns: [],
+    next_tide: null,
+    current_height: null,
+    unit: units === 'metric' ? 'm' : 'ft',
+  };
   if (found.kind !== 'current') {
     const series = getResolvedTideSeries(s.station_id);
     if (series && series.hilo.length) {
@@ -659,9 +1075,9 @@ function getStationSummaryView(stateData, stationId, nowMs, units = 'standard') 
     }
   }
 
-  // Latest observations (<= nowMs) across last 36 hours for Station Home 4-plot dashboard
   let latestObs = {
     has_observations: false,
+    no_data_message: NOAA_NO_DATA_MSG,
     units,
     water_level: null,
     wind: null,
@@ -684,17 +1100,19 @@ function getStationSummaryView(stateData, stationId, nowMs, units = 'standard') 
       const pred = evalTideMllwAt(series, t);
       const zp = getZoneParts(t, s, 'LST_LDT');
       waterRows.push({
+        utc_ms: t,
         timestamp: zp.iso,
         label: `${zp.date.slice(5)} ${zp.time24}`,
         observed: convertLen(rec.observed_ft, units),
         predicted: pred != null ? convertLen(pred, units) : null,
-        quality: rec.quality,
+        quality: effectiveObsQuality(rec.quality, t, nowMs),
       });
     }
     if (waterRows.length) {
       latestObs.has_observations = true;
+      latestObs.no_data_message = null;
       latestObs.water_level = waterRows.at(-1);
-      latestObs.series_36h.water = waterRows.filter((_, i) => waterRows.length <= 180 || i % 2 === 0 || i === waterRows.length - 1);
+      latestObs.series_36h.water = waterRows.filter((_, i) => waterRows.length <= 200 || i % 2 === 0 || i === waterRows.length - 1);
     }
     const metRows = [];
     const mIdx0 = lowerBound(metObs.sorted, winStart, (x) => x.t);
@@ -703,6 +1121,7 @@ function getStationSummaryView(stateData, stationId, nowMs, units = 'standard') 
       if (m.t > nowMs) break;
       const zp = getZoneParts(m.t, s, 'LST_LDT');
       const row = {
+        utc_ms: m.t,
         timestamp: zp.iso,
         label: `${zp.date.slice(5)} ${zp.time24}`,
         wind_speed: convertWind(m.wind_speed_kn, units),
@@ -721,7 +1140,8 @@ function getStationSummaryView(stateData, stationId, nowMs, units = 'standard') 
     }
     if (metRows.length) {
       latestObs.has_observations = true;
-      latestObs.series_36h.met = metRows.filter((_, i) => metRows.length <= 180 || i % 2 === 0 || i === metRows.length - 1);
+      latestObs.no_data_message = null;
+      latestObs.series_36h.met = metRows.filter((_, i) => metRows.length <= 200 || i % 2 === 0 || i === metRows.length - 1);
     }
   }
   return { station: stationOut, todays_tides: todaysTides, latest_observations: latestObs };
@@ -740,9 +1160,12 @@ function queryWaterLevels(stateData, args, nowMs) {
   const wlObs = getMergedWaterObs(stateData, s.station_id, nowMs);
   const tideSeries = getResolvedTideSeries(s.station_id);
   const unitLabel = units === 'metric' ? 'm' : 'ft';
+  const hasAnyObsForStation = wlObs.sortedTimes.length > 0 || wlObs.monthly.length > 0 || wlObs.hilo.length > 0;
 
   let levels = [];
-  if (interval === 'monthly') {
+  if (!hasAnyObsForStation) {
+    levels = [];
+  } else if (interval === 'monthly') {
     for (const m of wlObs.monthly) {
       const t = Date.parse(m.timestamp);
       if (t >= l - 31 * 86400000 && t <= r && t <= nowMs) {
@@ -762,7 +1185,6 @@ function queryWaterLevels(stateData, args, nowMs) {
       }
     }
   } else if (interval === 'daily') {
-    // Aggregate daily mean / high / low from observations <= min(r, nowMs)
     const byDay = new Map();
     const idx0 = lowerBound(wlObs.sortedTimes, l, (t) => t);
     for (let i = idx0; i < wlObs.sortedTimes.length; i++) {
@@ -805,11 +1227,12 @@ function queryWaterLevels(stateData, args, nowMs) {
       levels.push({
         timestamp: `${zp.date} ${zp.time24}`,
         iso: zp.iso,
+        utc_ms: h.t,
         type: h.type,
         observed: convertLen(obsShift, units),
         predicted: predShift != null ? convertLen(predShift, units) : null,
         residual: predShift != null ? convertLen(h.observed_ft - predMllw, units) : null,
-        quality: h.quality,
+        quality: effectiveObsQuality(h.quality, h.t, nowMs),
       });
     }
   } else {
@@ -827,11 +1250,13 @@ function queryWaterLevels(stateData, args, nowMs) {
         predicted: predShift != null ? convertLen(predShift, units) : null,
         observed: obsRec ? convertLen(obsRec.observed_ft - offFt, units) : null,
         residual: obsRec && predMllw != null ? convertLen(obsRec.observed_ft - predMllw, units) : null,
-        quality: obsRec ? obsRec.quality : t <= nowMs ? 'missing' : 'forecast',
+        quality: obsRec ? effectiveObsQuality(obsRec.quality, t, nowMs) : t <= nowMs ? 'missing' : 'forecast',
         ...(obsRec ? {} : t <= nowMs ? { observation_gap: true } : {}),
       });
     }
   }
+
+  const hasObservedInWindow = levels.some((x) => x.observed != null);
 
   const extrema = (tideSeries?.hilo || [])
     .filter((x) => x.t >= l && x.t <= r)
@@ -864,17 +1289,23 @@ function queryWaterLevels(stateData, args, nowMs) {
     exportText = lines.join('\n') + '\n';
   } else if (args.format === 'xml') {
     const items = levels
-      .map(
-        (row) =>
-          `  <wl t="${row.timestamp}" v="${row.observed ?? ''}" p="${row.predicted ?? ''}" r="${row.residual ?? ''}" q="${row.quality ?? ''}"/>`,
-      )
+      .map((row) => `  <wl t="${row.timestamp}" v="${row.observed ?? ''}" p="${row.predicted ?? ''}" r="${row.residual ?? ''}" q="${row.quality ?? ''}"/>`)
       .join('\n');
     exportText = `<?xml version="1.0" encoding="UTF-8"?>\n<data station="${s.station_id}" datum="${datum}" units="${unitLabel}" timezone="${tz}">\n${items}\n</data>\n`;
   }
 
   return {
     station: s,
-    meta: { datum, units, unit_label: unitLabel, time_zone: tz, interval, count: levels.length },
+    meta: {
+      datum,
+      units,
+      unit_label: unitLabel,
+      time_zone: tz,
+      interval,
+      count: levels.length,
+      has_observed: hasObservedInWindow,
+      no_data_message: hasAnyObsForStation && (hasObservedInWindow || l > nowMs) ? null : NOAA_NO_DATA_MSG,
+    },
     levels,
     extrema,
     export_text: exportText,
@@ -917,7 +1348,6 @@ function queryTidePredictions(args, nowMs) {
     .filter((x) => x.t >= l && x.t <= r)
     .map((x) => {
       const zp = getZoneParts(x.t, s, tz);
-      const val = convertLen(x.h - offFt, units);
       return {
         utc_ms: x.t,
         date: zp.slashDate,
@@ -925,7 +1355,7 @@ function queryTidePredictions(args, nowMs) {
         day: zp.day,
         time: clockFmt === '24h' ? zp.time24 : zp.time12,
         time24: zp.time24,
-        predicted: val,
+        predicted: convertLen(x.h - offFt, units),
         type: x.type,
       };
     });
@@ -1016,6 +1446,7 @@ function queryTidePredictions(args, nowMs) {
       threshold_direction: args.threshold_direction || null,
       threshold_value: args.threshold_value ?? null,
       count: predictions.length,
+      no_data_message: predictions.length ? null : NOAA_NO_DATA_MSG,
     },
     predictions,
     extrema: allExtrema,
@@ -1039,7 +1470,7 @@ function queryCurrents(args, nowMs) {
   const [l] = parseRangeInZone(beginStr, beginStr, bin, tz, 367);
   const r = args.annual_year ? Date.parse(`${args.annual_year}-12-31T23:59:00Z`) : l + rangeHours * 3600000;
 
-  const turns = getResolvedCurrentSeries(bin);
+  const turns = getResolvedCurrentSeries(bin, l, r);
   const events = turns
     .filter((x) => x.t >= l && x.t <= r)
     .map((x) => {
@@ -1057,7 +1488,6 @@ function queryCurrents(args, nowMs) {
       };
     });
 
-  // Smooth curve for plotting (up to 7 days)
   const curveEnd = Math.min(r, l + 7 * 86400000);
   const curveStep = curveEnd - l <= 48 * 3600000 ? 15 * 60000 : 30 * 60000;
   const curve = [];
@@ -1139,6 +1569,12 @@ function queryCurrents(args, nowMs) {
       time_zone: tz,
       clock_format: clockFmt,
       count: rows.length,
+      no_data_message:
+        bin.prediction_type === 'Weak'
+          ? 'Currents at this location are weak and variable; discrete flood/ebb predictions are not published by NOAA CO-OPS.'
+          : rows.length
+            ? null
+            : NOAA_NO_DATA_MSG,
     },
     events,
     curve,
@@ -1164,6 +1600,7 @@ function queryMeteorology(stateData, args, nowMs) {
     if (interval === '1h' && new Date(m.t).getUTCMinutes() !== 0) continue;
     const zp = getZoneParts(m.t, s, tz);
     series.push({
+      utc_ms: m.t,
       timestamp: `${zp.date} ${zp.time24}`,
       iso: zp.iso,
       wind_speed: convertWind(m.wind_speed_kn, units),
@@ -1207,22 +1644,103 @@ function queryMeteorology(stateData, args, nowMs) {
 
   return {
     station: s,
-    meta: { units, wind_unit: windU, temp_unit: tempU, pressure_unit: 'mb', time_zone: tz, interval, count: series.length },
+    meta: {
+      units,
+      wind_unit: windU,
+      temp_unit: tempU,
+      pressure_unit: 'mb',
+      time_zone: tz,
+      interval,
+      count: series.length,
+      no_data_message: series.length ? null : NOAA_NO_DATA_MSG,
+    },
     latest,
     series,
     export_text: exportText,
   };
 }
 
+function runInundationAnalysis(stateData, station, datum, thresholdUserUnits, units, rangeStart, rangeEnd, nowMs) {
+  const offFt = datumShiftFt(station, datum);
+  const threshMllwFt = (units === 'metric' ? thresholdUserUnits / 0.3048 : thresholdUserUnits) + offFt;
+  const [l, r] = parseRangeInZone(rangeStart || '2026-10-01', rangeEnd || '2026-11-18', station, 'LST_LDT', 366);
+  const wlObs = getMergedWaterObs(stateData, station.station_id, nowMs);
+  const tideSeries = getResolvedTideSeries(station.station_id);
+  if (!wlObs.sortedTimes.length) {
+    return { events: [], total_events: 0, total_hours: 0, max_peak: null, no_data_message: NOAA_NO_DATA_MSG };
+  }
+  const idx0 = lowerBound(wlObs.sortedTimes, l, (t) => t);
+  const events = [];
+  let active = null;
+  for (let i = idx0; i < wlObs.sortedTimes.length; i++) {
+    const t = wlObs.sortedTimes[i];
+    if (t > r || t > nowMs) break;
+    const rec = wlObs.points.get(t);
+    const stepHr = (rec.step_min || 6) / 60;
+    if (rec.observed_ft >= threshMllwFt) {
+      if (!active || t - active.endMs > 3 * 3600000) {
+        if (active) events.push(active);
+        active = { startMs: t, endMs: t, peakMs: t, peakFt: rec.observed_ft, hours: stepHr };
+      } else {
+        active.endMs = t;
+        active.hours += stepHr;
+        if (rec.observed_ft > active.peakFt) {
+          active.peakFt = rec.observed_ft;
+          active.peakMs = t;
+        }
+      }
+    }
+  }
+  if (active) events.push(active);
+  const formatted = events.map((ev, idx) => {
+    const zpPeak = getZoneParts(ev.peakMs, station, 'LST_LDT');
+    const zpStart = getZoneParts(ev.startMs, station, 'LST_LDT');
+    const predAtPeak = evalTideMllwAt(tideSeries, ev.peakMs);
+    return {
+      event_num: idx + 1,
+      start_time: `${zpStart.date} ${zpStart.time24}`,
+      peak_time: `${zpPeak.date} ${zpPeak.time24}`,
+      peak_level: convertLen(ev.peakFt - offFt, units),
+      above_threshold: convertLen(ev.peakFt - threshMllwFt, units),
+      predicted_at_peak: predAtPeak != null ? convertLen(predAtPeak - offFt, units) : null,
+      duration_hours: round2(ev.hours),
+    };
+  });
+  return {
+    datum,
+    threshold: round2(thresholdUserUnits),
+    units: units === 'metric' ? 'm' : 'ft',
+    range_start: rangeStart || '2026-10-01',
+    range_end: rangeEnd || '2026-11-18',
+    total_events: formatted.length,
+    total_hours: round2(formatted.reduce((a, x) => a + x.duration_hours, 0)),
+    max_peak: formatted.length ? Math.max(...formatted.map((x) => x.peak_level)) : null,
+    events: formatted.reverse(),
+    no_data_message: null,
+  };
+}
+
 module.exports = {
+  NOAA_NO_DATA_MSG,
+  DATA_DIR,
   catalog,
   wlStations,
+  historicWlStations,
   tpStations,
   cpStations,
+  secondaryStations,
+  portsSystems,
+  ofsSystems,
+  newsArticles,
+  staticPages,
   wlById,
+  historicWlById,
   tpById,
+  secById,
   cpByBinId,
   cpByStationId,
+  portsByCode,
+  ofsByCode,
   slTrendsById,
   ewlById,
   htfById,
@@ -1231,6 +1749,11 @@ module.exports = {
   isoUtc,
   round2,
   round3,
+  formatLatDmm,
+  formatLonDmm,
+  haversineKm,
+  parseSearchGeo,
+  matchesRegionFilter,
   degToCardinal,
   getWaterStation,
   getTideStation,
@@ -1241,6 +1764,10 @@ module.exports = {
   convertTemp,
   convertWind,
   convertCurrent,
+  getZoneParts,
+  getMergedWaterObs,
+  computeAstronomicalData,
+  runInundationAnalysis,
   getStationSummaryView,
   queryWaterLevels,
   queryTidePredictions,

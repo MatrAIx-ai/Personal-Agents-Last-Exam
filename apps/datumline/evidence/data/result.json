@@ -1,17 +1,20 @@
 {
   "fails": [],
   "notes": [
-    "water_level_stations: 302 in the seed against 302 on the product (Active water-level stations on NOAA Tides & Currents (mdapi type=waterlevels; 3,233 including historic))",
-    "tide_prediction_stations: 901 in the seed against 3502 on the product (All NOAA CO-OPS tide prediction stations nationwide (mdapi type=tidepredictions; 1,269 across CA, Gulf of Mexico & New England))",
-    "current_stations: 978 in the seed against 5860 on the product (All NOAA CO-OPS current prediction station-bins nationwide (current_geo_groups; 1,685 unique bins across CA, Gulf & New England))"
+    "water_level_stations: 302 in the seed against 302 on the product (Active water-level stations on NOAA Tides & Currents (mdapi type=waterlevels))",
+    "historic_water_level_stations: 2932 in the seed against 2932 on the product (Historic water-level stations on NOAA Tides & Currents (mdapi type=historicwl))",
+    "tide_prediction_stations: 3502 in the seed against 3502 on the product (All NOAA CO-OPS tide prediction stations nationwide (mdapi type=tidepredictions))",
+    "current_stations: 5860 in the seed against 5860 on the product (All NOAA CO-OPS current prediction station-bins nationwide (mdapi current_geo_groups; 334 in California))"
   ],
   "samples": {
-    "tide_prediction_stations": [
-      "tps625"
+    "current_stations": [
+      "cs5465"
     ],
-    "water_level_observations": [
-      "wlo3832",
-      "wlo1574"
+    "tide_predictions": [
+      "tp4513"
+    ],
+    "current_predictions": [
+      "cp2941"
     ]
   },
   "table": [
@@ -22,591 +25,729 @@
       "check": "real+mixed 100%"
     },
     {
+      "kind": "historic_water_level_stations",
+      "month": "all",
+      "real": 2932,
+      "check": "real+mixed 100%"
+    },
+    {
       "kind": "tide_prediction_stations",
       "month": "all",
-      "real": 901,
+      "real": 3502,
       "check": "real+mixed 100%"
     },
     {
       "kind": "current_stations",
       "month": "all",
-      "real": 978,
+      "real": 5860,
       "check": "real+mixed 100%"
     },
     {
+      "kind": "secondary_stations",
+      "month": "all",
+      "real": 287,
+      "check": "real+mixed 100%"
+    },
+    {
+      "kind": "ports_systems",
+      "month": "all",
+      "real": 43,
+      "check": "real+mixed 100%"
+    },
+    {
+      "kind": "ofs_systems",
+      "month": "all",
+      "real": 16,
+      "check": "real+mixed 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2023-09",
+      "real": 2,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2023-11",
+      "real": 2,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2024-01",
+      "real": 3,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2024-05",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2024-06",
+      "real": 2,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2024-09",
+      "real": 2,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2024-10",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2025-01",
+      "real": 2,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2025-02",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2025-05",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2025-07",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2025-09",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2026-01",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2026-02",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2026-03",
+      "real": 2,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2026-04",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2026-05",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2026-06",
+      "real": 2,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2026-09",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2026-10",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
+      "kind": "news_articles",
+      "month": "2026-11",
+      "real": 1,
+      "check": "real+mixed+filled 100%"
+    },
+    {
       "kind": "tide_predictions",
       "month": "2024-12",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-01",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-02",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-03",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-04",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-05",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-06",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-07",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-08",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-09",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-10",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-11",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2025-12",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2026-01",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2026-02",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2026-03",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2026-04",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2026-05",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2026-06",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2026-07",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2026-08",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2026-09",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2026-10",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "tide_predictions",
       "month": "2026-11",
-      "real": 115,
+      "real": 201,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2024-12",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-01",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-02",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-03",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-04",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-05",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-06",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-07",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-08",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-09",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-10",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-11",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2025-12",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2026-01",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2026-02",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2026-03",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2026-04",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2026-05",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2026-06",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2026-07",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2026-08",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2026-09",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2026-10",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "current_predictions",
       "month": "2026-11",
-      "real": 155,
+      "real": 313,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2024-12",
-      "real": 33,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-01",
-      "real": 153,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-02",
-      "real": 141,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-03",
-      "real": 153,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-04",
-      "real": 149,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-05",
-      "real": 153,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-06",
-      "real": 149,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-07",
-      "real": 153,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-08",
-      "real": 153,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-09",
-      "real": 149,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-10",
-      "real": 153,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-11",
-      "real": 149,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2025-12",
-      "real": 153,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2026-01",
-      "real": 153,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2026-02",
-      "real": 141,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2026-03",
-      "real": 153,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2026-04",
-      "real": 149,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2026-05",
-      "real": 153,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2026-06",
-      "real": 149,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2026-07",
-      "real": 153,
+      "real": 31,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2026-08",
-      "real": 154,
+      "real": 32,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2026-09",
-      "real": 176,
+      "real": 32,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "water_level_observations",
       "month": "2026-10",
-      "real": 960,
-      "check": "real+mixed+filled 100%"
-    },
-    {
-      "kind": "water_level_observations",
-      "month": "2026-11",
-      "real": 510,
+      "real": 32,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2024-12",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-01",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-02",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-03",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-04",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-05",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-06",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-07",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-08",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-09",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-10",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-11",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2025-12",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2026-01",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2026-02",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2026-03",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2026-04",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2026-05",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2026-06",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2026-07",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2026-08",
-      "real": 29,
+      "real": 37,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2026-09",
-      "real": 29,
+      "real": 64,
       "check": "real+mixed+filled 100%"
     },
     {
       "kind": "meteorological_observations",
       "month": "2026-10",
-      "real": 30,
-      "check": "real+mixed+filled 100%"
-    },
-    {
-      "kind": "meteorological_observations",
-      "month": "2026-11",
-      "real": 150,
+      "real": 66,
       "check": "real+mixed+filled 100%"
     },
     {
@@ -618,7 +759,7 @@
     {
       "kind": "extreme_water_levels",
       "month": "all",
-      "real": 283,
+      "real": 285,
       "check": "real+mixed 100%"
     },
     {

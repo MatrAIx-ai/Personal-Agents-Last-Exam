@@ -20,7 +20,8 @@
         "to_reach",
         "disclaimer",
         "ports_name",
-        "ofs_name"
+        "ofs_name",
+        "search_tags"
       ],
       "identifying_fields": [],
       "id_field": "id",
@@ -32,7 +33,8 @@
       ],
       "text_policy": "licensed",
       "picture_fields": [
-        "photos"
+        "photos",
+        "map_image"
       ],
       "distribution_fields": [
         "region"
@@ -44,6 +46,33 @@
       ]
     },
     {
+      "kind": "historic_water_level_stations",
+      "path": "historic_water_level_stations",
+      "public": true,
+      "public_fields": [
+        "name",
+        "state",
+        "area",
+        "region",
+        "search_tags"
+      ],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": null,
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "picture_fields": [
+        "photos"
+      ],
+      "distribution_fields": [
+        "region"
+      ],
+      "catalogue": true,
+      "filters": [
+        "region"
+      ]
+    },
+    {
       "kind": "tide_prediction_stations",
       "path": "tide_prediction_stations",
       "public": true,
@@ -51,7 +80,8 @@
         "name",
         "state",
         "state_name",
-        "region"
+        "region",
+        "search_tags"
       ],
       "identifying_fields": [],
       "id_field": "id",
@@ -77,7 +107,8 @@
         "state",
         "state_name",
         "region",
-        "subregion"
+        "subregion",
+        "search_tags"
       ],
       "identifying_fields": [],
       "id_field": "id",
@@ -93,6 +124,90 @@
         "state",
         "prediction_type"
       ]
+    },
+    {
+      "kind": "secondary_stations",
+      "path": "secondary_stations",
+      "public": true,
+      "public_fields": [
+        "name",
+        "state",
+        "area",
+        "region",
+        "ports_name"
+      ],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": null,
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_type"
+      ]
+    },
+    {
+      "kind": "ports_systems",
+      "path": "ports_systems",
+      "public": true,
+      "public_fields": [
+        "name",
+        "state",
+        "region"
+      ],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": null,
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "picture_fields": [
+        "map_image"
+      ],
+      "distribution_fields": [
+        "region"
+      ]
+    },
+    {
+      "kind": "ofs_systems",
+      "path": "ofs_systems",
+      "public": true,
+      "public_fields": [
+        "name",
+        "full_name",
+        "region"
+      ],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": null,
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "picture_fields": [
+        "domain_map"
+      ],
+      "distribution_fields": [
+        "region"
+      ]
+    },
+    {
+      "kind": "news_articles",
+      "path": "news_articles",
+      "public": true,
+      "public_fields": [
+        "title",
+        "summary",
+        "date_display"
+      ],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": "timestamp",
+      "time_sensitive": false,
+      "text_fields": [
+        "summary"
+      ],
+      "text_policy": "licensed",
+      "picture_fields": [
+        "image"
+      ],
+      "distribution_fields": []
     },
     {
       "kind": "tide_predictions",
@@ -156,7 +271,8 @@
       "public": true,
       "public_fields": [
         "name",
-        "state"
+        "state",
+        "region"
       ],
       "identifying_fields": [],
       "id_field": "id",
@@ -205,7 +321,7 @@
       "public": false,
       "id_field": "favorite_id",
       "date_field": "added_at",
-      "reason": "Synthetic user Favorite Stations list for personal-agent evaluation."
+      "reason": "Synthetic user Favorite Stations list."
     },
     {
       "kind": "accounts",
@@ -216,25 +332,31 @@
       "reason": "Synthetic user display preference record (Standard/Metric, datum, clock, auto-refresh)."
     }
   ],
-  "selection": "All 302 active US NOAA CO-OPS water-level stations nationwide (mdapi type=waterlevels, expanded with details, datums, superseded datums, flood levels, sensors, 37 harmonic constituents, bench marks + 'How to reach' text, nearby stations, disclaimers, and 453 real NOAA station photographs across 293 stations); 901 harmonic and subordinate tide-prediction stations across California, Gulf of Mexico (TX/LA/MS/AL/FL), and New England (ME/NH/MA/RI/CT) backed by 2025-2026 high/low and hourly harmonic series and official tidepredoffsets; 978 tidal-current station-bins across CA, Gulf, and New England (every depth bin included, e.g. all 3 bins of SFB1203) backed by 2025-2026 max/slack series and currentpredictionoffsets; continuous 6-minute water-level observations (2026-10-01 through 2026-11-18T17:00:00Z across all 30 core gauges in CA/Gulf/NE, plus full 2025-01-01..2026-11-18T17:00:00Z 6-minute series on regional anchors 9414290, 8443970, 8418150, 8771450 and 100% hourly/high-low/monthly series across 2025-01..2026-11 on all 30 core gauges; 1,376,879 pre-clock readings in seed and 36,030 post-clock archived readings in replay); 2025-2026 hourly and Nov 2026 6-minute meteorological/oceanographic observations across the 30 core gauges; all 143 NOAA Sea Level Trends stations, 283 Extreme Water Level / Top-10 stations, and 110 High Tide Flooding Outlook stations.",
+  "selection": "Full 100% nationwide NOAA CO-OPS station & product catalogs plus 33-station continuous 6-minute observation archive: (1) all 302/302 active US water-level stations nationwide with datums (including HAT, LAT, Max/Min observed tides), superseded datums, flood thresholds, sensors, 37 harmonic constituents, bench marks + 'How to reach' text, Data Inventory timelines, real USGS National Map / NOAA ENC static locator maps, and all 1,763 active-station NOAA photographs (2,312 total photographs across active & historic sites); (2) all 2,932 historic NOAA water-level stations nationwide with coordinates and established/removed dates; (3) all 3,502 NOAA tide-prediction stations nationwide (1,260 Harmonic + 2,242 Subordinate across every US state, territory & island group); (4) all 5,860 NOAA current-prediction station-bins nationwide (including all 334 California bins); (5) all 43 real NOAA PORTS programs, all 16 real NOAA Operational Forecast Systems with domain maps & saved static forecast plots, and 30 real NOAA CO-OPS News articles with photographs up to 2026-11-18; (6) continuous 2025-01-01 through 2026-11-18T17:00:00Z 6-minute water-level readings (5,125,327 pre-clock readings compressed in data/readings.json.gz + 39,897 post-clock archived readings in replay) and full 1-hour + 6-minute meteorological/oceanographic readings (5,221,523 channel readings) across 33 Core Stations covering California, Gulf of Mexico, New England, and #832 coastal/Great-Lakes standard cities (NYC, LA, Chicago, Houston, Philadelphia, San Diego, San Jose); (7) all 143 Sea Level Trend stations (with 1900-2026 monthly MSL series & 2022 projections, keeping unpublished trends null), 285 Extreme Water Level / Top-10 stations, and 110 High Tide Flooding Outlook stations.",
   "product_counts": [
     {
       "kind": "water_level_stations",
-      "query": "Active water-level stations on NOAA Tides & Currents (mdapi type=waterlevels; 3,233 including historic)",
+      "query": "Active water-level stations on NOAA Tides & Currents (mdapi type=waterlevels)",
       "count": 302,
-      "captured": "2026-12-31"
+      "captured": "2027-01-02"
+    },
+    {
+      "kind": "historic_water_level_stations",
+      "query": "Historic water-level stations on NOAA Tides & Currents (mdapi type=historicwl)",
+      "count": 2932,
+      "captured": "2027-01-02"
     },
     {
       "kind": "tide_prediction_stations",
-      "query": "All NOAA CO-OPS tide prediction stations nationwide (mdapi type=tidepredictions; 1,269 across CA, Gulf of Mexico & New England)",
+      "query": "All NOAA CO-OPS tide prediction stations nationwide (mdapi type=tidepredictions)",
       "count": 3502,
-      "captured": "2026-12-31"
+      "captured": "2027-01-02"
     },
     {
       "kind": "current_stations",
-      "query": "All NOAA CO-OPS current prediction station-bins nationwide (current_geo_groups; 1,685 unique bins across CA, Gulf & New England)",
+      "query": "All NOAA CO-OPS current prediction station-bins nationwide (mdapi current_geo_groups; 334 in California)",
       "count": 5860,
-      "captured": "2026-12-31"
+      "captured": "2027-01-02"
     }
   ],
   "clocks": {
@@ -244,7 +366,7 @@
     "noaa.gov"
   ],
   "pictures": {
-    "policy": "Real NOAA CO-OPS station photographs (17 U.S.C. 105 US public domain) and deterministic static coastline maps",
+    "policy": "Real NOAA CO-OPS station photographs, NOAA OFS forecast graphics, NOAA CO-OPS news photographs, and USGS National Map / NOAA Maritime Chart static maps (17 U.S.C. 105 US public domain)",
     "licence": "US public domain (17 U.S.C. 105) / CC-BY-4.0"
   },
   "local_collection": [
@@ -266,57 +388,75 @@
       ]
     },
     {
-      "kind": "tide_predictions",
-      "records": 2760,
-      "pages": 230,
-      "raw_files": 230,
-      "raw_bytes": 14175742,
-      "raw_list_sha256": "ae14215ac44f1e7769e89dde228b84af1baaa06bf62268da0657e06946a0b1c2",
+      "kind": "historic_water_level_stations",
+      "records": 2932,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 8231936,
+      "raw_list_sha256": "7e727832a1864b6278b5e0a168b015ca219517d1402dd88fcf8be031e4279ecd",
       "by_source": {
-        "coops": 2760
+        "coops": 2932
       },
       "by_month": {
-        "2024-12": 115,
-        "2025-01": 115,
-        "2025-02": 115,
-        "2025-03": 115,
-        "2025-04": 115,
-        "2025-05": 115,
-        "2025-06": 115,
-        "2025-07": 115,
-        "2025-08": 115,
-        "2025-09": 115,
-        "2025-10": 115,
-        "2025-11": 115,
-        "2025-12": 115,
-        "2026-01": 115,
-        "2026-02": 115,
-        "2026-03": 115,
-        "2026-04": 115,
-        "2026-05": 115,
-        "2026-06": 115,
-        "2026-07": 115,
-        "2026-08": 115,
-        "2026-09": 115,
-        "2026-10": 115,
-        "2026-11": 115
+        "2027-01": 2932
       },
       "dates": [
-        "2026-12-31"
+        "2027-01-02"
+      ]
+    },
+    {
+      "kind": "tide_predictions",
+      "records": 4824,
+      "pages": 402,
+      "raw_files": 402,
+      "raw_bytes": 26192698,
+      "raw_list_sha256": "1db9ef434363ba1ba69031d0a36d61112ceaab12ef762f227d77e6fe3af5666c",
+      "by_source": {
+        "coops": 4824
+      },
+      "by_month": {
+        "2024-12": 201,
+        "2025-01": 201,
+        "2025-02": 201,
+        "2025-03": 201,
+        "2025-04": 201,
+        "2025-05": 201,
+        "2025-06": 201,
+        "2025-07": 201,
+        "2025-08": 201,
+        "2025-09": 201,
+        "2025-10": 201,
+        "2025-11": 201,
+        "2025-12": 201,
+        "2026-01": 201,
+        "2026-02": 201,
+        "2026-03": 201,
+        "2026-04": 201,
+        "2026-05": 201,
+        "2026-06": 201,
+        "2026-07": 201,
+        "2026-08": 201,
+        "2026-09": 201,
+        "2026-10": 201,
+        "2026-11": 201
+      },
+      "dates": [
+        "2026-12-31",
+        "2027-01-02"
       ]
     },
     {
       "kind": "tide_prediction_stations",
-      "records": 1269,
+      "records": 3502,
       "pages": 1,
       "raw_files": 1,
       "raw_bytes": 2534854,
       "raw_list_sha256": "d07e982669a28b0bd94280d5210fa52ec81986c7e0b91a09adfcc27a76d0bcfc",
       "by_source": {
-        "coops": 1269
+        "coops": 3502
       },
       "by_month": {
-        "2026-12": 1269
+        "2026-12": 3502
       },
       "dates": [
         "2026-12-31"
@@ -324,141 +464,234 @@
     },
     {
       "kind": "current_predictions",
-      "records": 3720,
-      "pages": 310,
-      "raw_files": 310,
-      "raw_bytes": 101474759,
-      "raw_list_sha256": "3a2616cf6ed0fe1dfe19f54872206e8c8f1b9976ab2928548c7a2ddd56d346a2",
+      "records": 7512,
+      "pages": 626,
+      "raw_files": 626,
+      "raw_bytes": 209737071,
+      "raw_list_sha256": "c37a0f1dd4c136f5b7a1773aaf8f44506051a197f5f83a7d7dabdcb6ecced589",
       "by_source": {
-        "coops": 3720
+        "coops": 7512
       },
       "by_month": {
-        "2024-12": 155,
-        "2025-01": 155,
-        "2025-02": 155,
-        "2025-03": 155,
-        "2025-04": 155,
-        "2025-05": 155,
-        "2025-06": 155,
-        "2025-07": 155,
-        "2025-08": 155,
-        "2025-09": 155,
-        "2025-10": 155,
-        "2025-11": 155,
-        "2025-12": 155,
-        "2026-01": 155,
-        "2026-02": 155,
-        "2026-03": 155,
-        "2026-04": 155,
-        "2026-05": 155,
-        "2026-06": 155,
-        "2026-07": 155,
-        "2026-08": 155,
-        "2026-09": 155,
-        "2026-10": 155,
-        "2026-11": 155
+        "2024-12": 313,
+        "2025-01": 313,
+        "2025-02": 313,
+        "2025-03": 313,
+        "2025-04": 313,
+        "2025-05": 313,
+        "2025-06": 313,
+        "2025-07": 313,
+        "2025-08": 313,
+        "2025-09": 313,
+        "2025-10": 313,
+        "2025-11": 313,
+        "2025-12": 313,
+        "2026-01": 313,
+        "2026-02": 313,
+        "2026-03": 313,
+        "2026-04": 313,
+        "2026-05": 313,
+        "2026-06": 313,
+        "2026-07": 313,
+        "2026-08": 313,
+        "2026-09": 313,
+        "2026-10": 313,
+        "2026-11": 313
       },
       "dates": [
-        "2026-12-31"
+        "2026-12-31",
+        "2027-01-02"
       ]
     },
     {
       "kind": "current_stations",
-      "records": 1583,
+      "records": 5860,
       "pages": 1,
       "raw_files": 1,
       "raw_bytes": 2328298,
       "raw_list_sha256": "bf921876cf35819157fb750deb0700687bea47b2c0b286601f629502a1e7c6b7",
       "by_source": {
-        "coops": 1583
+        "coops": 5860
       },
       "by_month": {
-        "2026-12": 1583
+        "2026-12": 5860
       },
       "dates": [
         "2026-12-31"
+      ]
+    },
+    {
+      "kind": "ports_systems",
+      "records": 43,
+      "pages": 43,
+      "raw_files": 43,
+      "raw_bytes": 218934,
+      "raw_list_sha256": "a811b7193bbfca6416ac63fdc97f3a8fc3e7ea142a02b6344cc1bbdf448740d2",
+      "by_source": {
+        "coops": 43
+      },
+      "by_month": {
+        "2027-01": 43
+      },
+      "dates": [
+        "2027-01-02"
+      ]
+    },
+    {
+      "kind": "ofs_systems",
+      "records": 16,
+      "pages": 16,
+      "raw_files": 16,
+      "raw_bytes": 413330,
+      "raw_list_sha256": "f0ac94dec180f5c5e158353679a9e49acb5b7b30657bd980a2679013ab60667f",
+      "by_source": {
+        "coops": 16
+      },
+      "by_month": {
+        "2027-01": 16
+      },
+      "dates": [
+        "2027-01-02"
+      ]
+    },
+    {
+      "kind": "news_articles",
+      "records": 30,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 370004,
+      "raw_list_sha256": "57c19413facfcb10c4f3d7ecc1477f1bded5dd8c7282afb8a5d0fe0f640e652e",
+      "by_source": {
+        "coops": 30
+      },
+      "by_month": {
+        "2023-09": 2,
+        "2023-11": 2,
+        "2024-01": 3,
+        "2024-05": 1,
+        "2024-06": 2,
+        "2024-09": 2,
+        "2024-10": 1,
+        "2025-01": 2,
+        "2025-02": 1,
+        "2025-05": 1,
+        "2025-07": 1,
+        "2025-09": 1,
+        "2026-01": 1,
+        "2026-02": 1,
+        "2026-03": 2,
+        "2026-04": 1,
+        "2026-05": 1,
+        "2026-06": 2,
+        "2026-09": 1,
+        "2026-10": 1,
+        "2026-11": 1
+      },
+      "dates": [
+        "2027-01-02"
+      ]
+    },
+    {
+      "kind": "secondary_stations",
+      "records": 287,
+      "pages": 31,
+      "raw_files": 31,
+      "raw_bytes": 13298235,
+      "raw_list_sha256": "676764707ffd5eea2c7a4a3e6326870a15a9c10a9af0687d9197c7deffb74501",
+      "by_source": {
+        "coops": 287
+      },
+      "by_month": {
+        "2026-12": 10,
+        "2027-01": 277
+      },
+      "dates": [
+        "2026-12-31",
+        "2027-01-02"
       ]
     },
     {
       "kind": "water_level_observations",
-      "records": 6012,
-      "pages": 237,
-      "raw_files": 237,
-      "raw_bytes": 127067295,
-      "raw_list_sha256": "163010642460692c596e87583eb7abaa6faa4f85251ba655dbdaf05ff53244c6",
+      "records": 2124,
+      "pages": 744,
+      "raw_files": 744,
+      "raw_bytes": 405081060,
+      "raw_list_sha256": "c757758aaf0cf080644dc4bc495af098a7bcba4a13d1014490d36678f47531da",
       "by_source": {
-        "coops": 6012
+        "coops": 2124
       },
       "by_month": {
-        "2024-12": 33,
-        "2025-01": 153,
-        "2025-02": 141,
-        "2025-03": 153,
-        "2025-04": 149,
-        "2025-05": 153,
-        "2025-06": 149,
-        "2025-07": 153,
-        "2025-08": 153,
-        "2025-09": 149,
-        "2025-10": 153,
-        "2025-11": 149,
-        "2025-12": 153,
-        "2026-01": 153,
-        "2026-02": 141,
-        "2026-03": 153,
-        "2026-04": 149,
-        "2026-05": 153,
-        "2026-06": 149,
-        "2026-07": 153,
-        "2026-08": 154,
-        "2026-09": 176,
-        "2026-10": 960,
-        "2026-11": 930,
-        "2026-12": 900
+        "2024-12": 31,
+        "2025-01": 31,
+        "2025-02": 31,
+        "2025-03": 31,
+        "2025-04": 31,
+        "2025-05": 31,
+        "2025-06": 31,
+        "2025-07": 31,
+        "2025-08": 31,
+        "2025-09": 31,
+        "2025-10": 31,
+        "2025-11": 31,
+        "2025-12": 31,
+        "2026-01": 31,
+        "2026-02": 31,
+        "2026-03": 31,
+        "2026-04": 31,
+        "2026-05": 31,
+        "2026-06": 31,
+        "2026-07": 31,
+        "2026-08": 32,
+        "2026-09": 32,
+        "2026-10": 32,
+        "2026-11": 448,
+        "2026-12": 960
       },
       "dates": [
         "2026-12-15",
-        "2026-12-31"
+        "2026-12-31",
+        "2027-01-02"
       ]
     },
     {
       "kind": "meteorological_observations",
-      "records": 848,
-      "pages": 92,
-      "raw_files": 92,
-      "raw_bytes": 56028452,
-      "raw_list_sha256": "0f4ac8040d74cb185409996078504aa33ee6946a625d6ce4d7c1fcf85f8a3ed5",
+      "records": 940,
+      "pages": 238,
+      "raw_files": 238,
+      "raw_bytes": 126944414,
+      "raw_list_sha256": "2154f2747ea62f4eca7c983403d052d6c7b1c3b76e3d0609cb2c123866e1024e",
       "by_source": {
-        "coops": 848
+        "coops": 940
       },
       "by_month": {
-        "2024-12": 29,
-        "2025-01": 29,
-        "2025-02": 29,
-        "2025-03": 29,
-        "2025-04": 29,
-        "2025-05": 29,
-        "2025-06": 29,
-        "2025-07": 29,
-        "2025-08": 29,
-        "2025-09": 29,
-        "2025-10": 29,
-        "2025-11": 29,
-        "2025-12": 29,
-        "2026-01": 29,
-        "2026-02": 29,
-        "2026-03": 29,
-        "2026-04": 29,
-        "2026-05": 29,
-        "2026-06": 29,
-        "2026-07": 29,
-        "2026-08": 29,
-        "2026-09": 29,
-        "2026-10": 30,
-        "2026-11": 180
+        "2024-12": 37,
+        "2025-01": 37,
+        "2025-02": 37,
+        "2025-03": 37,
+        "2025-04": 37,
+        "2025-05": 37,
+        "2025-06": 37,
+        "2025-07": 37,
+        "2025-08": 37,
+        "2025-09": 37,
+        "2025-10": 37,
+        "2025-11": 37,
+        "2025-12": 37,
+        "2026-01": 37,
+        "2026-02": 37,
+        "2026-03": 37,
+        "2026-04": 37,
+        "2026-05": 37,
+        "2026-06": 37,
+        "2026-07": 37,
+        "2026-08": 37,
+        "2026-09": 64,
+        "2026-10": 66,
+        "2026-11": 33
       },
       "dates": [
-        "2026-12-31"
+        "2026-12-31",
+        "2027-01-02"
       ]
     },
     {
@@ -480,19 +713,21 @@
     },
     {
       "kind": "extreme_water_levels",
-      "records": 283,
-      "pages": 283,
-      "raw_files": 283,
-      "raw_bytes": 1233995,
-      "raw_list_sha256": "09cb1df0f2f0255a1c590683c0e4f62bd4175422c3f533c60abafa7f18b4b057",
+      "records": 285,
+      "pages": 285,
+      "raw_files": 285,
+      "raw_bytes": 1242892,
+      "raw_list_sha256": "ef8c2700a0b8cc3691fd371488c0bfa584665430a9ba43ddf3617e38b0b33554",
       "by_source": {
-        "coops": 283
+        "coops": 285
       },
       "by_month": {
-        "2026-12": 283
+        "2026-12": 283,
+        "2027-01": 2
       },
       "dates": [
-        "2026-12-31"
+        "2026-12-31",
+        "2027-01-02"
       ]
     },
     {
@@ -514,7 +749,7 @@
     }
   ],
   "leak_scan": {
-    "run_at": "2026-12-31",
+    "run_at": "2027-01-02",
     "terms": 0,
     "hits": 0,
     "covers": []

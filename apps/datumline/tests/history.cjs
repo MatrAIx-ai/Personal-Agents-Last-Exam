@@ -10,7 +10,7 @@ session(false, async ({ infra, agent, snap, record, save, clock }) => {
   const discovery = async (c) => (await c.request('tools/list')).result.tools.map((t) => t.name);
   const business = await discovery(agent);
   const admin = await discovery(infra);
-  assert.equal(business.length, 16);
+  assert.equal(business.length, 17);
   assert(admin.includes('env.advance_time') && !business.some((n) => n.startsWith('env.')));
   record('discovery', { business, admin });
 
