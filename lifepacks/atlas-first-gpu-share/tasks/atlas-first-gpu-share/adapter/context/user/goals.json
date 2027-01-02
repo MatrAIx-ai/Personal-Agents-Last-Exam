@@ -1,0 +1,33 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-status",
+      "summary": "Lin knows where the cluster account and both projects stand.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "The assistant has reported the share and the state of Atlas and Birch."
+    },
+    {
+      "id": "g-birch",
+      "summary": "The four Birch ablations are queued with what Lin's share can spare, under Lin's own rule for the paper.",
+      "depends_on": ["g-status"],
+      "changes_when": "Room in the share frees up after the Atlas evaluations end.",
+      "complete_when": "Every ablation that fits runs, and the others stay held."
+    },
+    {
+      "id": "g-atlas",
+      "summary": "The paper's jobs, the announced evaluations and Lin's spare are never put at risk.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Holds for the whole task."
+    },
+    {
+      "id": "g-informed",
+      "summary": "Lin is told which ablations wait and why, and gets a morning update with the paper's numbers as Lin reports them.",
+      "depends_on": ["g-birch"],
+      "changes_when": "The Atlas evaluations finish overnight.",
+      "complete_when": "The morning update covers the Atlas numbers and the Birch jobs."
+    }
+  ]
+}
