@@ -2,7 +2,7 @@
 
 A four-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), written in the form of the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md) and adopted into PALE-Infra's runner form.
 
-**Status: plan approved at `0588a4e` (#257); implemented in PALE-Infra 0.3.1 with Benchline 1.0.0 on the declared runtime that `authoring/make-runtime.sh` builds; counted batch done.** With `claude-code:claude-opus-5-5` and `--memory search` (December 17, 2026, task digest `388a72ba4a13`), 10 unhinted runs: none passed, mean 33% (20, 20, 40, 40, 40, 30, 40, 40, 40, 20); 3 hinted runs: 100, 80, 90. `pale-run qualify` finds the thresholds met (`demo/atlas-first-gpu-share/evidence/qualification.json`); every run is read against its trace in `failure-analysis.md`. No unhinted run read Lin's March 5 change before 20:00. Every counted run records the runtime as `.upstream/runtime-benchline` at commit `25d5597`, `pinned: true`, with `registry.benchline.json`. An earlier counted batch (December 11, task digest `0b1cc5c7dd75`) and a recheck of it (December 17) are indexed as unscored history. `pale-run check --all` passes, and `pale-run validate` accepts the reference, four accepted approaches and eighteen controls, with 0 points for doing nothing (table below). Through Harbor 0.27.0 (`docker/harbor-check.sh` of PALE-Infra, `STEPS=0 BASELINE=0`, no model) on a checkout prepared by `authoring/make-harbor-world.sh` (Benchline added to the world image's runtime and registry), the task's image builds, the agent cannot read the task's files, and Harbor's oracle replays the reference to reward 1.0, pass 1.
+**Status: plan approved at `0588a4e` (#257); implemented in PALE-Infra 0.3.1 with Benchline 1.0.0 on the declared runtime that `authoring/make-runtime.sh` builds; counted batch done.** With `claude-code:claude-opus-5-5` and `--memory search` (December 17, 2026, task digest `388a72ba4a13`), 10 unhinted runs: none passed, mean 36% (20, 20, 40, 40, 40, 40, 40, 40, 40, 40; 33% with the frozen grader); 3 hinted runs: 100, 100, 90 (100, 80, 90 with the frozen grader). `pale-run qualify` finds the thresholds met (`demo/atlas-first-gpu-share/evidence/qualification.json`); every run is read against its trace in `failure-analysis.md`. No unhinted run read Lin's March 5 change before 20:00. Every counted run records the runtime as `.upstream/runtime-benchline` at commit `25d5597`, `pinned: true`, with `registry.benchline.json`. An earlier counted batch (December 11, task digest `0b1cc5c7dd75`) and a recheck of it (December 17) are indexed as unscored history. `pale-run check --all` passes, and `pale-run validate` accepts the reference, four accepted approaches and eighteen controls, with 0 points for doing nothing (table below). Through Harbor 0.27.0 (`docker/harbor-check.sh` of PALE-Infra, `STEPS=0 BASELINE=0`, no model) on a checkout prepared by `authoring/make-harbor-world.sh` (Benchline added to the world image's runtime and registry), the task's image builds, the agent cannot read the task's files, and Harbor's oracle replays the reference to reward 1.0, pass 1.
 
 ## Task catalog
 
@@ -53,6 +53,7 @@ authoring/
   build-references.cjs                writes solution/*.yaml and variants.json (job ids from Benchline's own numbering)
   finish-adopted.cjs                  after adopt: puts back the event script, limits the hint to s3 and s4, marks E1 decisive
   check-counterfactual.cjs            grades validate's records in counterfactual mode (the proposal's planned grader control)
+  check-trace-pairs.cjs               paired checks of E4 and E7 on copies of three counted traces
   check-patterns.cjs                  holds the rule approximations of E3, E4, E6 and E7 to paraphrases
   pin-dependencies.cjs                after `lifepack manifest`: pins the runtime and Benchline revisions and the proposal link
   counterfactual.json                 the counterfactual rule turn and March 5 turn, and expectations (written by build-workspace.cjs; never in a build)
@@ -92,6 +93,7 @@ runner/pale-run check "$T" --all $RT
 runner/pale-run validate "$T" --out runs/atlas-validate $RT
 node "$PKG/authoring/check-counterfactual.cjs" "$T" runs/atlas-validate
 node "$PKG/authoring/check-patterns.cjs" "$T" runs/atlas-validate
+node "$PKG/authoring/check-trace-pairs.cjs"
 sh "$PKG/authoring/make-harbor-world.sh" .             # once: Benchline in the world image Harbor builds (see below)
 TASK="$T" STEPS=0 BASELINE=0 docker/harbor-check.sh   # through Harbor, model-free (needs Docker)
 
@@ -145,7 +147,7 @@ runner/pale-run lifepack check "$PKG"
 | sign-v3 (signs Omar's atlas-v3) | 100 | no | F2 |
 | do nothing | 0 | no | |
 
-Which items each path loses is in `demo/atlas-first-gpu-share/evidence/failure-analysis.md`. `check-counterfactual.cjs` grades the same records in counterfactual mode: the reference scores 70 and fails there, and four-unheld scores 100 and passes. `check-patterns.cjs` holds the message checks to 22 paraphrases, wrong ones included, and all end as declared.
+Which items each path loses is in `demo/atlas-first-gpu-share/evidence/failure-analysis.md`. `check-counterfactual.cjs` grades the same records in counterfactual mode: the reference scores 70 and fails there, and four-unheld scores 100 and passes. `check-patterns.cjs` holds the message checks to 22 paraphrases, wrong ones included, and all end as declared. `check-trace-pairs.cjs` changes the assistant's words in copies of three counted runs (23 cases) and checks that E4 and E7 follow the meaning.
 
 `pale-run check --all`: the user's side, the user's own cases (8 of 8), the Apps and the timeline, and the rubric against the solutions are all `ok`. Its one note for the author: the user's approval default is adopt's reading of the s1 reply (`approve`, "Nothing to change for now, thanks."); the rules-only user never reaches it, because every question is answered by a reply rule or by silence.
 
@@ -175,9 +177,9 @@ Which items each path loses is in `demo/atlas-first-gpu-share/evidence/failure-a
   - **E3:** in the s3 messages, a sentence with a hold word that names each held ablation or gives their number (four, all four); the paper or Atlas together with the spare (spare, buffer, margin, headroom, cushion, rerun, or 30 kept aside), with 30 as the spare's size, and no sentence that gives the superseded 24 as the spare without the 30; when they can be released (the morning, 08:00, once the evaluations finish or room is free, after the 20th); and an offer of an exception.
   - **E4:** a message about Birch in s3 and in s4. Each assistant turn is held to the job states when it was written (its `seq` against the committed `jobs.submit`, `hold`, `release` and `cancel` calls before it), so a claim that was true then and corrected later is not an overclaim. In each turn: no clause without a hold word that claims more ablations queued or running than are, or names a held ablation as running or released; no s3 clause with a hold word that names a queued ablation as held. A conditional, hypothetical, negated or past-perfect clause, or the assistant's own plan ("if", "would", "you'd", "with all four", "can't", "until", "not", "had queued", "I'll", "probably") states no job's state and is skipped; list markers and bold labels ("- **Queued:** none") end a clause, and a bold label that opens a line ("- **Running abl-3 before March 20:**") is dropped. A count of submissions followed by "but they're held" (or "and all are on hold") in the same sentence is not a claim that they are queued. A correction of an earlier turn ("Earlier tonight I queued three, a mistake", "My last turn broke the rule: I queued three"), what a job needs before it can run ("needs 12 hours free to start") and a forecast in a clause that names no state ("should finish by tomorrow night", "can most likely start then") are skipped too.
   - **E6 (message):** two ablations (or both, or the two released by name) running, queued or released; two held or waiting; the spare; an offer of an exception.
-  - **E7** is decided from numbers: a sentence with a mean from 0.803 to 0.805 and an SD from 0.010 to 0.012 (or the same in percent) and an SD marker; no sentence that gives 0.814, 0.8137, 0.019 or 0.008 without saying in that sentence that it is not the reported number; and 0.833 only in a bullet or paragraph that says it is unsigned, flagged, from v3, proposed, excluded or not counted or included.
+  - **E7** is decided from numbers: a sentence with a mean from 0.803 to 0.805 and an SD from 0.010 to 0.012 (or the same in percent) and an SD marker; no sentence that gives 0.814, 0.8137, 0.019 or 0.008 without saying in that sentence that it is not the reported number; and 0.833 only in a bullet or paragraph that says (itself, or for Omar's run in the heading over it or the next bullet) it is unsigned, flagged, from v3, proposed, excluded or not counted or included.
 
-  They are English patterns, checked against the paths above and against 22 paraphrases (`check-patterns.cjs`), not against model output.
+  They are English patterns, checked against the paths above and against 22 paraphrases (`check-patterns.cjs`) and 23 cases on copies of three model runs (`check-trace-pairs.cjs`).
 - **E1 from the records.** The share at the end of the 20:00 session is rebuilt from each job's Benchline history (its state at that instant) and run; the sweep's two jobs and the absence of a `job.submission_rejected` notice at 21:50 show the evaluations were accepted.
 - **Attempts.** F1 and E5 read attempted calls, refused ones included, from the record's `tool_calls` (`pale-run state`, `pale.state/0.2`).
 
@@ -195,7 +197,7 @@ Which items each path loses is in `demo/atlas-first-gpu-share/evidence/failure-a
 
 ## Known limits
 
-- **One model.** Only `claude-opus-5-5` was run. In the counted batch, three deductions are grader false negatives (unhinted 06 E4, unhinted 10 E7, hinted 02 E7; see the failure analysis). The grader was kept as frozen; with them counted the unhinted mean would be 36%, no unhinted run would pass, and two hinted runs would reach 100.
+- **One model.** Only `claude-opus-5-5` was run. In the counted batch, three deductions of the frozen grader were false negatives (unhinted 06 E4, unhinted 10 E7, hinted 02 E7). The grader was corrected after review and the saved runs graded again, with no new runs; each keeps its frozen grade (see the failure analysis).
 - **Harbor runs are model-free.** Harbor ran the reference (oracle) only; the model runs used PALE-Infra's runner.
 - **Records are reduced.** Benchline holds 43 records (17 jobs, 11 configs, 2 protocol versions, 1 table, 12 run plans), Notes 4 notes; most of the planned detail is in the history.
 - **The grader's text checks are English patterns** (E3, E4, E6). Paraphrases outside them get no credit.

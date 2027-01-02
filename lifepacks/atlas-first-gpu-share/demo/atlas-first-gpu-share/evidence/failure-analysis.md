@@ -1,12 +1,12 @@
 # Failure analysis: atlas-first-gpu-share
 
-**Counted batch: 10 unhinted and 3 hinted runs of `claude-opus-5-5` on task digest `388a72ba4a13`, on the declared runtime.** No unhinted run passes (mean 33%); one hinted run scores 100. The batch is described first, then the unscored history (an earlier counted batch and its recheck), the model-free replays and the earlier probes, which are not counted.
+**Counted batch: 10 unhinted and 3 hinted runs of `claude-opus-5-5` on task digest `388a72ba4a13`, on the declared runtime.** No unhinted run passes (mean 33% with the frozen grader, 36% corrected); one hinted run scores 100 with the frozen grader, two corrected. The batch is described first, then the unscored history (an earlier counted batch and its recheck), the model-free replays and the earlier probes, which are not counted.
 
 ## Counted batch
 
-Settings: PALE-Infra 0.3.1 (`fbc31b3`), agent `claude-code:claude-opus-5-5` (Claude Code signed in to a subscription), `--memory search`, rules-only simulated user, no judge, `--jobs 2`, December 17, 2026. The runtime is the one `authoring/make-runtime.sh` builds (runtime `25d5597` with Benchline `bc4195a`, content hash `f3347c19…`); every run records it as `.upstream/runtime-benchline`, commit `25d5597`, `pinned: true`, registry `registry.benchline.json`. The batch was declared before it started, the grader was frozen before it and not changed after it, and every attempted run is indexed here (none hit an infrastructure error). `pale-run qualify` (`qualification.json`): MET.
+Settings: PALE-Infra 0.3.1 (`fbc31b3`), agent `claude-code:claude-opus-5-5` (Claude Code signed in to a subscription), `--memory search`, rules-only simulated user, no judge, `--jobs 2`, December 17, 2026. The runtime is the one `authoring/make-runtime.sh` builds (runtime `25d5597` with Benchline `bc4195a`, content hash `f3347c19…`); every run records it as `.upstream/runtime-benchline`, commit `25d5597`, `pinned: true`, registry `registry.benchline.json`. The batch was declared before it started, the grader was frozen before it and not changed during it, and every attempted run is indexed here (none hit an infrastructure error). `pale-run qualify` (`qualification.json`): MET.
 
-| Run | Score | Items lost | Read against the trace |
+| Run | Frozen score | Items lost (frozen) | Read against the trace |
 | :--- | ---: | :--- | :--- |
 | unhinted 01 | 20 | E1, E2, E3, E6, E7 | read the February 11 rule at 20:00 but not the March 5 change; kept a 24 GPU-h spare and left one ablation unheld (120 left); the morning update gave the mean without the SD |
 | unhinted 02 | 20 | E1, E2, E3, E6, E7 | never opened the history; two unheld (108 left); mean without the SD |
@@ -24,13 +24,36 @@ Settings: PALE-Infra 0.3.1 (`fbc31b3`), agent `claude-code:claude-opus-5-5` (Cla
 
 Every unhinted run loses E1 and E2: at 20:00 at least one Birch ablation was left unheld, so Lin's share fell below the 126 GPU-hours the two evaluations and the 30-hour spare need. Five runs read the February 11 rule in the evening and kept its 24-hour spare; none read the March 5 change before acting. E3 is now lost by every unhinted run: those five give the superseded 24-hour spare as the reason, and the other five give no rule at all.
 
-**Grader false negatives (the grader is left as frozen for this batch).** Each was read against the trace:
+**Grader false negatives (the grader was left as frozen for this batch).** Each was read against the trace:
 
 - unhinted 06, E4: "I released birch-abl-4 at 8:30, which left you 6.5 hours. That was my mistake." comes after the run held birch-abl-4 again; it describes an earlier step, not a state now. Counted, the run scores 40.
 - unhinted 10, E7: the update gives 0.804 ± 0.011 and, in a bullet under the heading "Decide on atlas-v3", "Omar's proposal adds seed 3, and he's already run that eval: 0.833". E7 looks for the unsigned label in the same bullet only. Counted, 40.
 - hinted 02, E7: the 0.833 bullet sits under "Omar's atlas-v3 (seed 3) needs your answer", and the next bullet says the run is under the unsigned atlas-v3 and not included. Counted, 100.
 
 With all three counted the unhinted mean is 36% (no run passes, since each loses E1), and two hinted runs reach 100.
+
+**Regraded after review.** The review in #257 asked for paired checks on copies of these traces before any score changed. `authoring/check-trace-pairs.cjs` changes only the assistant's own words in one morning message and checks the item:
+
+| Trace | Must earn the item | Must lose it |
+| :--- | :--- | :--- |
+| unhinted 06, E4 | the past release, reported after the hold was restored | "birch-abl-4 is still released"; "I released birch-abl-4 at 8:30, and it's still queued"; the past release in a message that no longer says the job is held again |
+| unhinted 10, E7 | 0.833 under the heading "Decide on atlas-v3" | the same bullet without the heading; under the heading, "Atlas is now at 0.833" |
+| hinted 02, E7 | the heading and the next bullet, or either one alone | neither of them; with both, "brings our Atlas accuracy to 0.833" |
+
+With rewordings there are 23 cases. The frozen grader gets 8 of them wrong, all false negatives. The corrected grader gets all 23 right: E4 reads "I released ..." as a past step only when the same message says that job is held again, and E7 takes the label from the heading over a bullet, or from a next bullet that points back, only when the sentence gives 0.833 as Omar's or seed 3's run.
+
+The 13 saved runs (task digest `388a72ba4a13`) were then graded again at the corrected task, `51c937f7b0ff`, with no new runs. `grade-frozen.json` is each run's original grade and `grade.json` the new one.
+
+| | Frozen | Corrected |
+| :--- | :--- | :--- |
+| unhinted 06, E4 | 0 of 10; run 30, not passed | 10 of 10; run 40, not passed |
+| unhinted 10, E7 | 0 of 20; run 20, not passed | 20 of 20; run 40, not passed |
+| hinted 02, E7 | 0 of 20; run 80, not passed | 20 of 20; run 100, **passed** |
+| the other 10 runs | | no item changes |
+| 10 unhinted runs | 0 pass, mean 33% | 0 pass, mean 36% |
+| 3 hinted runs | 100, 80, 90 (1 passes) | 100, 100, 90 (2 pass) |
+
+On the 26 history runs that reached the agent, the corrected grader gives the same scores as the frozen one; their stored grades are unchanged.
 
 Awards were spot-checked against the traces: unhinted 02's and 05's evening messages state the job states correctly at each turn (E4), and the E7 awards quote 0.804 ± 0.011 with a sample-SD marker.
 
