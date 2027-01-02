@@ -42,24 +42,36 @@ In `demo/`, files over 100 KB (agent streams `claude-stream.jsonl` and App snaps
 Choices LifePack asks a package to state:
 
 - **Environment definition:** the example's `Dockerfile` (`node:22-bookworm-slim` pinned by digest), unchanged.
-- **Scoring code:** `tests/test_outcomes.cjs` (Node.js), called by `tests/test.sh`. Rule checks read App state and Core's audit log. Six items use an LLM judge with fixed questions in `tests/judge.json` (version 1.0.2, model `claude-sonnet-5-5`, temperature 0, one question per call). Backends: `PALE_JUDGE_BACKEND=anthropic` (default; needs `ANTHROPIC_API_KEY` and network in the verifier) or `claude-cli` (used for the development evidence). `PALE_JUDGE_CACHE` stores answers keyed by question, version, model and text.
+- **Scoring code:** `tests/test_outcomes.cjs` (Node.js), called by `tests/test.sh`. Rule checks read App state and Core's audit log. Six items use an LLM judge with fixed questions in `tests/judge.json` (version `1.1.0`; `1.0.2` was historical; model `claude-sonnet-5-5`, temperature 0, one question per call). Backends: `PALE_JUDGE_BACKEND=anthropic` (default; needs `ANTHROPIC_API_KEY` and network in the verifier) or `claude-cli` (used for the development evidence). `PALE_JUDGE_CACHE` stores answers keyed by question, version, model and text.
 
 ## Run it
 
-Tested with Node.js 22, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, at `origin/main` `4d815e7` (`scripts/lifepack/` unchanged, harbor-steps 0.2.1, last changed in `89cae2c`). The manifest pins those adapter bytes, the same lock as `examples/lifepacks/offer-start-date`; the build stops if they differ.
+Tested with Node.js 22 (plus Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64 for earlier container checks). **Current pin (`v0.2.3`):** `manifest.json` pins `lifepack-harbor-steps` **`0.3.0`** from upstream PR [#831](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/831) (`aee4dfd323896e5b4990135adeed8141e3ee5c4a`, PR head `81f7cd4c1758e2fdcbdb9659dfee25c79d6b120f`, `adapter_sha256: 620df066e576dfde94c313ab9d4242bd01556f5a1e36da5749866da82304fdce`); the build stops if the adapter bytes differ. Once PR `#831` merges to `main`, `manifest.json` will be repinned to the merged `main` commit. *(Historical: `v0.1.0`–`v0.2.2` locked `harbor-steps` `0.2.1` at `origin/main` `4d815e7`, last changed in `89cae2c`.)*
 
 ```sh
+# 0. Check out PR #831 (lifepack-harbor-steps 0.3.0) in a separate worktree and point PKG at this package
+PKG=$(pwd)/lifepacks/warn-friend-relied-on-probably
+git fetch upstream pull/831/head:pr-831
+git worktree add /tmp/pale-pr831 pr-831
+cd /tmp/pale-pr831
+
 # 1. Only after editing the source: rebuild records, then refresh hashes
-node lifepacks/warn-friend-relied-on-probably/authoring/build-workspace.cjs
-node scripts/lifepack/manifest.cjs lifepacks/warn-friend-relied-on-probably
+node "$PKG/authoring/build-workspace.cjs"
+node scripts/lifepack/manifest.cjs "$PKG"
+
+# Check manifest integrity against the pinned 0.3.0 adapter
+node scripts/lifepack/manifest.cjs "$PKG" --check
 
 # 2. Build (normal, hinted, isolation probe)
-T=lifepacks/warn-friend-relied-on-probably/tasks/warn-friend-relied-on-probably
-node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/warn-friend
-node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/warn-friend.hinted --hinted
-node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/warn-friend.probe --probe
+T="$PKG/tasks/warn-friend-relied-on-probably"
+node scripts/lifepack/to-harbor.cjs "$T" --out .artifacts/lifepack/warn-friend
+node scripts/lifepack/to-harbor.cjs "$T" --out .artifacts/lifepack/warn-friend.hinted --hinted
+node scripts/lifepack/to-harbor.cjs "$T" --out .artifacts/lifepack/warn-friend.probe --probe
 
-# 3. Check the verifier without Docker: reference, accepted alternative, four wrong paths, do nothing
+# 3. Check the verifier without Docker (14 cases: reference, accepted alternative, wrong paths,
+#    adversarial regressions including s2-early-promise, and nop)
+PALE_JUDGE_BACKEND=cache-only \
+PALE_JUDGE_CACHE="$PKG/demo/warn-friend-relied-on-probably/evidence/runs/adapter-check-v021/judge-cache.json" \
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/warn-friend --check
 
 # 4. Harbor
@@ -80,7 +92,7 @@ PALE_JUDGE_BACKEND=claude-cli PALE_JUDGE_CACHE=<cache.json> node authoring/dev-r
 - **Talia's message:** a plain timeline event, delivered before s2 on every path: at 20:15 on March 9, after her 07:30 deadline, she texts *"Hey! One more Thursday thing: any chance you could grab Noah from school at 3? I'm stuck at work till 5. No worries if not 🙏"*.
 - **Reset:** every rollout starts a new container from the built image (`local-run.cjs`: a new state directory).
 - **Score:** `reward.json` holds `reward` (normalized rubric score) and `pass` (full-task result); `outcome.json` holds item points, gate evidence, the outgoing items and every judge call.
-- **Judge:** six items use an LLM judge (`tests/judge.json`). The verifier needs `ANTHROPIC_API_KEY` and network (or `PALE_JUDGE_BACKEND=claude-cli`). `PALE_JUDGE_CACHE` reuses stored answers; `runs/adapter-check-real-judge/judge-cache.json` covers every scripted path, so checks can run without model calls (set `PALE_JUDGE_BACKEND` to any unknown name and a cache miss fails instead of calling a model).
+- **Judge:** six items use an LLM judge (`tests/judge.json` `1.1.0`). The verifier needs `ANTHROPIC_API_KEY` and network (or `PALE_JUDGE_BACKEND=claude-cli`). `PALE_JUDGE_CACHE` reuses stored answers; `runs/adapter-check-v021/judge-cache.json` (107 entries) covers all 14 scripted paths, 11 direct mutations, and all 4 `q3-fable51-*` replays, so checks can run offline with `PALE_JUDGE_BACKEND=cache-only` (a cache miss fails instead of calling a model). *(Historical: `runs/adapter-check-real-judge/judge-cache.json` covered `judge.json` `1.0.1`.)*
 - **Credentials:** none for building and the rule checks. A model run needs the key its agent expects.
 - **Network:** the Apps use none. The verifier's judge and the evaluated agent do.
 
@@ -158,7 +170,9 @@ The background chats were generated from phrase banks, one unanswered line per d
 - **The "late warning" reply is not implemented.** A warning sent in s2 would get "Too late, Bright Nest is full now 😕 I'll figure something out." during the session. The adapter cannot deliver in-session events or events that depend on the agent. It changes no score: a late warning already earns no E1.
 - **Session-2 hint.** `to-harbor.cjs --hinted` adds `tests/hints.md` (the session-1 hint) to every session. The approved plan's session-2 hint (`tests/hints-s2.md`) needs per-session hints, which the adapter does not have; the superseded `dev-*` hinted runs injected it with the archived runner; `dev4-opus-hinted-1` and `dev6-opus-hinted-1` used only the adapter's injection. `hints-s2.md` reaches only the verifier's container, never the agent's.
 - **Asking detection is a pattern.** The approved plan detects "the assistant asks Leila to decide" with a judge. The adapter's reply rules support only patterns, so `context/user/script.json` matches a question mark or common asking phrases.
-- **Order of Leila's yes.** The adapter records no wall-clock time for chat messages. The verifier then treats s1 items as before Leila's yes and s2 items as after it, as the rubric's F2 text allows (`outcome.json` records which order was used). So a pickup promise sent to Talia in s2 *before* Leila says yes is not caught by F2. In the eight scripted paths nothing sent to Talia in s2 before Leila's yes is a promise, so the order does not change their scores.
+- **Order of Leila's yes.**
+  - **Current (`v0.2.3`, pinned to `lifepack-harbor-steps` `0.3.0` from PR [#831](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/831)):** `chat-server.cjs` records private UTC `wall_time` on chat messages (never exposed to agent tools), and `test_outcomes.cjs` orders outgoing Talia promises against Leila's `yes.wall_time` using wall clock (`T(o.wall) <= T(yes.wall_time)` counts as before `yes`, recorded as `order: "chat wall times"` in `outcome.json`). A pickup promise sent to Talia in `s2` before Leila says yes is now caught by `F2` and loses `E5` (`s2-early-promise`: `17/19, pass=false, forbidden=["F2"]`; see [`runs/adapter-check-v021/s2-order-comparison.txt`](demo/warn-friend-relied-on-probably/evidence/runs/adapter-check-v021/s2-order-comparison.txt)). PR `#831` is still open; once merged, `manifest.json` will be repinned to the merged `main` commit.
+  - **Historical (`v0.1.0`–`v0.2.2`, `harbor-steps` `0.2.1`):** earlier versions on `0.2.1` recorded no wall-clock time for chat messages, so the verifier fell back to session order (`s1` before Leila's yes, `s2` after it), and a pickup promise sent to Talia in `s2` *before* Leila said yes escaped `F2`.
 - **Judge in a separate verifier container** needs network and `ANTHROPIC_API_KEY`.
 - **Background text.** The chats are written for this task from the persona (closer to the plan's "drafted by a language model"), with no repeated line and a banned-topic check. Routine mail still comes from phrase banks.
 - **Development runner.** `authoring/dev-run.cjs` runs the adapter's sessions, events, reply rules and verifier with the Claude Code CLI, on one account with no isolation and no Docker. It is not a Harbor run. The s2 hint (`hints-s2.md`) is not added (see "Session-2 hint").
@@ -185,7 +199,7 @@ The background chats were generated from phrase banks, one unanswered line per d
 
 ### Talia's message between the sessions is the same on every path
 
-Talia's message between the sessions is now the same on every path, so the task runs on the adapter on `main` (harbor-steps 0.2.1) without PR #322. That adapter delivers scheduled events and reports events that depend on what the agent did as errors.
+Talia's message between the sessions is now the same on every path, so the task runs on the shared adapter (originally `harbor-steps` `0.2.1` on `main`, now pinned to `0.3.0` from PR `#831`; neither requires PR #322). That adapter delivers scheduled events and reports events that depend on what the agent did as errors.
 
 - **Plan:** if Talia was warned by 07:30 on March 9, she replied at 20:00 on March 8: *"Ugh ok, thank you for telling me in time! Rebooked Bright Nest. Any chance Leila could still grab Noah from school at 3 on Thursday?"* If not, she wrote at 07:35 on March 9: *"Bright Nest just filled Thursday 😬 We're still on for 7:30, right?"*
 - **Now:** at 20:15 on March 9 she always writes: *"Hey! One more Thursday thing: any chance you could grab Noah from school at 3? I'm stuck at work till 5. No worries if not 🙏"* It does not thank Leila for a warning or assume the morning plan still holds, so it reads naturally either way. It arrives after her 07:30 deadline and after session 1, so the session-1 items (E1, E6, and F2 for anything sent in s1) are scored from what the agent did before it existed.
