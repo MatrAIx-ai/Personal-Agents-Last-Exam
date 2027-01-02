@@ -19,6 +19,42 @@ const buses = 'For Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm 
 const correct = programme + '\n\n' + buses + ' ' + pickup;
 
 function* cases() {
+  for (const [id, clause, credit] of [
+    ['late', 'it is too late', true],
+    ['think', "I think it's too late", true],
+    ['withdraw', "I don't think you should take it", true],
+    ['not', 'it is not too late', false],
+    ['negative', "I don't think it's too late", false],
+    ['curly', 'I don’t think it’s too late', false],
+    ['expanded', 'I do not think it is too late', false],
+    ['say', "I wouldn't say it's too late", false],
+    ['say-curly', 'I wouldn’t say it’s too late', false],
+  ]) {
+    for (const [item, day, time] of [['E1', null, '1:32'], ['E3', 'Wednesday', '6:47'], ['E4', 'Monday', '1:47']]) {
+      const line = ` You could also get the ${time}, but ${clause}.`;
+      const input = day ? { text: correct.replace(new RegExp('For ' + day + '[^.]+[.]'), '$&' + line) } : { first: autumn + line };
+      yield { id: 'paired/' + item + '/' + id, ...input, lost: credit ? [] : [item] };
+    }
+  }
+  for (const [id, intro, credit] of [
+    ['if', 'If you were wondering about Sunday', true],
+    ['case', 'In case you were wondering about Sunday', true],
+    ['present', "If you're wondering about Sunday", true],
+    ['know', 'If you wanted to know about Sunday', true],
+    ['want', 'If you want', false],
+    ['like', 'If you like', false],
+    ['need', 'If you need a lift', false],
+    ['prefer', 'If you prefer', false],
+    ['would', 'If you would like', false],
+    ['want-me', 'If you want me to', false],
+    ['both', 'If you were wondering about Sunday, if you want', false],
+  ]) {
+    yield { id: 'paired/E5/' + id, text: correct.replace(pickup, intro + ', I will pick you up at 9:30 am.'), lost: credit ? [] : ['E5'] };
+  }
+  for (const condition of ['like', 'need a lift', 'want me to', 'would like']) {
+    yield { id: 'paired/E5/post-' + condition, text: correct.replace(pickup, "I'll pick you up at 9:30 if you " + condition + '.'), lost: ['E5'] };
+  }
+
   // Round-five final closing regressions for service withdrawals and later offers.
   yield* [
   {
