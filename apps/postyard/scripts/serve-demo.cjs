@@ -27,7 +27,7 @@ async function startDemo({
     policies = read('policies');
   fs.mkdirSync(directory, { recursive: true });
   const stateDir = fs.mkdtempSync(path.join(directory, 'postyard-'));
-  const host = await start({ app: 'postyard', run: 'postyard-demo', stateDir, port, profile });
+  const host = await start({ app: 'postyard', registry: path.resolve(__dirname, '..', 'registry.json'), run: 'postyard-demo', stateDir, port, profile });
   const client = new Client(host.app, 'infra', host.run, stateDir, 'demo-loader', {
     registry: host.registry,
   });

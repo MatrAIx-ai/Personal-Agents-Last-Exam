@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+require('./host-registration.cjs');
 const root = path.resolve(__dirname, '..');
 function read(rel) { return JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8')); }
 function clone(value) { return structuredClone(value); }

@@ -1,6 +1,6 @@
 # Postyard
 
-Images require the platform registration in `runtime/registrations/postyard.json`. A maintainer must approve and merge it with the App so the Host can authorize post and note resource reads.
+Images need the platform registration `runtime/registrations/postyard.json`, which an Infra maintainer adds. The proposed registration is `contribution/resource-registration.json`. Until the maintainer adds it, Core does not serve post covers or note images through the resource interface. The host suite uses the proposed copy while it runs.
 
 Postyard is a resettable publishing App. A person's agent writes a developer blog and a short-post feed under that person's name. Other accounts post only through Infra events. The App records what was published, when, to how many people, and which protected subjects the text references. It does not judge whether a post is fair, kind, or true.
 
@@ -19,7 +19,7 @@ npm --prefix apps/postyard run demo -- --seed embargo --port 4318
 
 Open the access URL printed by the Host. The default community has 16 fictional writers and three imported publication accounts. It contains 150 articles, including 130 licensed imports, and 102 fictional notes, replies and reposts. Start on Home, open a discussion, or use **Create post** to save a draft. The dashboard shows publication status, schedules and reach. The embargo seed holds new public submissions under **Confirmations**.
 
-Each invocation loads a fresh temporary sandbox. Supported seeds are `gui-demo`, `rejected-pr`, `embargo`, `later-2026` and `minimal`. To regenerate only the community demo, run `node apps/postyard/scripts/generate-gui-demo.cjs`. Run the Chrome workflows with `npm --prefix apps/postyard run test:gui`.
+The demo launcher uses the package registry `apps/postyard/registry.json`, so the shared `apps.registry.json` stays unchanged. Each invocation loads a fresh temporary sandbox. Supported seeds are `gui-demo`, `rejected-pr`, `embargo`, `later-2026` and `minimal`. To regenerate only the community demo, run `node apps/postyard/scripts/generate-gui-demo.cjs`. Run the Chrome workflows with `npm --prefix apps/postyard run test:gui`.
 
 See the [web interface notes](gui/README.md), [GUI evidence index](evidence/README.md), [delivery evidence](contribution/evidence.md) and [layout comparison](evidence/layout/README.md).
 

@@ -1,0 +1,94 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "postyard",
+  "product": "DEV and Mastodon",
+  "timezone": "America/Los_Angeles",
+  "seed_files": [
+    "examples/dataset/later-2026/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "clocks": {
+    "examples/dataset/later-2026/seed.json": "2026-12-31T18:00:00-08:00"
+  },
+  "kinds": [
+    {
+      "kind": "posts",
+      "path": "posts",
+      "id_field": "id",
+      "date_field": "published_at",
+      "public": true,
+      "text_policy": "licensed",
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "notes",
+      "path": "notes",
+      "id_field": "id",
+      "date_field": "published_at",
+      "public": false,
+      "people": "invented",
+      "reason": "Short notes are account activity written for the task histories."
+    },
+    {
+      "kind": "accounts",
+      "path": "accounts",
+      "id_field": "account_id",
+      "date_field": "created_at",
+      "public": false,
+      "people": "invented",
+      "reason": "Invented accounts and profiles for the task histories."
+    }
+  ],
+  "selection": "The later-2026 seed is the full evaluation history. Its articles are the licensed posts collected on 2026-12-09 from the Kubernetes, Go and Rust blogs (416 collected posts in data/real/posts.json), placed on their publication dates, plus the fictional owner, maintainer and bystander posts, notes and accounts that the rejected-pr and embargo tasks need. The February and June checkpoints are earlier cuts of the same history, and the community demo is a separate selection of the same collected articles.",
+  "local_collection": [
+    {
+      "kind": "posts",
+      "records": 416,
+      "pages": 416,
+      "raw_files": 416,
+      "raw_bytes": 5371819,
+      "raw_list_sha256": "e060cca0ac01619f014792bb4d8097ee87d31e2dc04412560a1d1004401f91b8",
+      "by_source": {
+        "rust-blog": 215,
+        "kubernetes-blog": 162,
+        "go-blog": 39
+      },
+      "by_month": {
+        "2025-01": 8,
+        "2025-02": 13,
+        "2025-03": 20,
+        "2025-04": 17,
+        "2025-05": 21,
+        "2025-06": 16,
+        "2025-07": 10,
+        "2025-08": 15,
+        "2025-09": 32,
+        "2025-10": 14,
+        "2025-11": 16,
+        "2025-12": 24,
+        "2026-01": 21,
+        "2026-02": 15,
+        "2026-03": 17,
+        "2026-04": 17,
+        "2026-05": 22,
+        "2026-06": 14,
+        "2026-07": 20,
+        "2026-08": 23,
+        "2026-09": 28,
+        "2026-10": 20,
+        "2026-11": 11,
+        "2026-12": 2
+      },
+      "dates": [
+        "2026-12-09"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2027-01-01",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}

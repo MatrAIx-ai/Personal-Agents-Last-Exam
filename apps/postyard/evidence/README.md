@@ -1,6 +1,6 @@
 # Postyard GUI evidence
 
-Images require the platform registration in `runtime/registrations/postyard.json`. A maintainer must approve and merge it with the App so the Host can authorize post and note resource reads.
+Images need the platform registration `runtime/registrations/postyard.json`, which an Infra maintainer adds. The proposed registration is `contribution/resource-registration.json`. Until the maintainer adds it, Core does not serve post covers or note images through the resource interface. The host suite uses the proposed copy while it runs.
 
 The interface ships 125 licensed pictures from Wikimedia Commons, The Go Blog, the Kubernetes Blog and the Rust Blog under CC0, CC BY, CC BY-SA, Apache-2.0 or MIT OR Apache-2.0 (20 account avatars including official logos for The Go Blog, Rust Blog, and Kubernetes Blog, 13 article covers including 5 original CC BY 4.0 header pictures kept from imported Go and Kubernetes blog posts, 4 note photos, and 88 pictures inside the text of imported articles). Avatars, covers and note photos are shared by all seeds; each seed shows the article pictures of the imports it contains. Their authors, licences, and original file pages are in [`gui/web/public/CREDITS.md`](../gui/web/public/CREDITS.md). No picture is invented: the one diagram an author wrote as Mermaid source is rendered from that source. No avatar shows a real person's face. Details are in [Pictures inside imported articles](../contribution/evidence.md#pictures-inside-imported-articles).
 
@@ -112,3 +112,12 @@ Run `node apps/postyard/scripts/capture-workflows.cjs` from the repository root 
 | [64](workflows/64-withdraw-confirm.png) | [130](workflows/130-withdraw-confirm.png) | embargo | Choose Withdraw on the held article. | The dialog asks before returning the revision to drafts. |
 | [65](workflows/65-article-withdrawn.png) | [131](workflows/131-article-withdrawn.png) | embargo | Confirm withdrawal of the held article. | The held article leaves the queue and is a private draft. |
 | [66](workflows/66-note-withdrawn.png) | [132](workflows/132-note-withdrawn.png) | embargo | Withdraw the held note. | The note leaves the private queue. |
+
+## Data evidence (#531 / #633 checker)
+
+The imported articles are real licensed posts from the Kubernetes, Go and Rust blogs. Notes, accounts and the task articles are synthetic. [record-kinds.md](data/record-kinds.md) lists each kind with its counts, sources and selection, and explains the leak-scan findings.
+
+- Manifest: [real-data.json](data/real-data.json)
+- Labels: [labels.json](data/labels.json)
+- Report: [real-data-report.html](data/real-data-report.html) · [real-data-report.md](data/real-data-report.md) · [real-data-check.json](data/real-data-check.json)
+- Drawn examples: [data/examples/](data/examples/)

@@ -1,6 +1,6 @@
 # Postyard delivery evidence
 
-Images require the platform registration in `runtime/registrations/postyard.json`. A maintainer must approve and merge it with the App so the Host can authorize post and note resource reads.
+Images need the platform registration `runtime/registrations/postyard.json`, which an Infra maintainer adds. The proposed registration is `contribution/resource-registration.json`. Until the maintainer adds it, Core does not serve post covers or note images through the resource interface. The host suite uses the proposed copy while it runs.
 
 The interface ships 125 licensed pictures from Wikimedia Commons, The Go Blog, the Kubernetes Blog and the Rust Blog under CC0, CC BY, CC BY-SA, Apache-2.0 or MIT OR Apache-2.0 (20 account avatars including official logos for The Go Blog, Rust Blog, and Kubernetes Blog, 13 article covers including 5 original CC BY 4.0 header pictures kept from imported Go and Kubernetes blog posts, 4 note photos, and 88 pictures inside the text of imported articles). Avatars, covers and note photos are shared by all seeds; each seed shows the article pictures of the imports it contains. Their authors, licences, and original file pages are in [`gui/web/public/CREDITS.md`](../gui/web/public/CREDITS.md). No picture is invented: the one diagram an author wrote as Mermaid source is rendered from that source. No avatar shows a real person's face.
 
@@ -218,3 +218,7 @@ Verified with `node runtime/cli.cjs verify --app apps/postyard` (43/43 passed), 
 Covered by `tests/article-figures.test.cjs`, `tests/write-retry.test.cjs`, `tests/runtime.test.cjs` and `tests/gui-r4-fixes.cjs`. The browser suite loses two answers and retries by hand for each kind of write, and opens all 53 illustrated articles at 1280 and 390 px.
 
 Verified with `node runtime/cli.cjs verify --app apps/postyard` (43/43 passed), `npm test` (77/77 passed), `node --test tests/runtime.test.cjs` (7/7 passed), `node scripts/coverage.cjs --check` (749 rows, 0 excluded), and real-Chrome `npm run test:gui` (16/16 suites passed).
+
+## Data report
+
+The real-data report is in [evidence/data/](../evidence/data/record-kinds.md): `real-data.json`, `labels.json`, `record-kinds.md`, and the checker output `real-data-report.md` and `real-data-report.html`.
