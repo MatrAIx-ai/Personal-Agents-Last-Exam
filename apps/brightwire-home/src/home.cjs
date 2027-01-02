@@ -569,8 +569,12 @@ function monitorView(data, nowMs) {
   const alarms = data.alerts.filter(a => ids.has(a.alert_id) && !a.acknowledged_at).map(a => ({...copy(a), status: H().alertStatus(a, nowMs)}));
   return {state: m.state, label: SECURITY[m.state], changed_at: m.changed_at, settings: {...copy(m.settings), away_sensors: watched(data, m, 'away'), stay_sensors: watched(data, m, 'stay')}, alarms, history: copy(m.history)};
 }
+function pictureOf(data, item) {
+  const p = item.catalog_device_id ? catalog.get(item.catalog_device_id, data) : null;
+  return p ? p.picture : '';
+}
 function hubView(data, h) {
-  return {...copy(h), uuid: uuid('hub:' + account.activeId(data) + h.hub_id), device_ids: data.devices.filter(d => d.hub_id === h.hub_id).map(d => d.device_id)};
+  return {...copy(h), picture: pictureOf(data, h), uuid: uuid('hub:' + account.activeId(data) + h.hub_id), device_ids: data.devices.filter(d => d.hub_id === h.hub_id).map(d => d.device_id)};
 }
 function modeViews(data) {
   return modes(data).map(m => ({...m, uuid: uuid('mode:' + account.activeId(data) + m.mode_id), current: m.mode_id === data.home_mode}));
@@ -607,7 +611,7 @@ function read(ctx, data, name, args) {
       return {
         ...rooms,
         rooms: rooms.rooms.map(x => ({...x, uuid: uuid('room:' + prefix + x.room_id)})),
-        devices: r('devices.list').devices.map(d => ({...d, uuid: uuid('dev:' + prefix + d.device_id), last_updated: last[d.device_id] || d.added_at || null})),
+        devices: r('devices.list').devices.map(d => ({...d, uuid: uuid('dev:' + prefix + d.device_id), last_updated: last[d.device_id] || d.added_at || null, picture: pictureOf(data, d)})),
         removed_devices: copy(data.removed_devices || []),
         members: r('members.list').members,
         invitations: copy(data.invitations || []),
@@ -620,7 +624,9 @@ function read(ctx, data, name, args) {
         permissions: r('permissions.get').effective,
         activity: copy(data.activity.slice(-limit)), activity_total: data.activity.length,
         picture_source: catalog.pictureSource(),
-        max_code_window_hours: data.max_code_window_hours
+        max_code_window_hours: data.max_code_window_hours,
+        code_uses: copy(data.code_uses.slice(-50)),
+        firings: copy(data.firings.slice(-100))
       };
     }
     default: return null;

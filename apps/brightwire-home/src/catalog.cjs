@@ -28,8 +28,39 @@ function load() {
     categories.set(p.category, (categories.get(p.category) || 0) + 1);
     brands.set(p.brand, (brands.get(p.brand) || 0) + 1);
   }
-  loaded = {products, byId, text, categories, brands};
+  loaded = {products, byId, text, categories, brands, rank: featured(products)};
   return loaded;
+}
+
+// Browsing order: well-known brands and readable names first, one product of each category in turn.
+const KNOWN = ['Hue', 'SmartThings', 'Aeotec', 'ecobee', 'Ring', 'Yale', 'Aqara', 'Sonos', 'Arlo', 'Samsung', 'Schlage', 'Leviton', 'Lutron', 'Nest', 'IKEA', 'Kwikset', 'TP-Link | Kasa Smart', 'Tapo', 'Cync', 'Eve', 'August', 'Honeywell Home', 'Nanoleaf', 'LIFX', 'Govee', 'SwitchBot', 'First Alert', 'Enbrighten', 'Sensi', 'Meross', 'Somfy', 'Bose', 'WiZ', 'Zooz', 'Inovelli', 'Tailwind', 'Aladdin Connect', 'SmartWings', 'ThirdReality', 'Shelly', 'Anker eufy'];
+const ORDER = ['lights', 'plugs', 'thermostats', 'locks', 'cameras', 'sensors', 'doorbells', 'speakers', 'switches', 'hubs', 'garage_doors', 'blinds', 'tvs', 'climate', 'remotes', 'sirens', 'energy', 'water', 'air_conditioners', 'laundry', 'kitchen', 'cleaning', 'vehicles', 'trackers', 'lifestyle'];
+function featured(products) {
+  let picks = [];
+  try { picks = JSON.parse(fs.readFileSync(path.join(root, 'catalog/featured.json'), 'utf8')); } catch { picks = []; }
+  const picked = new Map(picks.map((id, i) => [id, i]));
+  const weight = p => {
+    if (picked.has(p.id)) return -1000 + picked.get(p.id) / 100;
+    const k = KNOWN.indexOf(p.brand);
+    let w = k < 0 ? 60 : k;
+    if (/[^\u0000-\u024f\u2000-\u22ff\u2122]/.test(p.title)) w += 400;
+    if (p.model === p.model_code || (!p.model.includes(' ') && /\d{2}/.test(p.model))) w += 200;
+    if (/E27|E14|B22|\b(EU|UK|AU|KR|Europe|ANZ)\b|\b(kit|pack|bundle|starter)\b|\d-?pack/i.test(p.model)) w += 80;
+    if (p.model.length > 45) w += 40;
+    return w;
+  };
+  const groups = new Map();
+  for (const p of products) { if (!groups.has(p.category)) groups.set(p.category, []); groups.get(p.category).push(p); }
+  const cats = [...groups.keys()].sort((a, b) => ((ORDER.indexOf(a) + 100) % 99) - ((ORDER.indexOf(b) + 100) % 99));
+  const rank = new Map();
+  cats.forEach((c, ci) => {
+    const seen = new Map();
+    groups.get(c).slice().sort((a, b) => weight(a) - weight(b)).map(p => {
+      const n = seen.get(p.brand) || 0; seen.set(p.brand, n + 1);
+      return [weight(p) + n * 25, p];
+    }).sort((a, b) => a[0] - b[0]).forEach(([, p], i) => rank.set(p.id, i * 100 + ci));
+  });
+  return rank;
 }
 
 function title(brand, model) {
@@ -66,6 +97,10 @@ function search(args = {}, data) {
       if (!terms.every(term => t.includes(term))) continue;
     }
     matches.push(p);
+  }
+  if (!args.sort) {
+    const place = p => (c.rank.has(p.id) ? c.rank.get(p.id) : -1) + (terms.length && !p.title.toLowerCase().includes(terms.join(' ')) ? 1e6 : 0);
+    matches.sort((a, b) => place(a) - place(b));
   }
   if (args.sort === 'brand') matches.sort((a, b) => a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model));
   if (args.sort === 'name') matches.sort((a, b) => a.title.localeCompare(b.title));

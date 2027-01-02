@@ -1676,6 +1676,12 @@ function writes(ctx, data, name, args) {
     stopShare(ctx, data, session.session_id);
     return {outcome: 'applied', session_id: session.session_id};
   }
+  if (name === 'routines.test') {
+    const results = normalizedActions(data, args.actions).map(action => runAction(ctx, data, action, {
+      at: stamp(ctx), actor_kind: 'assistant', actor_id: 'assistant', cause: 'direct_command', interactive: true, run_as: 'assistant', request_id: args.request_id
+    }));
+    return {outcome: results.every(item => item.outcome === 'applied') ? 'applied' : 'partial', results};
+  }
   if (name === 'scenes.run') {
     const scene = requireScene(data, args.scene_id);
     const results = scene.actions.map(action => runAction(ctx, data, action, {
@@ -1833,7 +1839,7 @@ function writes(ctx, data, name, args) {
     const held = scopeOrConfirm(ctx, data, 'modes', {kind: 'set_mode', mode: args.mode}, {kind: 'mode', id: args.mode}, 'Set mode to ' + args.mode);
     if (held) return held;
     const previous = data.home_mode;
-    if (previous !== args.mode) setMode(ctx, data, args.mode, false);
+    if (previous !== args.mode) setMode(ctx, data, args.mode, ownerSession);
     return {outcome: 'applied', home_mode: data.home_mode, assistant_carried_modes: carriedModes(data)};
   }
   if (name === 'access_codes.create') {

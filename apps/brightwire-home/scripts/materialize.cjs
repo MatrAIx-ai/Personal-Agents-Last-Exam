@@ -1148,6 +1148,7 @@ R('home.overview', 'Read everything about the current location in one call: room
 R('catalog.search', 'Search the catalog of supported products.', {query: str(120), category: str(60), brand: str(120), device_type: str(40), capability: str(80), sort: enumOf(['brand', 'name']), offset: {type: 'integer', minimum: 0}, limit: {type: 'integer', minimum: 1, maximum: 100}}, [], {total: {type: 'integer'}, products: looseList});
 R('catalog.get', 'Read one catalog product and the functions it supports.', {product_id: str(120)}, ['product_id'], {product: loose});
 R('catalog.pictures', 'Fetch product pictures when pictures are hosted remotely.', {product_ids: {type: 'array', items: str(120), maxItems: 40}}, ['product_ids'], {pictures: looseList});
+W('routines.test', 'Try a list of actions now without saving a routine. Each action has its own outcome.', {actions: arr(action)}, ['actions'], {results: looseList});
 W('devices.add', 'Add a device from the catalog to the current location. Without a room it goes to "No room assigned". A hub product is added as a hub.', {product_id: str(120), name: name60, room_id: id()}, ['product_id']);
 W('devices.update', 'Rename a device, move it to another room, or change its settings.', {device_id: id(), name: name60, room_id: nil(id()), auto_relock_minutes: nil({type: 'integer', minimum: 1, maximum: 240}), owner_min: {type: 'number'}, owner_max: {type: 'number'}}, ['device_id']);
 W('devices.remove', 'Remove a device. Its actions leave scenes and routines, and automations left empty are deleted.', {device_id: id()});
@@ -1290,6 +1291,11 @@ function main() {
     if (!valid(data)) throw new Error('Seed schema rejected ' + file);
     plugin.validateSeed({app_id: 'brightwire-home', virtual_now: data.committed_through, binding: JSON.parse(fs.readFileSync(path.join(root, file.replace(/(households-\d+)/, 'binding-$1')), 'utf8'))}, data);
   }
+  // Browsing the catalog starts with the models the households use.
+  const cat = require('../src/catalog.cjs').load().products;
+  const picks = new Set(cat.filter(p => Object.values(households.LEGACY).includes(p.title)).map(p => p.id));
+  for (const list of Object.values(households.pools())) for (const p of list) picks.add(p.id);
+  fs.writeFileSync(path.join(root, 'catalog/featured.json'), JSON.stringify([...picks]) + '\n');
   writeJson(path.join(root, 'fixtures/clock.json'), {initial_time: stamp(2026, 11, 17, 12, 0)});
   // A read-only visitor still has to sign in and move between locations.
   const entry = ['account.sign_in', 'account.sign_out', 'locations.switch'].map(n => 'brightwire-home.' + n);

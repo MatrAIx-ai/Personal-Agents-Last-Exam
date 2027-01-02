@@ -344,3 +344,52 @@ test('a generated seed passes the schema and opens each account in its own home'
   call(h, 'account.sign_in', login(b));
   assert.equal(code(() => call(h, 'locations.switch', {location_id: a.household})), 'location_not_found');
 });
+
+test('actions can be tried before a routine is saved, and an owner can delete a mode they left', () => {
+  const h = owner();
+  const out = call(h, 'routines.test', {actions: [{kind: 'device', device_id: 'light-primary', command: 'turn_on', args: {}}, {kind: 'set_mode', mode: 'night'}]});
+  assert.equal(out.outcome, 'applied');
+  assert.equal(call(h, 'devices.get', {device_id: 'light-primary'}).device.observed.power, 'on');
+  assert.equal(call(h, 'routines.list').routines.length, 4);
+  assert.equal(code(() => call(h, 'routines.test', {actions: []})), 'invalid_trigger');
+  const {mode_id} = call(h, 'modes.create', {label: 'Guests'});
+  call(h, 'modes.set', {mode: mode_id});
+  call(h, 'modes.set', {mode: 'home'});
+  call(h, 'modes.delete', {mode_id});
+  assert.ok(call(h, 'home.overview').devices.every(d => d.picture));
+});
+
+test('every catalog product has a bundled picture, and pictures can come from a configured address', async () => {
+  const dir = path.join(__dirname, '../gui/pictures');
+  const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
+  const packs = Array.from({length: index.packs}, (_, i) => fs.readFileSync(path.join(dir, 'pack-' + String(i).padStart(2, '0') + '.bin')));
+  for (const p of catalog.load().products) {
+    const [pack, offset, length] = index.files[p.picture];
+    assert.equal(packs[pack].subarray(offset + 8, offset + 12).toString(), 'WEBP', p.id);
+    assert.ok(offset + length <= packs[pack].length);
+  }
+  assert.deepEqual(catalog.pictureSource(), {mode: 'bundled', base_url: '/pictures/'});
+  const p = product('light');
+  const [pack, offset, length] = index.files[p.picture];
+  const bytes = packs[pack].subarray(offset, offset + length);
+  // The fetch blocks this process, so the picture host runs in another one.
+  const server = require('node:child_process').spawn(process.execPath, ['-e', `
+    const body = Buffer.from(process.argv[1], 'base64');
+    const s = require('http').createServer((q, r) => { if (q.url === '/set/' + process.argv[2]) { r.writeHead(200, {'content-type': 'application/octet-stream'}); r.end(body); } else { r.writeHead(404); r.end(); } });
+    s.listen(0, '127.0.0.1', () => console.log(s.address().port));`, bytes.toString('base64'), p.picture]);
+  try {
+    const port = await new Promise(resolve => server.stdout.once('data', d => resolve(String(d).trim())));
+    process.env.BRIGHTWIRE_PICTURE_BASE_URL = 'http://127.0.0.1:' + port + '/set';
+    const h = fixture();
+    assert.equal(call(h, 'catalog.search', {limit: 1}).picture_source.mode, 'relay');
+    const {pictures} = call(h, 'catalog.pictures', {product_ids: [p.id, product('lock').id]});
+    assert.equal(pictures[0].mime, 'image/webp');
+    assert.ok(Buffer.from(pictures[0].data, 'base64').equals(bytes));
+    assert.equal(pictures[1].data, null);
+    process.env.BRIGHTWIRE_PICTURE_BASE_URL = '/elsewhere';
+    assert.deepEqual(catalog.pictureSource(), {mode: 'path', base_url: '/elsewhere/'});
+  } finally {
+    delete process.env.BRIGHTWIRE_PICTURE_BASE_URL;
+    server.kill();
+  }
+});

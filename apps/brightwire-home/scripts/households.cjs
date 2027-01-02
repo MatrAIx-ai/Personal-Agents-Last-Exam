@@ -628,14 +628,15 @@ function rename(d) {
 }
 
 const LEGACY_HOMES = {
-  'bw-household-morales': {key: 'morales', hub: 'Aeotec Smart Home Hub', favorites: ['thermo-main', 'light-living', 'blind-living', 'lock-front'], place: [41.9214, -87.6513], profile: 'A couple with a child and a baby in a Chicago house.'},
-  'bw-household-ruth': {key: 'adler', hub: 'SmartThings V3 Hub', favorites: ['lock-mom-front', 'thermo-mom', 'light-mom-living'], place: [42.0464, -87.6947], profile: 'An older adult living alone; her two adult children live elsewhere and check in.'},
-  'bw-household-chen': {key: 'chen', hub: 'SmartThings Hub (2018)', favorites: ['c-lock-front', 'c-thermo-main', 'c-light-living', 'c-garage'], place: [41.7508, -88.1535], profile: 'Four adults sharing a house in Naperville.'}
+  'bw-household-morales': {key: 'morales', name: 'Morales home', hub: 'Aeotec Smart Home Hub', favorites: ['thermo-main', 'light-living', 'blind-living', 'lock-front'], place: [41.9214, -87.6513], profile: 'A couple with a child and a baby in a Chicago house.'},
+  'bw-household-ruth': {key: 'adler', name: "Ruth's home", hub: 'SmartThings V3 Hub', favorites: ['lock-mom-front', 'thermo-mom', 'light-mom-living'], place: [42.0464, -87.6947], profile: 'An older adult living alone; her two adult children live elsewhere and check in.'},
+  'bw-household-chen': {key: 'chen', name: 'Chen house', hub: 'SmartThings Hub (2018)', favorites: ['c-lock-front', 'c-thermo-main', 'c-light-living', 'c-garage'], place: [41.7508, -88.1535], profile: 'Four adults sharing a house in Naperville.'}
 };
 
 function enrich(d, fixture) {
   const cfg = LEGACY_HOMES[d.account_id];
   rename(d);
+  d.household_name = cfg.name;
   const created = '2025-01-01T08:00:00-06:00';
   const owner = d.members.find(m => m.role === 'owner');
   const user = accounts.user(cfg.key, owner.name, [d.account_id], fixture === 'task-73' || fixture === 'household-b' ? 'assistant' : 'owner', created);
@@ -648,6 +649,7 @@ function enrich(d, fixture) {
     if (p.device_type !== x.type) throw new Error(x.device_id + ' does not fit ' + p.title);
     home.describeProduct(x, p);
     x.added_at = created;
+    if (x.device_id === 'c-camera-porch') x.camera_view = 'frontyard';
     if (home.hubBound(p.protocol)) x.hub_id = hub.hub_id;
   }
   const icons = {'sc-goodnight': 'moon', 'rt-front-0700': 'lock', 'rt-lamps-1900': 'light', 'rt-nursery-blinds': 'blind', 'rt-hana-home': 'home', 'rt-ruth-lights': 'light'};
@@ -664,4 +666,4 @@ function enrich(d, fixture) {
   return d;
 }
 
-module.exports = {generate, enrich, pools, TARGETS, DESCRIBE, LEGACY_HOMES, COUNT, PER_FILE, SEED, CLOCK};
+module.exports = {generate, enrich, pools, LEGACY, TARGETS, DESCRIBE, LEGACY_HOMES, COUNT, PER_FILE, SEED, CLOCK};
