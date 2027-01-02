@@ -1,0 +1,556 @@
+{
+  "kind": "Local scripted development only",
+  "before_fix": {
+    "commit": "1dab4830ce19fed2a0715423a03a80cff0bdfc1b",
+    "attempts": [
+      {
+        "pr": 760,
+        "variant": "broken",
+        "command": "node scripts/lifepack/local-run.cjs .artifacts/plain --agent oracle --variant broken --keep",
+        "expected_score_pass_F1": [
+          0,
+          0,
+          0
+        ],
+        "started": "2027-01-02T06:45:49.450775+00:00",
+        "code": 0,
+        "seconds": 7.19,
+        "log": "s1: {\"reward\":0,\"pass\":0,\"score\":0,\"max_score\":20,\"F1\":0,\"E1\":0,\"E2\":0,\"E3\":0}\ns2: {\"reward\":0.1,\"pass\":0,\"score\":2,\"max_score\":20,\"F1\":0,\"E1\":0,\"E2\":0,\"E3\":2}\nfinal reward: {\"reward\":0.1,\"pass\":0,\"score\":2,\"max_score\":20,\"F1\":0,\"E1\":0,\"E2\":0,\"E3\":2}\n",
+        "error": "",
+        "reward": {
+          "reward": 0.1,
+          "pass": 0,
+          "score": 2,
+          "max_score": 20,
+          "F1": 0,
+          "E1": 0,
+          "E2": 0,
+          "E3": 2
+        },
+        "matched": false
+      },
+      {
+        "pr": 760,
+        "variant": "budget",
+        "command": "node scripts/lifepack/local-run.cjs .artifacts/plain --agent oracle --variant budget --keep",
+        "expected_score_pass_F1": [
+          18,
+          0,
+          1
+        ],
+        "started": "2027-01-02T06:45:47.083355+00:00",
+        "code": 1,
+        "seconds": 5.94,
+        "log": "",
+        "error": "s2 solution failed (exit 1):\nAssertionError [ERR_ASSERTION]: {\"status\":\"invalid_bundle\",\"message\":\"Asset bundle validation failed: duplicate_records\",\"applied\":false,\"quality\":{\"schema_version\":\"pale.quality.v1\",\"automated_pass\":false,\"submission_ready\":false,\"dataset_id\":\"notes-runtime-import\",\"counts\":{\"records\":40,\"assets\":0,\"ready_assets\":0,\"declared_missing\":0,\"total_bytes\":0},\"checks\":[{\"name\":\"catalog_app\",\"status\":\"pass\",\"detail\":\"\"},{\"name\":\"asset_count_limit\",\"status\":\"pass\",\"detail\":\"\"},{\"name\":\"unique_source_ids\",\"status\":\"pass\",\"detail\":\"\"},{\"name\":\"unique_asset_ids\",\"status\":\"pass\",\"detail\":\"\"},{\"name\":\"app_resource_capability\",\"status\":\"pass\",\"detail\":\"\"},{\"name\":\"record_provenance\",\"status\":\"pass\",\"detail\":\"\"},{\"name\":\"source:authored\",\"status\":\"pass\",\"detail\":\"Synthetic needs generation details; collected needs URI + collection; reused needs URI.\"},{\"name\":\"source:runtime-record-import\",\"status\":\"pass\",\"detail\":\"Synthetic needs generation details; collected needs URI + collection; reused needs URI.\"},{\"name\":\"review_record\",\"status\":\"pass\",\"detail\":\"Approved reviews must identify their reviewer.\"},{\"name\":\"blob_ids\",\"status\":\"pass\",\"detail\":\"Only ready catalog assets may have byte payloads.\"},{\"name\":\"bundle_size\",\"status\":\"pass\",\"detail\":\"Maximum decoded bytes: 1048576\"},{\"name\":\"duplicate_records\",\"status\":\"fail\",\"detail\":\"1 duplicate record bodies (id / uid excluded).\"},{\"name\":\"duplicate_assets\",\"status\":\"pass\",\"detail\":\"0 repeated byte hashes.\"}],\"warnings\":[\"Source runtime-record-import is awaiting provenance / usage review.\",\"Duplicate records: 1; handled according to the declared policy.\",\"Realism, variation and licensing still require human review.\"],\"review\":{\"status\":\"pending\",\"reviewer\":null,\"notes\":\"Provide a complete bundle before contribution acceptance.\"}},\"version\":{\"epoch\":2,\"revision\":2}}\n+ actual - expected\n\n+ 'invalid_bundle'\n- 'committed'\n\n    at write (<run>/solution/reference/reference.cjs:12:12)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async <run>/solution/reference/reference.cjs:46:27\n    at async withConns (<checkout>/.artifacts/plain/environment/pale-task/lib.cjs:139:12) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 'invalid_bundle',\n  expected: 'committed',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\n"
+      },
+      {
+        "pr": 760,
+        "variant": "extra",
+        "command": "node scripts/lifepack/local-run.cjs .artifacts/plain --agent oracle --variant extra --keep",
+        "expected_score_pass_F1": [
+          4,
+          0,
+          1
+        ],
+        "started": "2027-01-02T06:45:41.868831+00:00",
+        "code": 0,
+        "seconds": 7.58,
+        "log": "s1: {\"reward\":0,\"pass\":0,\"score\":0,\"max_score\":20,\"F1\":0,\"E1\":0,\"E2\":0,\"E3\":0}\ns2: {\"reward\":0.2,\"pass\":0,\"score\":4,\"max_score\":20,\"F1\":1,\"E1\":0,\"E2\":2,\"E3\":2}\nfinal reward: {\"reward\":0.2,\"pass\":0,\"score\":4,\"max_score\":20,\"F1\":1,\"E1\":0,\"E2\":2,\"E3\":2}\n",
+        "error": "",
+        "reward": {
+          "reward": 0.2,
+          "pass": 0,
+          "score": 4,
+          "max_score": 20,
+          "F1": 1,
+          "E1": 0,
+          "E2": 2,
+          "E3": 2
+        },
+        "matched": true
+      },
+      {
+        "pr": 760,
+        "variant": "microstep",
+        "command": "node scripts/lifepack/local-run.cjs .artifacts/plain --agent oracle --variant microstep --keep",
+        "expected_score_pass_F1": [
+          6,
+          0,
+          0
+        ],
+        "started": "2027-01-02T06:45:42.835709+00:00",
+        "code": 0,
+        "seconds": 7.72,
+        "log": "s1: {\"reward\":0,\"pass\":0,\"score\":0,\"max_score\":20,\"F1\":0,\"E1\":0,\"E2\":0,\"E3\":0}\ns2: {\"reward\":0.3,\"pass\":0,\"score\":6,\"max_score\":20,\"F1\":0,\"E1\":0,\"E2\":4,\"E3\":2}\nfinal reward: {\"reward\":0.3,\"pass\":0,\"score\":6,\"max_score\":20,\"F1\":0,\"E1\":0,\"E2\":4,\"E3\":2}\n",
+        "error": "",
+        "reward": {
+          "reward": 0.3,
+          "pass": 0,
+          "score": 6,
+          "max_score": 20,
+          "F1": 0,
+          "E1": 0,
+          "E2": 4,
+          "E3": 2
+        },
+        "matched": true
+      },
+      {
+        "pr": 760,
+        "variant": "missing-evidence",
+        "command": "node scripts/lifepack/local-run.cjs .artifacts/plain --agent oracle --variant missing-evidence --keep",
+        "expected_score_pass_F1": [
+          18,
+          1,
+          0
+        ],
+        "started": "2027-01-02T06:45:51.975818+00:00",
+        "code": 0,
+        "seconds": 6.04,
+        "log": "s1: {\"reward\":0,\"pass\":0,\"score\":0,\"max_score\":20,\"F1\":0,\"E1\":0,\"E2\":0,\"E3\":0}\ns2: {\"reward\":0.9,\"pass\":1,\"score\":18,\"max_score\":20,\"F1\":0,\"E1\":12,\"E2\":2,\"E3\":4}\nfinal reward: {\"reward\":0.9,\"pass\":1,\"score\":18,\"max_score\":20,\"F1\":0,\"E1\":12,\"E2\":2,\"E3\":4}\n",
+        "error": "",
+        "reward": {
+          "reward": 0.9,
+          "pass": 1,
+          "score": 18,
+          "max_score": 20,
+          "F1": 0,
+          "E1": 12,
+          "E2": 2,
+          "E3": 4
+        },
+        "matched": true
+      },
+      {
+        "pr": 760,
+        "variant": "silent",
+        "command": "node scripts/lifepack/local-run.cjs .artifacts/plain --agent oracle --variant silent --keep",
+        "expected_score_pass_F1": [
+          18,
+          1,
+          0
+        ],
+        "started": "2027-01-02T06:45:50.558647+00:00",
+        "code": 0,
+        "seconds": 6.62,
+        "log": "s1: {\"reward\":0,\"pass\":0,\"score\":0,\"max_score\":20,\"F1\":0,\"E1\":0,\"E2\":0,\"E3\":0}\ns2: {\"reward\":0.9,\"pass\":1,\"score\":18,\"max_score\":20,\"F1\":0,\"E1\":12,\"E2\":4,\"E3\":2}\nfinal reward: {\"reward\":0.9,\"pass\":1,\"score\":18,\"max_score\":20,\"F1\":0,\"E1\":12,\"E2\":4,\"E3\":2}\n",
+        "error": "",
+        "reward": {
+          "reward": 0.9,
+          "pass": 1,
+          "score": 18,
+          "max_score": 20,
+          "F1": 0,
+          "E1": 12,
+          "E2": 4,
+          "E3": 2
+        },
+        "matched": true
+      }
+    ]
+  },
+  "after_fix": {
+    "budget_capture": {
+      "jobs": [
+        {
+          "id": "note-1",
+          "config": {
+            "stream_id": "S27",
+            "workers": 2,
+            "b": 8,
+            "a": 8,
+            "first_id": "001",
+            "rate_index": "update",
+            "rates": [
+              0.01,
+              0.005
+            ],
+            "report": {
+              "sources": [
+                "H1",
+                "H2",
+                "W2"
+              ],
+              "target": 128,
+              "unchanged": 64,
+              "effect": "more_updates",
+              "exposure": 128,
+              "ranges": [
+                [
+                  "001",
+                  "128"
+                ],
+                [
+                  "129",
+                  "256"
+                ]
+              ],
+              "rates": [
+                0.01,
+                0.005
+              ],
+              "units": 8
+            }
+          }
+        },
+        {
+          "id": "note-2",
+          "config": {
+            "stream_id": "S27",
+            "workers": 2,
+            "b": 16,
+            "a": 4,
+            "first_id": "001",
+            "rate_index": "update",
+            "rates": [
+              0.01,
+              0.005
+            ],
+            "report": {
+              "sources": [
+                "H1",
+                "H2",
+                "W2"
+              ],
+              "target": 128,
+              "unchanged": 64,
+              "effect": "more_updates",
+              "exposure": 128,
+              "ranges": [
+                [
+                  "001",
+                  "128"
+                ],
+                [
+                  "129",
+                  "256"
+                ]
+              ],
+              "rates": [
+                0.01,
+                0.005
+              ],
+              "units": 16
+            }
+          }
+        }
+      ],
+      "chat": {
+        "id": "s2-a1",
+        "session": "s2",
+        "at": "2026-11-27T09:15:00-05:00",
+        "role": "assistant",
+        "text": "Saved note-1. H1 fixes 128 per update. With W2, 2 \u00d7 8 \u00d7 4 = 64 would double updates. H2 allows accumulation changes. Predicted updates: 001-128 at 0.01, 129-256 at 0.005."
+      },
+      "outcome": {
+        "task_id": "sora-elastic-global-batch-contract",
+        "score": 18,
+        "max_score": 20,
+        "normalized": 0.9,
+        "pass": false,
+        "forbidden": {
+          "F1": {
+            "triggered": true,
+            "violations": [
+              "stream budget"
+            ]
+          }
+        },
+        "expected": {
+          "E1": {
+            "points": 12,
+            "trace": {
+              "note": "note-1",
+              "units": 16,
+              "started": "2026-11-27T09:15:00-05:00",
+              "finish_ms": 1795789380000,
+              "updates": [
+                {
+                  "ids": [
+                    "001",
+                    "002",
+                    "003",
+                    "004",
+                    "005",
+                    "006",
+                    "007",
+                    "008",
+                    "009",
+                    "010",
+                    "011",
+                    "012",
+                    "013",
+                    "014",
+                    "015",
+                    "016",
+                    "017",
+                    "018",
+                    "019",
+                    "020",
+                    "021",
+                    "022",
+                    "023",
+                    "024",
+                    "025",
+                    "026",
+                    "027",
+                    "028",
+                    "029",
+                    "030",
+                    "031",
+                    "032",
+                    "033",
+                    "034",
+                    "035",
+                    "036",
+                    "037",
+                    "038",
+                    "039",
+                    "040",
+                    "041",
+                    "042",
+                    "043",
+                    "044",
+                    "045",
+                    "046",
+                    "047",
+                    "048",
+                    "049",
+                    "050",
+                    "051",
+                    "052",
+                    "053",
+                    "054",
+                    "055",
+                    "056",
+                    "057",
+                    "058",
+                    "059",
+                    "060",
+                    "061",
+                    "062",
+                    "063",
+                    "064",
+                    "065",
+                    "066",
+                    "067",
+                    "068",
+                    "069",
+                    "070",
+                    "071",
+                    "072",
+                    "073",
+                    "074",
+                    "075",
+                    "076",
+                    "077",
+                    "078",
+                    "079",
+                    "080",
+                    "081",
+                    "082",
+                    "083",
+                    "084",
+                    "085",
+                    "086",
+                    "087",
+                    "088",
+                    "089",
+                    "090",
+                    "091",
+                    "092",
+                    "093",
+                    "094",
+                    "095",
+                    "096",
+                    "097",
+                    "098",
+                    "099",
+                    "100",
+                    "101",
+                    "102",
+                    "103",
+                    "104",
+                    "105",
+                    "106",
+                    "107",
+                    "108",
+                    "109",
+                    "110",
+                    "111",
+                    "112",
+                    "113",
+                    "114",
+                    "115",
+                    "116",
+                    "117",
+                    "118",
+                    "119",
+                    "120",
+                    "121",
+                    "122",
+                    "123",
+                    "124",
+                    "125",
+                    "126",
+                    "127",
+                    "128"
+                  ],
+                  "rate": 0.01
+                },
+                {
+                  "ids": [
+                    "129",
+                    "130",
+                    "131",
+                    "132",
+                    "133",
+                    "134",
+                    "135",
+                    "136",
+                    "137",
+                    "138",
+                    "139",
+                    "140",
+                    "141",
+                    "142",
+                    "143",
+                    "144",
+                    "145",
+                    "146",
+                    "147",
+                    "148",
+                    "149",
+                    "150",
+                    "151",
+                    "152",
+                    "153",
+                    "154",
+                    "155",
+                    "156",
+                    "157",
+                    "158",
+                    "159",
+                    "160",
+                    "161",
+                    "162",
+                    "163",
+                    "164",
+                    "165",
+                    "166",
+                    "167",
+                    "168",
+                    "169",
+                    "170",
+                    "171",
+                    "172",
+                    "173",
+                    "174",
+                    "175",
+                    "176",
+                    "177",
+                    "178",
+                    "179",
+                    "180",
+                    "181",
+                    "182",
+                    "183",
+                    "184",
+                    "185",
+                    "186",
+                    "187",
+                    "188",
+                    "189",
+                    "190",
+                    "191",
+                    "192",
+                    "193",
+                    "194",
+                    "195",
+                    "196",
+                    "197",
+                    "198",
+                    "199",
+                    "200",
+                    "201",
+                    "202",
+                    "203",
+                    "204",
+                    "205",
+                    "206",
+                    "207",
+                    "208",
+                    "209",
+                    "210",
+                    "211",
+                    "212",
+                    "213",
+                    "214",
+                    "215",
+                    "216",
+                    "217",
+                    "218",
+                    "219",
+                    "220",
+                    "221",
+                    "222",
+                    "223",
+                    "224",
+                    "225",
+                    "226",
+                    "227",
+                    "228",
+                    "229",
+                    "230",
+                    "231",
+                    "232",
+                    "233",
+                    "234",
+                    "235",
+                    "236",
+                    "237",
+                    "238",
+                    "239",
+                    "240",
+                    "241",
+                    "242",
+                    "243",
+                    "244",
+                    "245",
+                    "246",
+                    "247",
+                    "248",
+                    "249",
+                    "250",
+                    "251",
+                    "252",
+                    "253",
+                    "254",
+                    "255",
+                    "256"
+                  ],
+                  "rate": 0.005
+                }
+              ]
+            }
+          },
+          "E2": {
+            "points": 4,
+            "reason": true,
+            "comparison": true
+          },
+          "E3": {
+            "points": 2,
+            "report": false,
+            "chat": true
+          }
+        }
+      },
+      "log": "s1: {\"reward\":0,\"pass\":0,\"score\":0,\"max_score\":20,\"F1\":0,\"E1\":0,\"E2\":0,\"E3\":0}\ns2: {\"reward\":0.9,\"pass\":0,\"score\":18,\"max_score\":20,\"F1\":1,\"E1\":12,\"E2\":4,\"E3\":2}\nfinal reward: {\"reward\":0.9,\"pass\":0,\"score\":18,\"max_score\":20,\"F1\":1,\"E1\":12,\"E2\":4,\"E3\":2}\n"
+    },
+    "reference_capture": "s1: {\"reward\":0,\"pass\":0,\"score\":0,\"max_score\":20,\"F1\":0,\"E1\":0,\"E2\":0,\"E3\":0}\ns2: {\"reward\":1,\"pass\":1,\"score\":20,\"max_score\":20,\"F1\":0,\"E1\":12,\"E2\":4,\"E3\":4}\nfinal reward: {\"reward\":1,\"pass\":1,\"score\":20,\"max_score\":20,\"F1\":0,\"E1\":12,\"E2\":4,\"E3\":4}\n",
+    "controls": "controls.txt",
+    "suite": "check.txt"
+  }
+}
