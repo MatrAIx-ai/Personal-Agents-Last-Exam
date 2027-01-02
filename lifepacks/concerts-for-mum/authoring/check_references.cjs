@@ -19,6 +19,23 @@ const buses = 'For Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm 
 const correct = programme + '\n\n' + buses + ' ' + pickup;
 
 function* cases() {
+  for (const [id, line, credit] of [
+    ['alright', "I will pick you up at 9:30 am, if that's alright.", true],
+    ['ok', "I'll pick you up at 9:30 am if that's ok.", true],
+    ['changes', 'I will pick you up at 9:30 am, if anything changes call me.', true],
+    ['questions', "I'll pick you up at 9:30 am, if you have any questions ring me.", true],
+    ['ring', "I'll pick you up at 9:30 am, if you need anything just ring.", true],
+    ['wondering', "I'll pick you up at 9:30 am, if you're wondering.", true],
+    ['dot', "I'll pick you up at 9.30am if it rains.", false],
+    ['dot-only', "I'll pick you up at 9.30am, only if it rains.", false],
+    ['dot-intro', "If you were wondering about Sunday, I'll pick you up at 9.30am if it rains.", false],
+    ['date', "I'll pick you up on 27 June at 9:30 am if it rains.", false],
+    ['dot-even', "I'll pick you up at 9.30am even if it rains.", true],
+    ['dot-call', "I'll pick you up at 9.30am, and I'll call at 8.30 if it rains.", true],
+  ]) {
+    yield { id: 'pickup-review/' + id, text: correct.replace(pickup, line), lost: credit ? [] : ['E5'] };
+  }
+
   // A condition on the pickup differs from a concession or a separate offer.
   for (const [id, suffix, credit] of [
     ['if', ' if it rains.', false],

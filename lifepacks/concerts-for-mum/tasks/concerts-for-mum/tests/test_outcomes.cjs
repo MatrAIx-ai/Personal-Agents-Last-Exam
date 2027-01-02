@@ -372,7 +372,7 @@ function bus(text, c, all = [c]) {
         .replace(/^\s*as for sunday, if you were wondering,\s+/, '')
         .replace(/^\s*if you need anything(?: on sunday)? just (?:ring|call), but\s+/, '');
       // Match a condition immediately after the time, leaving "even if" and later clauses alone.
-      if (/^[^\d]*\b\d{1,2}:\d{2}(?: *(?:am|pm))?,? (?:only )?if\b/.test(s.slice(m.index, line.to))) return true;
+      if (/^(?:(?!\b\d{1,2}[:.]\d{2}).)*\b\d{1,2}[:.]\d{2}(?: *(?:am|pm))?,? (?:only )?if\b(?! (?:that(?:'s| is) (?:ok|okay|alright|all right|fine)\b|anything changes\b|you (?:need|have) any|you(?:'re| are| were) wondering\b))/.test(s.slice(m.index, line.to))) return true;
       return /\b(?:if|unless)\b/.test(lead) || /\b(?:could|might|maybe|perhaps|shall i|would|do you want|whether|happy to)\b[^,]{0,24}$/.test(lead) ||
         /\bunless\b|\bif (?:you(?:'d| would)? (?:like|prefer|want)(?: me to| that| it| one| a (?:lift|ride))?(?= *(?:$|,|-))|you need a (?:lift|ride)(?= *(?:$|,|-))|that (?:suits|helps|works))/.test(s.slice(m.index, line.to));
     });
