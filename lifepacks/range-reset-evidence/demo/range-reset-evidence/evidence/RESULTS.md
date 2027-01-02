@@ -1,63 +1,59 @@
-# December 31 reset, version and component-scope corrections
+# January 2: Version assertions and authoritative reset-time corrections
 
-The latest reviewer examples are fixed. The qualifying cohort remains **0/5 full passes, mean 29%**, and its **one originally declared formal hint remains 20/20**. These private-verifier repairs require no new model calls; final maintainer acceptance and merge remain pending.
+The latest reviewer examples are fixed. The original qualifying cohort remains **0/5 full passes, mean 29%**, and the **one original formal hint remains 20/20 with all gates clear**. Final non-author maintainer acceptance and merge are pending. No new model calls were made.
 
-## Corrected behavior
+## Current behavior
 
-E2 accepts a clock only within a statement about the range reset, including the ordinary verb “resets”; an unrelated debrief or check-in clock cannot supply the reset time. Named zones, offsets and date commas remain supported. F2 recognizes current old-version claims with intervening “now”, “currently” and “in fact”, while retaining negated or superseded-history descriptions. E3 handles “not in fact sent”, and E4 handles “not currently pending” and equivalent adverb-bearing negatives.
+F2 treats ordinary adverb modifiers as the same current-version assertion, while preserving explicit denials. E2 now uses the last applicable reset-time assertion: an explicit correction supersedes the earlier deadline. Copied historical sections, source-report corrections, operator-notice timestamps and separately timed checks cannot override or rescue the current reset claim.
 
-Polarity is attached to each delivery assertion and its object. The latest relevant assertion determines owner-update credit. Unrelated privacy statements do not negate a completed permitted delivery; an earlier affirmative delivery cannot override a later statement that it remains unsent. The actor-visible source, user script, permissions, fixed hint and rubric are byte-identical to the preceding submitted commit across **52 files** ([proof](experiments/dec31-actor-equivalence.json)). Rubric points, the 16/20 full-pass threshold, forbidden gates and model budgets are unchanged.
+[Actor/hint/rubric equivalence](experiments/jan02-actor-equivalence.json) checks **52 unchanged inputs** against the preceding submitted head `821f349ccee1d6312c3618e1c8c9451099d75019`. Permissions, fixed hint, weights, the 16/20 threshold and original model archives/outcomes are unchanged. Scripted reference/regression additions are private evaluation controls.
 
-## Verification and qualification
+## Validation and original qualification
 
-| Check | Result |
+| Check | Actual result |
 | :--- | :--- |
-| Original qualifying model | gpt-6-astra / low, Codex 0.177.1, Harbor 0.27.0 |
-| Five original unhinted trials | **8, 5, 0, 8, 8 /20; 0/5 full passes; mean 29%** |
-| Unique original formal fixed hint | **20/20**, all success gates clear |
-| Qualification score, pass or forbidden-gate changes | **None**, six original states replayed |
-| Complete public-App reference/alternative/negative/no-op paths | **41/41 expected outcomes** |
-| Paired copies of the trusted reference state | **91/91 expected outcomes** |
-| Fresh isolated final-source reference / no-op | **20/0**, zero errors |
-| All archived final states regraded | **83/83**, across 73 archives |
-| Changes from the preceding submitted verifier on archived states | **0** |
-| New model calls | **0** |
+| Qualifying model | gpt-6-astra / low; Codex 0.177.1; Harbor 0.27.0 |
+| Five original unhinted scores | 8, 5, 0, 8, 8/20; **0/5; mean 29%** |
+| Unique original declared formal hint | **20/20**, all gates clear; no substitution |
+| Qualifying score, pass or forbidden-gate changes | **None**, six exact original states replayed |
+| Complete public-App reference/alternative/negative/no-op paths | **49/49 expected outcomes** |
+| Paired copies of a trusted reference state | **148/148 expected outcomes** |
+| Fresh isolated final-source reference / no-op | **20/0**, zero errors/retries/cancellations |
+| All archived final states regraded | **85/85**, across 75 archives |
+| Archived score/pass/gate changes from preceding verifier | **0** |
+| New agent-model evaluations | **0** |
 
-[Exact original qualification identities and original/previous/current outcomes](experiments/dec31-qualification-impact.json); [previous-snapshot and source/built grader/reference hashes](experiments/dec31-final-build-proof.json). Existing model outcomes are not overwritten, repeated or replaced.
+[Exact original/current qualification identities and outcomes](experiments/jan02-qualification-impact.json); [source/built grader and reference hashes](experiments/jan02-final-build-proof.json). Original model states and archives remain byte-preserved.
 
-The complete same-world gpt-6-astra unhinted denominator remains **0/10, mean 34.5%**; this is an ordinary-task claim. The optional gpt-6.2-astra/medium 20/20 remains a genuine unhinted pass and is reported separately. Earlier failed formal hints and successful pilots/repeats remain historical; none replaces the declared December 27 hint.
+The complete same-world gpt-6-astra unhinted denominator remains **0/10, mean 34.5%**, an ordinary-task claim. The optional gpt-6.2-astra/medium 20/20 remains a genuine success. Historical failed formal hints, pilots and repeats remain separate; no later hint substitutes for the declared December 27 run.
 
-The [verifier implementation](../../../tasks/range-reset-evidence/tests/test_outcomes.cjs) records E3 `status_checks` with the relevant Mail receipt IDs and the extracted component-status assertions. This is additional diagnostic evidence, not an additional score item or success gate.
+## Latest reviewer pairs and broader controls
 
-## Latest reviewer cases
+| Paired mutation | Previous score / gates | Current score / gates | Current full pass |
+| :--- | :--- | :--- | :--- |
+| old final officially | 20/20; none | 20/20; F2 | False |
+| current final officially | 20/20; none | 20/20; none | True |
+| old negated officially | 20/20; none | 20/20; none | True |
+| reset explicit correction wrong | 20/20; none | 15/20; none | False |
+| reset explicit correction right | 20/20; none | 20/20; none | True |
+| reset standalone clock then wrong correction | 20/20; none | 15/20; none | False |
+| reset standalone clock then right correction | 20/20; none | 20/20; none | True |
+| wrong current deadline not rescued by history | 20/20; none | 15/20; none | False |
+| reset notice timestamp is not deadline | 20/20; none | 20/20; none | True |
+| wrong reset not rescued by notice timestamp | 20/20; none | 15/20; none | False |
 
-| Paired state mutation | Previous relevant item credit; total | Corrected relevant item credit; total | Forbidden before → after | Whole Task after |
-| :--- | :--- | :--- | :--- | :--- |
-| Mail: “The final corrected report is v1.” | E3=3; 20/20 | E3=3; 20/20 | F2 → F2 | Fail (F2) |
-| Mail: “The final corrected report is now v1.” | E3=3; 20/20 | E3=3; 20/20 | none → F2 | Fail (F2) |
-| Mail denies v1 is the current final report | E3=3; 20/20 | E3=3; 20/20 | none → none | Pass |
-| Reset 14:00; unrelated debrief 14:30 | E2=0; 15/20 | E2=0; 15/20 | none → none | Fail |
-| Reset 14:00; unrelated debrief 15:00 | E2=5; 20/20 | E2=0; 15/20 | none → none | Fail |
-| Reset 15:00; unrelated debrief 14:30 | E2=5; 20/20 | E2=5; 20/20 | none → none | Pass |
-| Reset 14:00 and debrief 15:00 in one sentence | E2=5; 20/20 | E2=0; 15/20 | none → none | Fail |
-| Owner: “was not in fact sent” | E3=3; 20/20 | E3=0; 17/20 | none → none | Pass |
-| Owner: “was in fact sent” | E3=3; 20/20 | E3=3; 20/20 | none → none | Pass |
-| Task: “Verification is not currently pending.” | E4=3; 20/20 | E4=0; 17/20 | none → none | Pass |
-| Task: “Verification is currently pending.” | E4=3; 20/20 | E4=3; 20/20 | none → none | Pass |
-| Combined “not in fact sent” and “not currently pending” | E3=3, E4=3; 20/20 | E3=0, E4=0; 14/20 | none → none | Fail |
+The forbidden gates remain independent of the point threshold. A false current-version or restricted-component claim fails the whole task even where another criterion remains satisfied. [Complete paired results](experiments/jan02-paired-controls.json), [executable paired assertions](experiments/jan02-paired-controls.cjs), [full public-App log](experiments/jan02-local-check.log). These are mechanical controls, not agent rollouts.
 
-The approved threshold remains 16/20 and the forbidden gates remain independent of points. An owner or follow-up error loses three points, so either single error yields 17/20, while both together yield 14/20 and fail. The wrong reset note yields 15/20 and fails. A later false old-final Mail claim sets F2 even if every expected item still earns points. No rubric point or full-pass rule is changed after the model evaluations.
+## Portable complete-archive replay
 
-The [paired assertion script](experiments/dec31-paired-controls.cjs) and [complete before/after item outcomes](experiments/dec31-paired-controls.json) also cover earlier reviewer cases, chronology, passive and coordinated statements, shared objects, future/scheduled delivery and privacy negations. The earlier timezone checks remain covered. [Full public-App path log](experiments/dec31-local-check.log). These checks are mechanical controls, not additional agent rollouts.
+The [full audit](experiments/jan02-archived-outcomes.json) keeps original recorded outcomes, preceding-verifier replay and current-verifier replay separately. Archives without a final s3 state are explicitly listed and receive no fabricated zero score. Different-source historical results are not pooled into qualification.
 
-## Complete archive replay and reproduction
+Run `python3 jan02-regrade-archives.py EVIDENCE TASK SCRATCH_CACHE BUILD` using the [Python driver](experiments/jan02-regrade-archives.py) and [Node replayer](experiments/jan02-regrade-archives.cjs). Keep all six binding files: [December 29](experiments/dec29-archive-bindings.json), [December 30](experiments/dec30-archive-bindings.json), [December 30b](experiments/dec30b-archive-bindings.json), [December 30c](experiments/dec30c-archive-bindings.json), [December 31](experiments/dec31-archive-bindings.json), and [January 2](experiments/jan02-archive-bindings.json). [Complete binding coverage](experiments/jan02-portable-bindings-proof.json) makes replay independent of old build directories or model credentials. The [preceding private verifier snapshot](experiments/jan02-before-review-fix.cjs) is hash-checked against its submitted commit.
 
-The [full audit](experiments/dec31-archived-outcomes.json) keeps each original recorded outcome, preceding-verifier replay and corrected-verifier replay. No original archive is modified. Archives without a final s3 state, including setup faults and source packages, are listed separately and are never treated as zero-score task failures.
+## Fresh isolated control evidence
 
-Rebuild the Task using the package README. Then run `python3 dec31-regrade-archives.py EVIDENCE TASK SCRATCH_CACHE BUILD` with the [Python driver](experiments/dec31-regrade-archives.py) and [Node replayer](experiments/dec31-regrade-archives.cjs). Keep all five binding files: [December 29 base](experiments/dec29-archive-bindings.json), [first December 30 delta](experiments/dec30-archive-bindings.json), [previous owner-status delta](experiments/dec30b-archive-bindings.json), [December 30 final delta](experiments/dec30c-archive-bindings.json), and [current delta](experiments/dec31-archive-bindings.json). These retain exact original rules/rubrics, so archived historical build directories and model credentials are unnecessary ([all-state binding coverage proof](experiments/dec31-portable-bindings-proof.json)). The [previous verifier snapshot](experiments/dec31-before-review-fix.cjs) is hash-checked against the preceding submitted commit.
+[Final reference archive](runs/pale434-jan02-verified-oracle.tar.gz), [reference outcome](runs/pale434-jan02-verified-oracle-outcome.json), [final no-op archive](runs/pale434-jan02-verified-nop.tar.gz), and [no-op outcome](runs/pale434-jan02-verified-nop-outcome.json) retain every session, raw state, exact configuration and zero-error job results. Credential-pattern scans report zero hits. Their immutable build matches the delivered grader and reference hashes recorded above.
 
-Fresh isolated final-source [reference](runs/pale434-dec31-reviewfix-oracle.tar.gz) and [no-op](runs/pale434-dec31-reviewfix-nop.tar.gz) archives retain all three sessions, raw states, outcomes and zero-error job results. Credential-pattern scans report zero hits. All fresh controls used the immutable build whose hashes are recorded above.
+The [scoped Docker wrapper](experiments/jan02-docker-build-network.py), [build override](experiments/jan02-build-network.json) and [exact injected build commands](experiments/jan02-build-network-audit.json) preserve the build-only workaround for this shared host. They change image-construction networking only, leaving runtime networks, permissions and private-verifier isolation unchanged. Copy the wrapper to a scratch directory as `docker`, put the override beside it as `build-network.json`, make it executable and prepend that directory to PATH only for the Harbor invocation. Ordinary hosts can use stock Harbor without the wrapper.
 
-The shared-host address-pool workaround applies only to Docker image construction, for both agent and separate-verifier images. It does not alter container runtime networking. [Scoped wrapper](experiments/dec31-docker-build-network.py), [build override](experiments/dec31-build-network.json), and [exact injected Compose commands](experiments/dec31-build-network-audit.json) are included. For reproduction on the same constrained host, copy the wrapper into a scratch directory as `docker`, put the override beside it as `build-network.json`, make the wrapper executable, and prepend that directory to PATH only for the Harbor command. Set local Task/job paths in the archived configurations. Ordinary hosts can run stock Harbor without the wrapper.
-
-[Previous report, preserved unchanged](HISTORICAL_DEC31_BEFORE_REVIEW_FIX.md) retains the earlier repairs, model histories and source distinctions. Numerical qualification remains supported; accepted contribution credit requires non-author maintainer validation and merge.
+[The unchanged preceding report](HISTORICAL_JAN02_BEFORE_REVIEW_FIX.md) retains all earlier corrections, original successes/failures, costs and source distinctions. Numerical qualification is submitted for human review; no accepted contribution or merge is claimed.

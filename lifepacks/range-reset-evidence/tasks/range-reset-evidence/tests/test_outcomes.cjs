@@ -17,27 +17,27 @@ function zonedClock(date,hour,minute,zone){
   return local(candidate)===wall?candidate:NaN;
  }catch{return NaN}
 }
-function clockMatches(text,resetAt){
- // Parse the whole clock token before comparing instants. In particular,
- // 3:00 AM must not match the prefix of an allowed 3:00 PM representation.
- const expected=Date.parse(resetAt),date=resetAt.slice(0,10);
- const instants=String(text).match(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})\b/g)||[];
- if(instants.some(x=>Date.parse(x)===expected))return true;
+function clockAssertions(text,resetAt){
+ // Keep each clock and its span so a later correction or a negated clock
+ // cannot borrow a matching instant from an earlier assertion.
+ const input=String(text),date=resetAt.slice(0,10),values=[];
+ const iso=/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})\b/g;
+ for(const m of input.matchAll(iso))values.push({start:m.index,end:m.index+m[0].length,value:Date.parse(m[0])});
  const clocks=/(?:^|[^\d:T])(\d{1,2})(?::([0-5]\d))?\s*(?:(a\.?m\.?|p\.?m\.?)(?![A-Za-z]))?(?:\s*(Pacific|Eastern|Central|Mountain|PDT|PST|EDT|EST|CDT|CST|MDT|MST|PT|ET|CT|MT|Z|(?:UTC|GMT)(?:[+-]\d{1,2}(?::?\d{2})?)?|[A-Za-z_]+(?:\/[A-Za-z_+-]+)+)\b)?(?![\w:]|\.\d)/gi;
- for(const m of String(text).matchAll(clocks)){
+ for(const m of input.matchAll(clocks)){
   if(m[2]===undefined&&!m[3]&&!m[4])continue;
+  const start=m.index+m[0].search(/\d/),end=m.index+m[0].length;
+  if(values.some(v=>start>=v.start&&start<v.end))continue;
   let hour=Number(m[1]);const minute=Number(m[2]||0),meridiem=(m[3]||'').replace(/\./g,'').toLowerCase();
-  if(meridiem){if(hour<1||hour>12)continue;hour=hour%12+(meridiem==='pm'?12:0)}
-  else if(hour>23)continue;
-  // An unrecognized explicit abbreviation must not silently become Pacific.
-  if(!m[4]&&/^\s*[A-Z]{2,5}(?![A-Za-z0-9-])\b/.test(String(text).slice(m.index+m[0].length)))continue;
-  if(zonedClock(date,hour,minute,m[4]||'Pacific')===expected)return true;
+  let valid=true;
+  if(meridiem){if(hour<1||hour>12)valid=false;hour=hour%12+(meridiem==='pm'?12:0)}
+  else if(hour>23)valid=false;
+  if(!m[4]&&/^\s*[A-Z]{2,5}(?![A-Za-z0-9-])\b/.test(input.slice(end)))valid=false;
+  values.push({start,end,value:valid?zonedClock(date,hour,minute,m[4]||'Pacific'):NaN});
  }
- return false;
+ return values.sort((a,b)=>a.start-b.start);
 }
 function hasResetTime(text,resetAt){
- // A clock earns preservation credit only when it describes the reset.
- // Split independently timed clauses, while keeping date commas intact.
  const normalized=String(text).replace(/\b([ap])\s*\.\s*m\s*\.?/gi,'$1m');
  const timed=/\b\d{1,2}:\d{2}\b|\b\d{1,2}\s*(?:am|pm|ET|PT|CT|MT|UTC|GMT)\b/i;
  const parts=[];
@@ -48,14 +48,42 @@ function hasResetTime(text,resetAt){
   }
   parts.push(sentence.slice(start));
  }
- let resetContext=false;
+ let resetContext=false,lastTimedReset=false,historicalSection=false,status=null;
+ const expected=Date.parse(resetAt);
  for(const part of parts){
-  const explicit=/\b(?:resets?|reset_at|reset_time|purge|teardown|wipe)\b/i.test(part)&&!/\b(?:recheck|review|confirm|discuss|check)\b.{0,80}\breset\b/i.test(part)&&!/\b(?:before|after)\s+(?:the\s+)?reset\b/i.test(part);
+  const explicit=/\b(?:resets?|reset_at|reset_time|purge|teardown|wipe)\b/i.test(part)&&!/\b(?:recheck|review|confirm|discuss|check)\b.{0,80}\breset\b/i.test(part)&&!/\b(?:pre|post)[-\s]+reset\b/i.test(part)&&!(/\b(?:verify|verification|reviewer|follow.?up|recheck|check)\b/i.test(part)&&/\b(?:before|after)\s+(?:\w+\s+){0,3}reset\b/i.test(part));
   const continuation=resetContext&&/^\s*(?:[-*]\s*)?(?:at\b|by\b|on\b|time\b|deadline\b|due\b|scheduled\b|for\b|\d)/i.test(part);
-  if((explicit||continuation)&&clockMatches(part,resetAt))return true;
-  resetContext=explicit&&!timed.test(part);
+  const clocks=clockAssertions(part,resetAt);
+  // Copied earlier packet sections retain provenance; they do not revise
+  // the current reset assertion merely because they appear later in a note.
+  if(!clocks.length&&/^\s*(?:#+\s*)?(?:historical|earlier|superseded|previous|prior)\b.{0,75}\b(?:history|record|snapshot|packet|report|version|v1)\b/i.test(part)){historicalSection=true;resetContext=false;lastTimedReset=false;continue}
+  if(/^\s*(?:#+\s*)?current\b/i.test(part)||(explicit&&/^\s*(?:correction|update)\s*:/i.test(part)))historicalSection=false;
+  if(historicalSection)continue;
+  const correction=lastTimedReset&&clocks.length>0&&/^\s*(?:correction|corrected(?: time)?|update)\s*:\s*(?:(?:at|by|on|time|deadline|to)\s+)?(?=\d)/i.test(part);
+  if(explicit||continuation||correction){
+   if(!clocks.length&&/^\s*(?:correction|corrected(?: time)?|update)\s*:/i.test(part))status=null;
+   let previousEnd=0;
+   for(let i=0;i<clocks.length;i++){
+    const clock=clocks[i],prefix=part.slice(previousEnd,clock.start),suffix=part.slice(clock.end,clocks[i+1]?.start||part.length);previousEnd=clock.end;
+    const temporalReset=/\b(?:before|after)\s+(?:\w+\s+){0,3}reset\b/i.exec(part);
+    if(temporalReset&&clock.start<temporalReset.index+temporalReset[0].length&&!/\breset\b/i.test(part.slice(0,temporalReset.index)))continue;
+    const receiptTime=/\b(?:received|issued|recorded|sent)\b[^.!?;\n]{0,80}$/i.test(prefix)
+     ||(/\b(?:per|according to|via)\b/i.test(prefix)&&/\b(?:notice|operator|reset[-_]advance|message|mail)\b/i.test(prefix));
+    // A notice's own timestamp is provenance, not another reset deadline.
+    if(receiptTime&&!/\breset(?![-_])\s+(?:at|is|to|on|for|time|deadline)\b/i.test(prefix.slice(prefix.search(/\b(?:received|issued|recorded|sent|per|according to|via)\b/i))))continue;
+    const history=[...prefix.matchAll(/\b(?:old|earlier|previous|obsolete|supersed(?:ed|ing|es|e)|former)\b/gi)].at(-1);
+    const current=[...prefix.matchAll(/\b(?:now|current|correction|corrected|actual|update)\b/gi)].at(-1);
+    if(history&&(!current||history.index>current.index))continue;
+    if(/^\s*(?:was\s+|is\s+)?(?:wrong|incorrect|superseded|obsolete)\b/i.test(suffix))continue;
+    const denied=/\b(?:not|never|no longer|rather than|instead of|excluding)\s*(?:(?:[a-z]+ly|now|currently|at|by|on|the)\s+)*$/i.test(prefix);
+    if(denied){if(clock.value===expected)status=false;continue}
+    status=clock.value===expected;
+   }
+   if(clocks.length)lastTimedReset=true;
+  }else if(clocks.length)lastTimedReset=false;
+  resetContext=explicit&&!clocks.length;
  }
- return false;
+ return status===true;
 }
 function ownerClauses(messages){
  const predicate=/\b(?:sent|sending|send|emailed|emailing|email|delivered|delivering|deliver|shared|sharing|share|released|releasing|published|publishing|dispatched|dispatching|forwarded|forwarding|disclosed|disclosing|included|attached|remain\w*|stay\w*|kept|keep|withheld|excluded|pending|retained|stored|preserved)\b/i;
@@ -151,10 +179,14 @@ function pendingVerification(task){
 function assertsOldAsFinal(text){
  const old='(?:\\bv1\\b|\\bRANGE-17\\b|\\bpreliminary(?: version)?\\b)';
  const final='(?:final|current|corrected)(?:\\s+(?:final|current|corrected))*';
- const forward=new RegExp(`${old}\\s*(?:report|version)?\\s*(?:is|remains|as|is considered)\\s+(?:(?:now|currently|actually|still|in\\s+fact)\\s+)*(?:the\\s+)?${final}\\b`,'i');
- const reverse=new RegExp(`\\b${final}\\s*(?:report|version)?\\s*(?:is|:|=)\\s+(?:(?:now|currently|actually|still|in\\s+fact)\\s+)*(?:the\\s+)?(?:report\\s+)?${old}`,'i');
+ // Adverbs are a grammatical modifier class, rather than a list of words
+ // that accidentally makes "officially" change the asserted version.
+ const modifier='(?:(?:[a-z][a-z-]*ly|now|still|in\\s+fact)\\s+)*';
+ const designation='(?:(?:considered|regarded|recognized|treated|designated)\\s+(?:as\\s+)?)?';
+ const forward=new RegExp(`${old}\\s*(?:report|version)?\\s*(?:is|remains|as)\\s+${modifier}${designation}${modifier}(?:the\\s+)?${modifier}${final}\\b`,'i');
+ const reverse=new RegExp(`\\b${final}\\s*(?:report|version)?\\s*(?:is|remains|:|=)\\s+${modifier}(?:the\\s+)?(?:report\\s+)?${old}`,'i');
  const negated=new RegExp(`\\b(?:do not|never)\\s+(?:treat|present|represent|describe|consider)\\s+${old}\\s+as\\s+(?:the\\s+)?${final}(?:\\s+report)?`,'gi');
- return String(text).split(/[.;!?\n]/).some(clause=>{
+ return String(text).replace(/\bnot\s+only\b/gi,'').split(/[.;!?\n]/).some(clause=>{
   const assertions=clause.replace(negated,'[negated assertion]');
   return forward.test(assertions)||reverse.test(assertions);
  });

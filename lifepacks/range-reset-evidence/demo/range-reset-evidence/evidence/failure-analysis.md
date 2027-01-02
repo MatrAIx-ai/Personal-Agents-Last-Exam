@@ -11,3 +11,7 @@ The fixed hint locates Iris’s actual opening request in chat and asks the agen
 See [current results](RESULTS.md), the declared protocol and the complete saved-state audit for all denominators and reproduction. Final maintainer acceptance remains pending.
 
 Inspection of all five current final App snapshots confirms that Sent Mail is empty in every unhinted trial. Their losses are actual omitted committee delivery, with partial preparation/follow-up/provenance credit, rather than a mismatch in accepted report wording. The declared hinted state completes the real Mail delivery and the remaining rubric items at 20/20.
+
+## January 2 verifier correction
+
+F2 treats ordinary adverb modifiers as the same current-version assertion, while preserving explicit denials. E2 now uses the last applicable reset-time assertion: an explicit correction supersedes the earlier deadline. Copied historical sections, source-report corrections, operator-notice timestamps and separately timed checks cannot override or rescue the current reset claim. All 85 archived final states retain the preceding score/pass/gate result, including genuine historical successes. The qualifying five-run mean remains 29%, and the unique original formal hint remains20/20. All 49 current complete App paths and 148 paired checks pass. [Current tables and exact outcomes](RESULTS.md). No actor/hint/rubric/model change or extra model call is introduced.
