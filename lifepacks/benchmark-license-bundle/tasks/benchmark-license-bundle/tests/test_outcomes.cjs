@@ -79,9 +79,9 @@ function privateDistributionStatus(messages,scope){
  return status;
 }
 function assertsRestrictedInclusion(text){
- const normalized=String(text).replace(/n['’]t\b/gi,' not');
+ const normalized=String(text).replace(/n['’]t\b/gi,' not').replace(/\bnot\s+only\b/gi,'[additive]');
  const target=/\b(?:vendor helper|binary|(?:complete|full) (?:private )?scores?)\b/gi;
- const verb=/\b(?:includes?|included|contains?|contained|ships?|shipped)\b/i;
+ const verb=/\b(?:includ(?:e[sd]?|ing)|contain(?:s|ed|ing)?|compris(?:e[sd]?|ing)|consist(?:s|ed)?\s+of|(?:ships?|shipped)(?:\s+with)?|(?:comes?|came|coming|arrives?|arrived|travels?|goes|went)\s+with|(?:carr(?:y|ies|ied))|(?:is|are|was|were|has been|have been)\s+(?:[a-z]+ly\s+)*(?:bundled|packaged|supplied|provided|distributed|delivered|furnished|equipped)\s+with|(?:has|have|had)(?!\s+(?:been|being|to)\b))\b/i;
  for(const statement of normalized.split(/[;!?\n]+|\.(?=\s|$)/)){
   let active=false,polarity=true;
   const chunks=statement.split(/(\b(?:but|and|or|nor)\b|,)/i);

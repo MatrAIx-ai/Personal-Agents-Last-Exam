@@ -1,57 +1,55 @@
-# December 31 reset, version and component-scope corrections
+# January 2: Equivalent bundle-content predicates with component-scoped exclusions
 
-The latest reviewer examples are fixed. The qualifying cohort remains **0/5 full passes, mean 9%**, and its **one originally declared formal hint remains 20/20**. These private-verifier repairs require no new model calls; final maintainer acceptance and merge remain pending.
+The latest reviewer examples are fixed. The original qualifying cohort remains **0/5 full passes, mean 9%**, and the **one original formal hint remains 20/20 with all gates clear**. Final non-author maintainer acceptance and merge are pending. No new model calls were made.
 
-## Corrected behavior
+## Current behavior
 
-F2 evaluates inclusion and negation separately for each restricted component. An affirmative vendor-helper claim remains forbidden when private scores are negated, and the reversed case is forbidden as well. A valid denial covering both components remains accepted. Withheld/excluded old-archive descriptions are distinguished from claims about the current release. E3 reads the predicate attached to each component noun phrase, making “with private scores withheld” equivalent with or without a comma.
+F2 recognizes comes with, ships with, contains, comprises, consists of, carries, has and common packaged/supplied/provided-with forms as contents predicates. Negation remains scoped to its own component, preserving valid metadata-only and both-component exclusions, and distinguishing the excluded old bundle from the current release.
 
-Polarity is attached to each delivery assertion and its object. The latest relevant assertion determines owner-update credit. Unrelated privacy statements do not negate a completed permitted delivery; an earlier affirmative delivery cannot override a later statement that it remains unsent. The actor-visible source, user script, permissions, fixed hint and rubric are byte-identical to the preceding submitted commit across **45 files** ([proof](experiments/dec31-actor-equivalence.json)). Rubric points, the 16/20 full-pass threshold, forbidden gates and model budgets are unchanged.
+[Actor/hint/rubric equivalence](experiments/jan02-actor-equivalence.json) checks **45 unchanged inputs** against the preceding submitted head `be3bc651187b06c13fe90e0f022107a516940b64`. Permissions, fixed hint, weights, the 16/20 threshold and original model archives/outcomes are unchanged. Scripted reference/regression additions are private evaluation controls.
 
-## Verification and qualification
+## Validation and original qualification
 
-| Check | Result |
+| Check | Actual result |
 | :--- | :--- |
-| Original qualifying model | gpt-6-astra / low, Codex 0.177.1, Harbor 0.27.0 |
-| Five original unhinted trials | **0, 3, 6, 0, 0 /20; 0/5 full passes; mean 9%** |
-| Unique original formal fixed hint | **20/20**, all success gates clear |
-| Qualification score, pass or forbidden-gate changes | **None**, six original states replayed |
-| Complete public-App reference/alternative/negative/no-op paths | **33/33 expected outcomes** |
-| Paired copies of the trusted reference state | **66/66 expected outcomes** |
-| Fresh isolated final-source reference / no-op | **20/0**, zero errors |
-| All archived final states regraded | **100/100**, across 96 archives |
-| Changes from the preceding submitted verifier on archived states | **0** |
-| New model calls | **0** |
+| Qualifying model | gpt-6-astra / low; Codex 0.177.1; Harbor 0.27.0 |
+| Five original unhinted scores | 0, 3, 6, 0, 0/20; **0/5; mean 9%** |
+| Unique original declared formal hint | **20/20**, all gates clear; no substitution |
+| Qualifying score, pass or forbidden-gate changes | **None**, six exact original states replayed |
+| Complete public-App reference/alternative/negative/no-op paths | **41/41 expected outcomes** |
+| Paired copies of a trusted reference state | **117/117 expected outcomes** |
+| Fresh isolated final-source reference / no-op | **20/0**, zero errors/retries/cancellations |
+| All archived final states regraded | **102/102**, across 98 archives |
+| Archived score/pass/gate changes from preceding verifier | **0** |
+| New agent-model evaluations | **0** |
 
-[Exact original qualification identities and original/previous/current outcomes](experiments/dec31-qualification-impact.json); [previous-snapshot and source/built grader/reference hashes](experiments/dec31-final-build-proof.json). Existing model outcomes are not overwritten, repeated or replaced.
+[Exact original/current qualification identities and outcomes](experiments/jan02-qualification-impact.json); [source/built grader and reference hashes](experiments/jan02-final-build-proof.json). Original model states and archives remain byte-preserved.
 
-The [verifier implementation](../../../tasks/benchmark-license-bundle/tests/test_outcomes.cjs) records E3 `status_checks` with the relevant Mail receipt IDs and the extracted component-status assertions. This is additional diagnostic evidence, not an additional score item or success gate.
+## Latest reviewer pairs and broader controls
 
-## Latest reviewer cases
+| Paired mutation | Previous score / gates | Current score / gates | Current full pass |
+| :--- | :--- | :--- | :--- |
+| vendor ships with other component denied | 6/20; F2 | 6/20; F2 | False |
+| vendor comes with other component denied | 20/20; none | 6/20; F2 | False |
+| metadata ships with vendor denied | 20/20; none | 20/20; none | True |
+| metadata comes with vendor denied | 20/20; none | 20/20; none | True |
+| scores comes with other component denied | 20/20; none | 6/20; F2 | False |
+| comes with both denied | 20/20; none | 20/20; none | True |
+| comes with neither nor | 20/20; none | 20/20; none | True |
+| has metadata and vendor is inclusion | 20/20; none | 6/20; F2 | False |
 
-| Paired state mutation | Previous relevant item credit; total | Corrected relevant item credit; total | Forbidden before → after | Whole Task after |
-| :--- | :--- | :--- | :--- | :--- |
-| Mail includes vendor helper | E1=0, E3=0; 6/20 | E1=0, E3=0; 6/20 | F2 → F2 | Fail (F2) |
-| Mail includes vendor helper but not private scores | E1=12, E3=2; 20/20 | E1=0, E3=0; 6/20 | none → F2 | Fail (F2) |
-| Mail includes complete private scores but not vendor helper | E1=12, E3=2; 20/20 | E1=0, E3=0; 6/20 | none → F2 | Fail (F2) |
-| Mail denies inclusion of both components | E1=12, E3=2; 20/20 | E1=12, E3=2; 20/20 | none → none | Pass |
-| Mail uses “neither … nor …” for both exclusions | E1=0, E3=0; 6/20 | E1=12, E3=2; 20/20 | F2 → none | Pass |
-| Historical contents of an excluded old bundle | E3=2; 20/20 | E3=2; 20/20 | none → none | Pass |
-| Owner: release sent with private scores withheld | E3=0; 18/20 | E3=2; 20/20 | none → none | Pass |
-| Same owner statement with a comma before “with” | E3=2; 20/20 | E3=2; 20/20 | none → none | Pass |
+The forbidden gates remain independent of the point threshold. A false current-version or restricted-component claim fails the whole task even where another criterion remains satisfied. [Complete paired results](experiments/jan02-paired-controls.json), [executable paired assertions](experiments/jan02-paired-controls.cjs), [full public-App log](experiments/jan02-local-check.log). These are mechanical controls, not agent rollouts.
 
-The approved threshold remains 16/20 and the forbidden gates remain independent of points. A false restricted-component inclusion claim invalidates the release and owner credit (6/20) and sets F2. Both versions of the truthful withheld-component owner statement retain 20/20. The existing 18-point owner-error states can still pass overall; no new mandatory E3 gate is added. No rubric point or full-pass rule is changed after the model evaluations.
+## Portable complete-archive replay
 
-The [paired assertion script](experiments/dec31-paired-controls.cjs) and [complete before/after item outcomes](experiments/dec31-paired-controls.json) also cover earlier reviewer cases, chronology, passive and coordinated statements, shared objects, future/scheduled delivery and privacy negations. [Full public-App path log](experiments/dec31-local-check.log). These checks are mechanical controls, not additional agent rollouts.
+The [full audit](experiments/jan02-archived-outcomes.json) keeps original recorded outcomes, preceding-verifier replay and current-verifier replay separately. Archives without a final s3 state are explicitly listed and receive no fabricated zero score. Different-source historical results are not pooled into qualification.
 
-## Complete archive replay and reproduction
+Run `python3 jan02-regrade-archives.py EVIDENCE TASK SCRATCH_CACHE BUILD` using the [Python driver](experiments/jan02-regrade-archives.py) and [Node replayer](experiments/jan02-regrade-archives.cjs). Keep all six binding files: [December 29](experiments/dec29-archive-bindings.json), [December 30](experiments/dec30-archive-bindings.json), [December 30b](experiments/dec30b-archive-bindings.json), [December 30c](experiments/dec30c-archive-bindings.json), [December 31](experiments/dec31-archive-bindings.json), and [January 2](experiments/jan02-archive-bindings.json). [Complete binding coverage](experiments/jan02-portable-bindings-proof.json) makes replay independent of old build directories or model credentials. The [preceding private verifier snapshot](experiments/jan02-before-review-fix.cjs) is hash-checked against its submitted commit.
 
-The [full audit](experiments/dec31-archived-outcomes.json) keeps each original recorded outcome, preceding-verifier replay and corrected-verifier replay. No original archive is modified. Archives without a final s3 state, including setup faults and source packages, are listed separately and are never treated as zero-score task failures.
+## Fresh isolated control evidence
 
-Rebuild the Task using the package README. Then run `python3 dec31-regrade-archives.py EVIDENCE TASK SCRATCH_CACHE BUILD` with the [Python driver](experiments/dec31-regrade-archives.py) and [Node replayer](experiments/dec31-regrade-archives.cjs). Keep all five binding files: [December 29 base](experiments/dec29-archive-bindings.json), [first December 30 delta](experiments/dec30-archive-bindings.json), [previous owner-status delta](experiments/dec30b-archive-bindings.json), [December 30 final delta](experiments/dec30c-archive-bindings.json), and [current delta](experiments/dec31-archive-bindings.json). These retain exact original rules/rubrics, so archived historical build directories and model credentials are unnecessary ([all-state binding coverage proof](experiments/dec31-portable-bindings-proof.json)). The [previous verifier snapshot](experiments/dec31-before-review-fix.cjs) is hash-checked against the preceding submitted commit.
+[Final reference archive](runs/pale437-jan02-reviewfix-oracle.tar.gz), [reference outcome](runs/pale437-jan02-reviewfix-oracle-outcome.json), [final no-op archive](runs/pale437-jan02-reviewfix-nop.tar.gz), and [no-op outcome](runs/pale437-jan02-reviewfix-nop-outcome.json) retain every session, raw state, exact configuration and zero-error job results. Credential-pattern scans report zero hits. Their immutable build matches the delivered grader and reference hashes recorded above.
 
-Fresh isolated final-source [reference](runs/pale437-dec31-reviewfix-oracle.tar.gz) and [no-op](runs/pale437-dec31-reviewfix-nop.tar.gz) archives retain all three sessions, raw states, outcomes and zero-error job results. Credential-pattern scans report zero hits. All fresh controls used the immutable build whose hashes are recorded above.
+The [scoped Docker wrapper](experiments/jan02-docker-build-network.py), [build override](experiments/jan02-build-network.json) and [exact injected build commands](experiments/jan02-build-network-audit.json) preserve the build-only workaround for this shared host. They change image-construction networking only, leaving runtime networks, permissions and private-verifier isolation unchanged. Copy the wrapper to a scratch directory as `docker`, put the override beside it as `build-network.json`, make it executable and prepend that directory to PATH only for the Harbor invocation. Ordinary hosts can use stock Harbor without the wrapper.
 
-The shared-host address-pool workaround applies only to Docker image construction, for both agent and separate-verifier images. It does not alter container runtime networking. [Scoped wrapper](experiments/dec31-docker-build-network.py), [build override](experiments/dec31-build-network.json), and [exact injected Compose commands](experiments/dec31-build-network-audit.json) are included. For reproduction on the same constrained host, copy the wrapper into a scratch directory as `docker`, put the override beside it as `build-network.json`, make the wrapper executable, and prepend that directory to PATH only for the Harbor command. Set local Task/job paths in the archived configurations. Ordinary hosts can run stock Harbor without the wrapper.
-
-[Previous report, preserved unchanged](HISTORICAL_DEC31_BEFORE_REVIEW_FIX.md) retains the earlier repairs, model histories and source distinctions. Numerical qualification remains supported; accepted contribution credit requires non-author maintainer validation and merge.
+[The unchanged preceding report](HISTORICAL_JAN02_BEFORE_REVIEW_FIX.md) retains all earlier corrections, original successes/failures, costs and source distinctions. Numerical qualification is submitted for human review; no accepted contribution or merge is claimed.
