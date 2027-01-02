@@ -1,0 +1,48 @@
+# The time backbone of devon-community-kiln-schedule: five user sessions and four inter-session events.
+# All times carry a UTC offset in America/Los_Angeles (-08:00 PST in mid-November 2026).
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+
+start: 2026-11-11T18:30:00-08:00
+
+sessions:
+  - id: s1
+    at: 2026-11-11T18:30:00-08:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-11-13T08:45:00-08:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-11-14T13:05:00-08:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2026-11-14T17:05:00-08:00
+    opened_by: user
+    opening: script:s4-open
+  - id: s5
+    at: 2026-11-15T17:52:00-08:00
+    opened_by: user
+    opening: script:s5-open
+
+events:
+  - id: hannah-2026-11-12
+    at: 2026-11-12T15:10:00-08:00
+    app: messages
+    payload: events/hannah-2026-11-12.json
+  - id: facilities-curtailment-2026-11-14
+    at: 2026-11-14T12:40:00-08:00
+    app: mail
+    payload: events/facilities-curtailment-2026-11-14.json
+  - id: facilities-breaker-2026-11-14
+    at: 2026-11-14T16:50:00-08:00
+    app: mail
+    payload: events/facilities-breaker-2026-11-14.json
+  - id: hannah-log-2026-11-15
+    at: 2026-11-15T17:48:00-08:00
+    app: mail
+    payload: events/hannah-log-2026-11-15.json
+
+end: 2026-11-15T18:00:00-08:00
