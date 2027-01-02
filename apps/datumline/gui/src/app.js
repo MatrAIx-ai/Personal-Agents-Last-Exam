@@ -1112,7 +1112,8 @@ async function renderStationHome(stationId) {
   const uWind = units === 'metric' ? 'm/s' : 'kn.';
   const uTemp = units === 'metric' ? '°C' : '°F';
   const photos = s.photos || [];
-  const primaryPhoto = photos[0] ? `/assets/photos/${photos[0]}` : null;
+  const resolvedPhotos = await ensureStationPhotoUrls(photos);
+  const primaryPhoto = photos[0] ? resolvedPhotos[photos[0]] || `/assets/photos/${photos[0]}` : null;
   const moreCount = Math.max(0, photos.length - 1);
   const obs = res.latest_observations;
 
@@ -3715,10 +3716,61 @@ async function renderProductsOverviewPage() {
   </div>`;
 }
 
-/* ---------- Photo Gallery Lightbox ---------- */
-function openPhotoModal(photosCsv, title, startIdx = 0) {
+/* ---------- Photo Gallery Lightbox & Indexed Photo Shard Loader ---------- */
+let photoPackIndex = null;
+const photoPackBuffers = new Map();
+const photoResolvedUrls = new Map();
+
+async function ensureStationPhotoUrls(filenames) {
+  const names = (filenames || []).filter(Boolean);
+  if (!names.length) return {};
+  if (!photoPackIndex) {
+    try {
+      const r = await fetch('/assets/photo_packs/index.json');
+      photoPackIndex = r.ok ? await r.json() : {};
+    } catch {
+      photoPackIndex = {};
+    }
+  }
+  const out = {};
+  for (const fn of names) {
+    if (photoResolvedUrls.has(fn)) {
+      out[fn] = photoResolvedUrls.get(fn);
+      continue;
+    }
+    const meta = photoPackIndex[fn];
+    if (!meta || meta[3] === 1) {
+      const direct = `/assets/photos/${fn}`;
+      photoResolvedUrls.set(fn, direct);
+      out[fn] = direct;
+      continue;
+    }
+    const [shard, offset, length] = meta;
+    let packBuf = photoPackBuffers.get(shard);
+    if (!packBuf) {
+      try {
+        const pr = await fetch(`/assets/photo_packs/pack_${shard}.bin`);
+        packBuf = pr.ok ? await pr.arrayBuffer() : null;
+        if (packBuf) photoPackBuffers.set(shard, packBuf);
+      } catch {
+        packBuf = null;
+      }
+    }
+    if (packBuf && offset + length <= packBuf.byteLength) {
+      const blobUrl = URL.createObjectURL(new Blob([packBuf.slice(offset, offset + length)], { type: 'image/jpeg' }));
+      photoResolvedUrls.set(fn, blobUrl);
+      out[fn] = blobUrl;
+    } else {
+      out[fn] = `/assets/photos/${fn}`;
+    }
+  }
+  return out;
+}
+
+async function openPhotoModal(photosCsv, title, startIdx = 0) {
   const list = photosCsv.split(',').filter(Boolean);
   if (!list.length) return;
+  const resolved = await ensureStationPhotoUrls(list);
   const idx = Math.max(0, Math.min(startIdx, list.length - 1));
   modalEl.hidden = false;
   modalEl.innerHTML = `
@@ -3727,12 +3779,12 @@ function openPhotoModal(photosCsv, title, startIdx = 0) {
         <strong>${esc(title)} — NOAA Station Photograph ${idx + 1} of ${list.length}</strong>
         <button type="button" data-action="close-modal">✕ Close</button>
       </div>
-      <img src="/assets/photos/${esc(list[idx])}" alt="${esc(title)} photo ${idx + 1}" />
+      <img src="${esc(resolved[list[idx]] || `/assets/photos/${list[idx]}`)}" alt="${esc(title)} photo ${idx + 1}" />
       <div class="modal-thumbs">
         ${list
           .map(
             (fn, i) =>
-              `<img src="/assets/photos/${esc(fn)}" alt="Thumbnail ${i + 1}" class="${i === idx ? 'active' : ''}" data-action="switch-photo" data-photos="${esc(photosCsv)}" data-title="${esc(title)}" data-idx="${i}" />`,
+              `<img src="${esc(resolved[fn] || `/assets/photos/${fn}`)}" alt="Thumbnail ${i + 1}" class="${i === idx ? 'active' : ''}" data-action="switch-photo" data-photos="${esc(photosCsv)}" data-title="${esc(title)}" data-idx="${i}" />`,
           )
           .join('')}
       </div>
@@ -3987,9 +4039,9 @@ document.addEventListener('click', async (ev) => {
       alertDismissed = true;
       await renderApp();
     } else if (action === 'open-photos') {
-      openPhotoModal(btn.dataset.photos, btn.dataset.title, 0);
+      await openPhotoModal(btn.dataset.photos, btn.dataset.title, 0);
     } else if (action === 'switch-photo') {
-      openPhotoModal(btn.dataset.photos, btn.dataset.title, Number(btn.dataset.idx));
+      await openPhotoModal(btn.dataset.photos, btn.dataset.title, Number(btn.dataset.idx));
     } else if (action === 'close-modal') {
       modalEl.hidden = true;
     } else if (action === 'map-layer') {
