@@ -43,7 +43,7 @@ let writes = 0;
 const olderThan = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision < b.revision;
 // The write whose answer was lost, until its result is known: its step, the version it was first sent with and its request
 // ID (perform()). settling is the question about it that is running.
-let unknown = null, settling = null;
+let unknown = null, settling = null, aside = [];
 // Our own change that is said but not drawn yet, because someone was typing: the version it found and the one it left.
 let behind = null;
 const ui = {lib: 'all', history: {}, downloads: {}, shows: {}, plSearch: {}, pages: {}}; // per-page choices that are not records
@@ -167,6 +167,7 @@ dialog :is(button,input,textarea,select):disabled{opacity:.5;cursor:default}
 .not-saved ul{margin:0 0 8px;padding:0;list-style:none;overflow-wrap:anywhere}
 .not-saved li+li{margin-top:5px}
 .not-saved button{padding:3px 12px;font-size:12px}
+.not-saved-foot{display:flex}.not-saved-foot .stop{margin-left:auto}
 /* The short line for a list that is out of view takes no more room than the words had: it stands in their padding. */
 .see-list{display:none;margin:0;padding:0 24px;font-size:11.5px;line-height:14px;font-weight:600;color:#ffd0ca;background:#4a2422}
 .tp-messages[data-away] .see-list{display:block}
@@ -740,7 +741,8 @@ const MESSAGES = {
 };
 // A refusal the page has no words for (Core's own, such as internal_error after a handler failed, or one Tidepool may
 // add later) is never shown in the words it came with: Core's words ("App handler failed", "internal_error", "MCP
-// request …") and the Host's never reach the page. Core rolls back a call it could not complete, so nothing changed.
+// request …") and the Host's never reach the page. Core rolls back a call it could not complete, so nothing changed. An
+// error of the Host proves nothing about a write, so for one these words are never used (isLost()).
 const UNKNOWN = 'Tidepool couldn’t complete that, and nothing was changed.';
 const HOST_FORBIDDEN = 'Tidepool doesn’t allow this page to do that.';
 // Tidepool's own wording of a refusal is kept (explain() uses it) unless it is Core's.
@@ -879,7 +881,7 @@ function forgetDraft(job) {
   if (rest.length) drafts.set(job.hash, rest); else drafts.delete(job.hash);
 }
 // Called as a page is left, while it is still drawn.
-let leftTyped = false, keptEpoch = null, startedOver = false, orphan = null, replaced = false, textGone = '';
+let leftTyped = false, keptEpoch = null, startedOver = false, orphans = [], replaced = false, textGone = '';
 function leave() {
   leftTyped = false;
   if (!entry || shownRoute !== entryHash || page.querySelector(STATE_PAGES + ', [data-loading]')) return;
@@ -899,10 +901,16 @@ function arrive() {
 // A reload keeps the places and what was typed.
 window.addEventListener('pagehide', () => { if (replaced) return; leave(); if (keptEpoch != null) store(KEPT_PAGE, {epoch: keptEpoch, refused: [...refusals], places: [...places].slice(-60), drafts: [...drafts].map(([k, v]) => [k, v.map(c => ({...c, fields: c.fields.map(x => ({...x, names: [...x.names]}))}))])}); });
 function takeKept() {
-  const p = stored(KEPT_PAGE), w = stored(KEPT_WRITE);
+  const p = stored(KEPT_PAGE), w = stored(KEPT_WRITE), a = stored(KEPT_ASIDE);
   store(KEPT_PAGE);
-  // A write from an earlier session of the Host is never sent again, as this may be another run; it is only said once.
-  try { const old = JSON.parse(sessionStorage.getItem(KEPT_WRITE) || 'null'); if (old && !w) { orphan = old; store(KEPT_WRITE); } } catch { /* nothing kept */ }
+  if (a && !aside.length) aside = a.jobs.map(thaw);
+  // A write from another session of the Host, open or given up, is never sent in this one, as this may be another run: its
+  // request is dropped here. Only what it was is kept (KEPT_GONE), also over a reload, until the page has said it once.
+  const gone = raw(KEPT_GONE)?.gone || [], left = [...(a ? [] : raw(KEPT_ASIDE)?.jobs.map(job => [KEPT_ASIDE, job]) || []), ...(w || !raw(KEPT_WRITE) ? [] : [[KEPT_WRITE, raw(KEPT_WRITE).job]])];
+  for (const [key, job] of left) for (const j of [...lostBefore(job).reverse(), job]) gone.push({member: raw(key).member, what: whatOf(j.steps[j.at]?.tool)});
+  if (gone.length) { orphans = gone; store(KEPT_GONE, {gone}); }
+  if (!a) store(KEPT_ASIDE);
+  if (!w) store(KEPT_WRITE);
   if (p && !pageVersion) { keptEpoch = p.epoch; for (const [k, v] of p.refused || []) refusals.set(k, v); for (const [k, v] of p.places) places.set(k, v); for (const [k, v] of p.drafts) drafts.set(k, v.map(c => ({...c, fields: c.fields.map(x => ({...x, names: new Map(x.names)}))}))); }
   if (w && !unknown && !busy) { unknown = thaw(w.job); keptEpoch ??= unknown.version.epoch; }
 }
@@ -948,7 +956,9 @@ async function navigate(path) {
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
 // Changes that were refused, or not sent, and that nobody has dismissed (refuse()), stand at the top of the page, in it,
 // and scroll away with it. Only the status line stays on the screen; while the list is out of view, seeList says so there.
-const notSaved = el('section', {class: 'not-saved', 'aria-label': 'Not saved', 'data-refusals': '', hidden: ''});
+const dismissList = el('button', {type: 'button', 'data-action': 'dismiss-refusals', onclick: () => dismiss()}, 'Dismiss');
+const stopButton = el('button', {type: 'button', class: 'stop', 'data-action': 'stop-checking', 'data-write': '', ...POPUP, onclick: () => stopChecking()}, 'Stop checking');
+const notSaved = el('section', {class: 'not-saved', 'aria-label': 'Not saved', 'data-refusals': '', hidden: ''}, el('ul', {}), el('div', {class: 'not-saved-foot'}, dismissList));
 const seeList = el('p', {class: 'see-list', 'data-see-list': ''});
 const messages = el('div', {class: 'tp-messages'}, status, seeList);
 // Empty space above and below the page, for what the page cannot be scrolled by (steady()).
@@ -1068,14 +1078,20 @@ const aboutOf = job => job.about?.length ? job.about : one(capital(whatOf(job.st
 function listRefusals() {
   const by = new Map();   // changes with the same reason are named together
   for (const x of refusals.values()) { const why = status.textContent.includes(x.reason) ? '' : ' ' + x.short; by.set(why, [...by.get(why) || [], x.what]); }
-  const shown = [...by].map(([why, names]) => [names.join('; ') + ': not saved.', why]);
+  const shown = [...by].map(([why, names]) => [names.join('; ') + ': not saved.', why]), open = openOne();
+  if (open) shown.unshift([namesOf(open) + ': not known yet.', ' It may have been saved. No other change is sent until Tidepool answers or you stop checking.']);
   const key = JSON.stringify(shown);
   if (notSaved.dataset.refusals === key || !shown.length && notSaved.hidden) return lookAway();
   steady(() => {
     notSaved.dataset.refusals = key; notSaved.hidden = !shown.length;
-    notSaved.replaceChildren(el('ul', {}, ...shown.map(([what, why]) => el('li', {}, el('strong', {}, what), why))),
-      el('button', {type: 'button', 'data-action': 'dismiss-refusals', onclick: dismiss}, 'Dismiss'));
-    seeList.textContent = plural(refusals.size, 'change') + ' not saved. See the top of this page.';
+    notSaved.setAttribute('aria-label', open ? 'Not saved, or not known yet' : 'Not saved');
+    notSaved.querySelector('ul').replaceChildren(...shown.map(([what, why]) => el('li', {}, el('strong', {}, what), why)));
+    // The same two buttons all along, at the foot of the list, one at each side: neither ever moves for the other.
+    dismissList.hidden = !refusals.size;
+    // Only on the page while it is offered: a read-only page has no control for changes.
+    if (!open) stopButton.remove();
+    else if (!stopButton.isConnected) { stopButton.disabled = root.getAttribute('aria-busy') === 'true'; dismissList.after(stopButton); }
+    seeList.textContent = open ? plural(refusals.size + 1, 'change') + ' to check. See the top of this page.' : plural(refusals.size, 'change') + ' not saved. See the top of this page.';
   });
   lookAway();
 }
@@ -1094,6 +1110,22 @@ function lookAway() {
   const stays = !narrow.matches ? messages.parentElement.offsetHeight : Math.max(getComputedStyle(messages).position === 'sticky' ? messages.offsetHeight : 0, at ? 26 : 0);
   if (stays !== clearBy) { clearBy = stays; document.documentElement.style.setProperty('--clear', (stays ? stays + 8 : 0) + 'px'); }
 }
+// The way out of a write that stays unknown. While it does, no other change is sent, so once it has stood in the way of one,
+// or was tried again in vain (offer), the list names it with "Stop checking". After a question that says it may have been
+// saved, the page puts it aside (putAside()) and the next change is sent. Dismiss never touches it.
+const openOne = () => unknown?.offer && unknown.said === 'unknown' ? unknown : null;
+const namesOf = job => [...new Set([job, ...lostBefore(job)].flatMap(j => aboutOf(j).map(([, what]) => what)))].join('; ');
+async function stopChecking() {
+  const job = openOne(); if (!job) return;
+  if (!await confirmDialog({title: 'Stop checking this change?', text: namesOf(job) + ': Tidepool has not said whether this was saved, and it may have been. If you stop, this page no longer asks, and your next change is sent. Made again just the same, it is sent as the same request, so it is not made twice.', ok: 'Stop checking'})) return;
+  if (unknown !== job) return;   // found out meanwhile, and said
+  job.forgotten = true; unknown = settling = null; keepWrite(null); putAside(job);
+  current = job;   // what it sent for its form is not taken for a change made elsewhere (sentFrom())
+  let drawn; try { drawn = await alone(() => refresh({keepStatus: true})); } finally { if (current === job) current = null; }
+  if (busy || unknown) return;
+  saved(FORGOTTEN, drawn); status.dataset.held = '';
+  if (!document.activeElement || document.activeElement === document.body) focusHeading();
+}
 function dismiss() {
   const said = [...refusals.values()].some(x => status.textContent.includes(x.reason));
   refusals.clear(); if (said) steady(clearMessages); listRefusals(); stir();
@@ -1101,7 +1133,7 @@ function dismiss() {
 }
 const capital = t => t[0].toUpperCase() + t.slice(1);
 function refuse(job, reason = status.textContent, code = '') {
-  const short = ['stale_version', 'list_version_mismatch'].includes(code) && !reason.includes('started over') ? CAME_FIRST : reason.trim();
+  const short = ['stale_version', 'list_version_mismatch'].includes(code) && !reason.includes('started over') ? CAME_FIRST : reason === WAIT_FIRST ? WAITED : reason.trim();
   for (const [key, what] of aboutOf(job)) { refusals.delete(key); refusals.set(key, {what, reason: reason.trim(), short}); }
   listRefusals();
   // The form's own line stays in view.
@@ -1120,6 +1152,10 @@ function showLine(line) { scrollOwn(() => line.scrollIntoView({block: 'nearest'}
 function settled(job, lost = []) {
   const done = new Set(aboutOf(job).map(([key]) => key));
   for (const j of lost) { const about = aboutOf(j).filter(([key]) => !done.has(key)); if (about.length) refuse({...j, about}, LOST_NOT_SAVED, 'stale_version'); }
+  // A newer value takes the place of one that was given up. What adds a record replaces nothing: its request stays kept, or the
+  // first of two playlists with one name would be made twice.
+  const over = j => ![T.createPlaylist, T.invite].includes(j.steps[0].tool) && aboutOf(j).some(([key]) => done.has(key));
+  if (aside.some(over)) keepAside(aside.filter(j => !over(j)));
   if ([...done].map(key => refusals.delete(key)).includes(true)) listRefusals();
 }
 // The writes before this one whose answers were lost too, the latest first.
@@ -1341,6 +1377,7 @@ function notSent(box) { if (box) { box.textContent = NOT_SENT; box.dataset.code 
 // The session ended while a write was pending (the Host was restarted, or the access link opened again elsewhere): the
 // calm page is drawn at once, while the page is still busy, so the page before it is never released under the message.
 const SESSION_ENDED = ['session_expired', 'access_link'];
+const openAtEnd = () => unknown?.unsure || unknown?.first || aside.some(j => j.pressed) ? OPEN_AT_END : '';
 function sessionEnded(error) { ++ticket; pollStopped = true; stateView(error); rendered(); }
 // ---------- writes, and what became of one whose answer was lost ----------
 // A write sends the version of the read that drew the page, and a request ID. When its answer is lost, the page reads
@@ -1348,16 +1385,24 @@ function sessionEnded(error) { ++ticket; pollStopped = true; stateView(error); r
 // request (same ID, same version). Moved: the same request is sent once more, which can no longer change anything new:
 // Tidepool gives back the first answer when it was applied, and refuses it as stale when it was not. While neither can be
 // read, the page says it is not known yet and asks again with its 3 s check (settle()). Until the result is known no new
-// ID is made for it, and nothing else is sent that could be applied beside it.
+// ID is made for it, and nothing else is sent that could be applied beside it. Should it stay so, the person can give that
+// write up (stopChecking()).
 const newId = () => 'web-' + crypto.randomUUID();
 // A write is also kept in the tab's session storage from before it is sent until its result is said, so that a reload, also
 // one while the answer is only slow, settles it first. It belongs to one session of the Host (its token, so one run and one
-// account) and one epoch: anything else drops it, and so does a reset. Without storage the open page alone knows of it.
-const KEPT_WRITE = 'tidepool.write', KEPT_PAGE = 'tidepool.page';
+// account) and one epoch: in any other it is dropped, never sent (takeKept()), and so it is after a reset. Without storage the open page alone knows of it.
+const KEPT_WRITE = 'tidepool.write', KEPT_PAGE = 'tidepool.page', KEPT_ASIDE = 'tidepool.aside', KEPT_GONE = 'tidepool.gone';
 const store = (key, value) => { if (replaced) return; try { if (value) sessionStorage.setItem(key, JSON.stringify({session: csrf, member: me?.member_id, ...value})); else sessionStorage.removeItem(key); } catch { /* known to the open page only */ } };
-const stored = key => { try { const x = JSON.parse(sessionStorage.getItem(key) || 'null'); return x && x.session === csrf ? x : null; } catch { return null; } };
-const plainJob = j => j && {steps: j.steps.map(s => ({tool: s.tool, args: s.args, made: !!s.result, skipped: !!s.skipped})), at: j.at, id: j.id, version: j.version, form: j.form, typed: j.typed, hash: j.hash, said: j.said, about: j.about, plain: j.plain || null, first: plainJob(j.first)};
+const raw = key => { try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { return null; } };   // of any session
+const stored = key => { const x = raw(key); return x?.session === csrf ? x : null; };
+const plainJob = j => j && {steps: j.steps.map(s => ({tool: s.tool, args: s.args, made: !!s.result, skipped: !!s.skipped})), at: j.at, id: j.id, version: j.version, form: j.form, typed: j.typed, hash: j.hash, said: j.said, about: j.about, offer: j.offer, plain: j.plain || null, first: plainJob(j.first)};
 const keepWrite = job => store(KEPT_WRITE, job && {job: plainJob(job)});
+// Writes that were given up (stopChecking()) while nothing says whether they were saved: kept with their request, also over a
+// reload in the same session of the Host. They stand in the way of nothing and are never asked about by themselves, but the
+// same change made again sends the same request (askAside()), so that it is never made twice.
+const keepAside = jobs => { aside = jobs.slice(-20); store(KEPT_ASIDE, aside.length && {jobs: aside.map(plainJob)}); };
+const putAside = job => keepAside([...aside, ...[job, ...lostBefore(job)].map(j => ({...j, first: null}))]);
+const asideFor = step => aside.findLast(j => sameStep(stepNow(j), step));
 // What a write was, for a page that no longer has the control it came from.
 const WHAT = {setProgress: 'your change to an episode’s progress', follow: 'following a show', unfollow: 'unfollowing a show', followSettings: 'a show’s settings', setUpnext: 'your change to Up Next',
   download: 'a download', removeDownload: 'removing a download', save: 'saving to Your Library', unsave: 'removing from Your Library', createPlaylist: 'creating a playlist', editTracks: 'your change to a playlist’s songs',
@@ -1366,16 +1411,24 @@ const whatOf = tool => WHAT[Object.keys(T).find(k => T[k] === tool)] || 'your la
 function thaw(j) {
   if (!j) return null;
   const steps = j.steps.map(s => ({tool: s.tool, args: s.args, ...(s.made ? {result: {}} : {}), ...(s.skipped ? {skipped: {}} : {})}));
-  return {...j, steps, said: 'unknown', was: {code: 'connection_lost'}, first: thaw(j.first), words: made => j.plain || 'Before this page was loaded again: ' + whatOf(steps[0].tool) + (steps.length > 1 ? ', ' + made.length + ' of ' + steps.length : '') + '.'};
+  return {...j, steps, said: 'unknown', unsure: true, was: {code: 'connection_lost'}, first: thaw(j.first), words: made => j.plain || 'Before this page was loaded again: ' + whatOf(steps[0].tool) + (steps.length > 1 ? ', ' + made.length + ' of ' + steps.length : '') + '.'};
 }
-const isLost = e => ['connection_lost', 'error'].includes(e.code) || /^http_5\d\d$/.test(e.code || '');
+// Only Tidepool's own refusal says that a write was not made. A dropped connection, an answer without a status and every
+// error of the Host (http_…) say nothing: Core stores a write before it answers. Where the same request is asked about again
+// (asked), nor do a code this page does not know (Core's internal_error, not_available) and permission_denied, which Core
+// checks before it looks for the first answer.
+const isLost = (e, asked) => ['connection_lost', 'error'].includes(e.code) || /^http_/.test(e.code || '') || !!asked && (e.code === 'permission_denied' || !Object.hasOwn(MESSAGES, e.code));
 const versionNow = async () => (await call(T.family)).version;
 const dropped = e => e?.code === 'connection_lost' ? 'The connection dropped before Tidepool answered. ' : e?.code === 'busy' ? 'Tidepool was busy. ' : 'Tidepool’s answer was lost. ';
 const unmoved = job => 'Nothing ' + (soFar(job) ? 'more ' : '') + 'has been changed so far, but your request may still arrive: this page keeps checking. Try again: the same request is sent, so it cannot be applied twice.';
 const NOT_KNOWN = 'It is not known yet whether your change was saved. This page keeps checking; trying again sends the same request, so it cannot be applied twice.';
 const CHECKING = 'Checking whether your last change was saved…';
 const once = job => 'The first answer was lost; ' + (madeOf(job).length > 1 ? 'each change was saved once.' : 'the change was saved, once.');
-const WAIT_FIRST = 'It is not known yet whether your last change was saved, so this one was not sent. Try again in a moment.';
+const WAIT_FIRST = 'It is not known yet whether your last change was saved, so this one was not sent. Try again in a moment, or choose “Stop checking” at the top of this page.';
+const WAITED = 'It was not known yet whether the change before it was saved, so this one was not sent.';
+const FORGOTTEN = 'This page no longer checks your last change. It may have been saved. Made again just the same, it is sent as the same request, so it is not made twice.';
+const STILL_OPEN = 'It is not known yet whether this same change was saved before, so nothing new was sent. Try again in a moment: the same request is sent, so it cannot be applied twice.';
+const OPEN_AT_END = ' It is not known yet whether your last change was saved: look for it once the page is open again.';
 const NOT_THIS = 'What you asked for just now was not sent: check the page, then try again.';
 const LOST_NOT_SAVED = 'Tidepool’s answer was lost, and your change was not saved. ';
 const TEXT_GONE = 'Tidepool was started over meanwhile, so what you typed before that is gone. This page shows the current state.';
@@ -1383,7 +1436,7 @@ const NOT_DONE = 'Tidepool was started over meanwhile, so what you asked for jus
 const ANEW = 'Tidepool was started over. This page shows the current state.';
 const STARTED_OVER = 'Tidepool was started over meanwhile, so your last change is not in it.';
 // After a reset nothing kept before it is used: the open write, typed text, places.
-function newEpoch() { unknown = behind = null; drafts.clear(); places.clear(); refusals.clear(); listRefusals(); store(KEPT_WRITE); store(KEPT_PAGE); }
+function newEpoch() { unknown = behind = null; drafts.clear(); places.clear(); refusals.clear(); listRefusals(); keepAside([]); store(KEPT_WRITE); store(KEPT_PAGE); }
 const FOLLOWS = 'This page updates when you finish here.';
 const held = (e, how) => Object.assign(Error(e.message), {code: 'held', how, was: e});
 const stepNow = job => job.steps[job.at];
@@ -1425,7 +1478,7 @@ async function send(job) {
       took(job, result); asked = false;
     } catch (error) {
       if (error.code === 'busy') throw held(error, job.unsure ? 'unknown' : 'busy');
-      if (isLost(error)) {
+      if (isLost(error, job.unsure)) {
         job.unsure = true;
         if (asked) throw held(error, 'unknown');
         asked = true;
@@ -1442,6 +1495,27 @@ async function send(job) {
 const madeOf = job => job.steps.filter(s => s.result);
 const soFar = job => job.steps.length > 1 && madeOf(job).length ? madeOf(job).length + ' of ' + job.steps.length + ' done. ' : '';
 const wordsOf = job => job.words(madeOf(job), job.steps.filter(s => s.skipped));
+// The answer to a repeated request (duplicate) is the one Tidepool stored when it was made. It says that the change was saved
+// then, not that it still holds: somebody may have changed the same thing since. So Tidepool's version is read too. '': nothing
+// has changed since; 'later': something has; 'unread': that is not known. Once the page has been read again, its version
+// decides (sinceDrawn()).
+async function sinceOf(result) {
+  if (!result?.duplicate) return '';
+  try { return sameVersion(await versionNow(), result.version) ? '' : 'later'; } catch { return olderThan(result.version, pageVersion) ? 'later' : 'unread'; }
+}
+const sinceDrawn = (result, since, drawn) => !result?.duplicate ? '' : drawn && !finished ? (sameVersion(pageVersion, result.version) ? '' : 'later') : since;
+// The words for a change found saved. again: the same change was asked for once more, and that was not sent.
+function foundWords(job, since, {drawn = true, again = false, pressed = false} = {}) {
+  if (!since) return wordsOf(job) + ' ' + once(job);
+  const adds = job.steps[0].tool === T.createPlaylist, form = finished && job.opens;
+  return soFar(job) + 'Your earlier change was saved, once (' + namesOf(job) + '), but '
+    + (since === 'later' ? 'something has changed in Tidepool since then. ' + (form ? 'This form shows what you sent, not what is saved now; “' + job.opens(madeOf(job).at(-1).result)[1] + '” shows that.' : drawn ? 'This page shows what is saved now.' : 'Look at what is saved now before you go on.')
+      : 'what is saved now could not be read. ' + (form ? 'Look at it before you go on: “' + job.opens(madeOf(job).at(-1).result)[1] + '”.' : 'Refresh this page before you go on.'))
+    + (pressed ? '' : adds ? again ? ' No second one was made.' : '' : again ? ' ' + NOT_THIS : since === 'later' ? ' If that is not what you want, make the change again.' : '');
+}
+// The same change asked for once more on a page that already showed what came after the first: it is a new one. Only a new
+// playlist cannot be told from the first.
+const isAnew = (x, job) => !!x.result?.duplicate && job.steps[0].tool !== T.createPlaylist && olderThan(x.result.version, pageVersion);
 // The same request once more, for a write whose answer was lost and whose version has moved: {job, result} when it was
 // applied, {job, error} when it was not. Throws when this answer is lost too. A write sent while an earlier one was still
 // open (first) shares its version, so at most one of the two was applied: when the later one was not, the earlier is asked.
@@ -1449,8 +1523,8 @@ const wordsOf = job => job.words(madeOf(job), job.steps.filter(s => s.skipped));
 async function answerOf(job) {
   const lost = [];
   for (;;) {
-    try { return {job, result: await askFor(stepNow(job), job), lost: [...lost, ...lostBefore(job)]}; } catch (error) {
-      if (isLost(error) || error.code === 'busy' || SESSION_ENDED.includes(error.code)) throw error;
+    try { const result = await askFor(stepNow(job), job); return {job, result, lost: [...lost, ...lostBefore(job)], since: await sinceOf(result)}; } catch (error) {
+      if (isLost(error, true) || error.code === 'busy' || SESSION_ENDED.includes(error.code)) throw error;
       if (!job.first) return {job, error, lost};
       lost.push(job); job = job.first;
     }
@@ -1504,7 +1578,7 @@ async function showResult(job, result) {
   return true;
 }
 // Says what became of it, and draws the page with it. pressed: another action was asked for meanwhile, and is not sent.
-async function conclude({job, result, error, lost = []}, {pressed = false, box} = {}) {
+async function conclude({job, result, error, lost = [], since = '', already = false}, {pressed = false, again = false, box} = {}) {
   const own = ownForm; ownForm = null;
   if (error) {
     const e = explain(error, stepNow(job).context);
@@ -1520,10 +1594,12 @@ async function conclude({job, result, error, lost = []}, {pressed = false, box} 
   settled(job, lost);
   took(job, result);
   const here = job.hash === shownRoute, form = here ? formNamed(job.form) : null, changed = !!form && formText(form) !== job.typed, gone = gaveUp, left = job.steps.length - job.at;
-  let text = wordsOf(job) + ' ' + once(job) + (left ? ' The other ' + left + (left === 1 ? ' was' : ' were') + ' not sent: choose it again for the rest.' : '') + (pressed ? ' ' + NOT_THIS : '');
   forgetDraft(job); current = job;
   if (here && !changed) ownForm = sentForm = job.form;
   const drawn = await (pressed || changed ? refresh({keepStatus: true}) : showResult(job, result));
+  const then = sinceDrawn(result, since, drawn), openIt = finished && then === 'later' && already;
+  let text = (already ? '“' + job.steps[0].args.name + '” had been created already, and no second one was made. Create it again to have two.' + (openIt ? ' Something has changed in Tidepool since then: “' + job.opens(result)[1] + '” shows what is saved now.' : '') : foundWords(job, then, {drawn: !!drawn, again, pressed}))
+    + (left ? ' The other ' + left + (left === 1 ? ' was' : ' were') + ' not sent: choose it again for the rest.' : '') + (pressed ? ' ' + NOT_THIS : '');
   if (finished) text += FINISHED;
   sentForm = current = null; ownForm = own;
   if (changed && drawn) keptNote(job.form);
@@ -1539,11 +1615,19 @@ async function settle(version) {
     if (job.said === 'unknown') await alone(() => { job.said = 'unmoved'; fail(Object.assign(Error(soFar(job) + dropped(job.was) + unmoved(job)), {code: 'connection_lost'}), redrawnBox(job.box)); });
     return;
   }
-  settling = answerOf(job).then(x => { unknown = null; return x; }, error => { if (SESSION_ENDED.includes(error.code)) unknown = null; return {unanswered: error}; });
+  settling = answerOf(job).then(x => { if (unknown === job) unknown = null; return x; }, error => ({unanswered: error}));
   const x = await settling;
+  if (job.forgotten) return;   // stopChecking()
   settling = null;
   if (busy) return;   // an action asked for meanwhile waited for this answer and says it (perform())
-  if (x.unanswered) { if (SESSION_ENDED.includes(x.unanswered.code)) endSession(x.unanswered); return; }
+  if (x.unanswered) {
+    if (SESSION_ENDED.includes(x.unanswered.code)) return endSession(x.unanswered);
+    // Something has changed since, and it may be this: what was said before, or "Checking …", no longer holds.
+    job.said = 'unknown';
+    const said = status.textContent;
+    if (said.startsWith(CHECKING) || said.includes(unmoved(job))) await alone(() => fail(Object.assign(Error(soFar(job) + dropped(job.was) + NOT_KNOWN), {code: 'not_known'}), redrawnBox(job.box)));
+    return;
+  }
   await alone(() => settleNow(x));
 }
 async function settleNow(x) {
@@ -1557,7 +1641,9 @@ async function settleNow(x) {
       const shows = !olderThan(pageVersion, x.result.version);
       forgetDraft(x.job); keepWrite(null);
       if (!shows) behind = {from: x.job.version, version: x.result.version, form: x.job.form, hash: x.job.hash, typed: x.job.typed, tool: stepNow(x.job).tool};
-      took(x.job, x.result); if (behind) behind.said = wordsOf(x.job) + ' ' + once(x.job); settled(x.job, x.lost); clearLines(); sayHere(wordsOf(x.job) + ' ' + once(x.job) + (shows ? gaveUp : ' ' + FOLLOWS)); status.dataset.held = '';
+      took(x.job, x.result);
+      const words = foundWords(x.job, x.since || (x.result.duplicate && olderThan(x.result.version, pageVersion) ? 'later' : ''), {drawn: false});
+      if (behind) behind.said = words; settled(x.job, x.lost); clearLines(); sayHere(words + (shows ? gaveUp : ' ' + FOLLOWS)); status.dataset.held = '';
     } else { keepWrite(null); fail(Object.assign(Error(LOST_NOT_SAVED + 'Something else changed first. ' + FOLLOWS), {code: x.error.code})); for (const j of [x.job, ...[...x.lost].reverse()]) refuse(j, LOST_NOT_SAVED + 'Something else changed first.', x.error.code); }
     return;
   }
@@ -1573,8 +1659,42 @@ async function settleNow(x) {
 // An earlier write has been settled instead of sending this one: where this is another change, it was not sent.
 async function notBoth(x, job, same) {
   x.job.press = job.press; x.job.pressedAt = job.pressedAt;
-  await conclude(x, {pressed: !same, box: job.box});
+  await conclude(x, {pressed: !same, again: same, box: job.box});
   if (!same) refuse(job, NOT_THIS);
+}
+// An earlier write was found out as this one was asked for. true: that was all, and it is said; else this one is sent.
+async function earlier(x, job, same) {
+  if (same && isAnew(x, job)) { settled(x.job, x.lost); return false; }
+  await notBoth(x, job, same);
+  return true;
+}
+// This change is not sent, as an earlier one (first) is not known yet: from now on that one can be given up (stopChecking()).
+function waitFirst(job, first) {
+  unknown = Object.assign(first, {said: 'unknown', offer: true});
+  fail(Object.assign(Error(WAIT_FIRST), {code: 'not_known'}), job.box);
+  // The same change again is the one that may have been saved: it is not listed as not saved.
+  const open = new Set([first, ...lostBefore(first)].flatMap(j => aboutOf(j).map(([key]) => key))), about = aboutOf(job).filter(([key]) => !open.has(key));
+  if (about.length) refuse({...job, about}, WAIT_FIRST);
+  return null;
+}
+// The same change as one that was put aside: its request is asked about first. true: that was all, and it is said.
+async function askAside(job) {
+  const kept = asideFor(job.steps[0]); if (!kept) return false;
+  const was = {id: job.id, version: job.version, first: job.first}, other = job.first;
+  Object.assign(job, {id: kept.id, version: kept.version, first: null}); kept.pressed = true;
+  let x;
+  try { x = await answerOf(job); } catch (error) {
+    Object.assign(job, was); unknown = other;
+    if (SESSION_ENDED.includes(error.code)) throw error;
+    kept.pressed = false; fail(Object.assign(Error(STILL_OPEN), {code: 'not_known'}), job.box);
+    return true;
+  }
+  keepAside(aside.filter(j => j !== kept));
+  // Not saved then, or asked for anew (isAnew()): this one is sent as a new change.
+  if (x.error || isAnew(x, job)) { Object.assign(job, was); return false; }
+  unknown = other;
+  await conclude({job, result: x.result, since: x.since, already: x.result.duplicate && job.steps[0].tool === T.createPlaylist}, {again: true});
+  return true;
 }
 async function perform(job) {
   if (busy) return notSent(job.box);
@@ -1584,7 +1704,7 @@ async function perform(job) {
   const args = job.steps[0].args, b = behind;
   if (b && b.tool === job.steps[0].tool && sameVersion(pageVersion, b.from) && (args.expected_list_version ?? args.expected_track_version) != null)
     return void (saved(b.said + ' ' + NOT_THIS, await refresh({keepStatus: true})), refuse(job, NOT_THIS));
-  const used = usedControl(); let ended = false, before = [], late = false;
+  const used = usedControl(); let before = [], late = false;
   Object.assign(job, {at: 0, id: null, version: pageVersion, form: submitting?.dataset.form ?? null, typed: formText(submitting), hash: location.hash, pressedAt: performance.now()});
   if (job.opens) awaitAnswer(job);
   // Only our own change, whose answer came late, stands between this page and Tidepool: it was said, and the write goes on from it.
@@ -1595,31 +1715,33 @@ async function perform(job) {
   say('Saving…', !!status.dataset.error);
   clearLines();
   try {
-    if (settling) { const x = await settling; if (!x.unanswered) { await notBoth(x, job, sameStep(stepNow(x.job), job.steps[0])); return null; } }
+    if (settling) { const x = await settling; if (!x.unanswered && await earlier(x, job, sameStep(stepNow(x.job), job.steps[0]))) return null; }
     const first = unknown;
     if (first) {
       const again = sameStep(stepNow(first), job.steps[0]);
-      if (again && sameVersion(first.version, job.version)) Object.assign(job, {id: first.id, first: first.first, unsure: true});
+      if (again && sameVersion(first.version, job.version)) Object.assign(job, {id: first.id, first: first.first, unsure: true, offer: true, again: true});
       else {
         let x = null;
         try {
           const now = await versionNow();
           if (now.epoch !== first.version.epoch) newEpoch(); else if (!sameVersion(now, first.version)) x = await answerOf(first);
         }
-        catch (error) { if (SESSION_ENDED.includes(error.code)) throw error; fail(Object.assign(Error(WAIT_FIRST), {code: 'not_known'}), job.box); refuse(job, WAIT_FIRST); first.said = 'unknown'; return null; }
-        if (x) { unknown = null; await notBoth(x, job, again); return null; }
+        catch (error) { if (SESSION_ENDED.includes(error.code)) throw error; return waitFirst(job, first); }
+        if (x) { unknown = null; if (await earlier(x, job, again)) return null; }
         job.first = unknown;
       }
       unknown = null;
     }
+    if (!job.unsure && await askAside(job)) return null;
     before = lostBefore(job);
     await send(job);
     settled(job, before); before = [];
     if (shownRoute === job.hash) sentForm = job.form; else ownForm = null;
     forgetDraft(job); current = null;
+    const last = madeOf(job).at(-1)?.result, since = await sinceOf(last);
     late = isLate(job);
-    const drawn = await showResult(job, job.steps[0].result);
-    saved(wordsOf(job) + (job.recovered ? ' ' + once(job) : '') + (finished ? FINISHED : ''), drawn);
+    const drawn = await showResult(job, job.steps[0].result), then = sinceDrawn(last, since, drawn);
+    saved((then ? foundWords(job, then, {drawn: !!drawn, again: !!job.again}) : wordsOf(job) + (job.recovered ? ' ' + once(job) : '')) + (finished ? FINISHED : ''), drawn);
     return job.steps;
   } catch (error) {
     // The first of several steps was saved, and with it settled what became of those before it.
@@ -1629,10 +1751,14 @@ async function perform(job) {
       const text = soFar(job) + (error.how === 'busy' ? BUSY : dropped(error.was) + (error.how === 'unmoved' ? unmoved(job) : NOT_KNOWN));
       if (madeOf(job).length) { ownForm = null; await refresh({keepStatus: true}); }   // the steps already made are shown
       fail(Object.assign(Error(text), {code: error.how === 'busy' ? 'busy' : error.how === 'unmoved' ? 'connection_lost' : 'not_known'}), redrawnBox(job.box));
-    } else if (SESSION_ENDED.includes(error.code)) { unknown = null; ended = true; sessionEnded(error); }
+    } else if (SESSION_ENDED.includes(error.code)) {
+      // Kept with its request, in the page and in the tab's storage: it is settled once a session is open again.
+      if (!unknown && job.id) unknown = Object.assign(job, {said: 'unknown', was: {code: 'connection_lost'}});
+      sessionEnded(error);
+    }
     else if (job.first && error.code === 'stale_version') {
       let x = null;
-      try { x = await answerOf(job.first); } catch { unknown = Object.assign(job.first, {said: 'unknown'}); fail(Object.assign(Error(WAIT_FIRST), {code: 'not_known'}), job.box); refuse(job, WAIT_FIRST); }
+      try { x = await answerOf(job.first); } catch { waitFirst(job, job.first); }
       if (x) await notBoth(x, job, false);
     } else {
       if (job.first) unknown = job.first;
@@ -1644,7 +1770,7 @@ async function perform(job) {
       refuse(job, status.textContent, error.code);
     }
     return null;
-  } finally { clearTimeout(job.press?.timer); letGoOf('answer'); if (!ended) keepWrite(unknown); busy = false; ownForm = sentForm = current = null; controls(); refocus(writeKey); writeKey = null; if (!late) uncover(used); }
+  } finally { clearTimeout(job.press?.timer); letGoOf('answer'); keepWrite(unknown); busy = false; ownForm = sentForm = current = null; controls(); refocus(writeKey); writeKey = null; if (!late) uncover(used); }
 }
 // about: what the change is, for the list of changes that were not saved (aboutOf()).
 // opens: the page that shows what was written, with the words of a link to it (showResult()).
@@ -2995,7 +3121,7 @@ function stateView(error) {
     // The session ended: a calm page with Reload, never the Host's text; nothing is retried.
     paint(el('h2', {class: 'page-title'}, 'Session expired'), el('div', {'data-session-expired': ''}, empty('Your session expired', 'Reload the page to continue.', 'session')),
       el('p', {class: 'section'}, el('button', {type: 'button', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload')));
-    say(MESSAGES.session_expired);
+    say(MESSAGES.session_expired + openAtEnd());
   } else {
     // Any other failure (a dropped connection, say): the page says it could not load, with Try again, instead of
     // leaving the page before it under the new address.
@@ -3255,9 +3381,11 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     controls();
     if (!quiet) lastUi = structuredClone(ui);
     if (status.textContent.endsWith(' ' + FOLLOWS)) steady(() => { status.textContent = status.textContent.slice(0, -FOLLOWS.length - 1); });   // it has
-    if (orphan) {
-      const old = orphan; orphan = null;
-      if (old.member === me.member_id && !olderThan(f.version, old.job.version)) fail(Object.assign(Error('Tidepool was opened anew before it answered your last change (' + whatOf(old.job.steps[old.job.at]?.tool) + '), so it is not known whether that was saved. Look here before you do it again.'), {code: 'opened_anew'}));
+    if (aside.some(j => j.version.epoch !== f.version.epoch)) keepAside(aside.filter(j => j.version.epoch === f.version.epoch));
+    if (orphans.length) {
+      // Another account is not told what was asked for in this one.
+      const what = [...new Set(orphans.filter(x => x.member === me.member_id).map(x => x.what))], many = what.length > 1; orphans = []; store(KEPT_GONE);
+      if (what.length) fail(Object.assign(Error('Tidepool was opened anew before it answered your last change' + (many ? 's' : '') + ' (' + what.join('; ') + '), so it is not known whether ' + (many ? 'those were' : 'that was') + ' saved. Check here before you make ' + (many ? 'them' : 'it') + ' again.'), {code: 'opened_anew'}));
     }
     if (startedOver) { const said = startedOver; startedOver = false; fail(Object.assign(Error(said), {code: 'reset'})); }
     // Nothing was open or typed: the page only says why it looks different. What was said of the reset already stays.
@@ -3295,7 +3423,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
 // plain words (no Host, no access link), never the Host's text.
 function accessLinkView() {
   paint(el('h2', {class: 'page-title'}, 'Session ended'), el('div', {'data-access-link': ''}, empty('Your session has ended', 'Open Tidepool again from your link to continue.', 'access')));
-  say(MESSAGES.access_link);
+  say(MESSAGES.access_link + openAtEnd());
 }
 
 // ---------- shared state: the page re-reads Tidepool every 3 s ----------

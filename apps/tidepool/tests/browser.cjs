@@ -136,8 +136,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
+  // Lets a request through to Tidepool where the step drops or delays the answer. Should the Host itself refuse it, the step would
+  // test nothing, so it fails with the Host's words (watched()).
+  const hostRefused = [];
+  const reaches = async r => { const x = await r.fetch(); if (x.status() !== 200) hostRefused.push(r.request().postDataJSON()?.name + ': HTTP ' + x.status() + ' ' + (await x.text()).slice(0, 200)); return x; };
+  const watched = async observe => {
+    hostRefused.length = 0;
+    const out = await observe().catch(e => { if (hostRefused.length) e.message = 'The Host refused a request that the step let through: ' + hostRefused.join('; ') + '. Then: ' + e.message; throw e; });
+    assert.deepEqual(hostRefused, [], 'the Host took every request that the step let through');
+    return out;
+  };
   async function step(page, action, expected, observe, {shot = true, after: leave = null} = {}) {
-    const observed = await observe();
+    const observed = await watched(observe);
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     // A value the page failed to format would read "null", "undefined" or "NaN", or leave ", ." where it was missing.
     // A real show's description and episode notes are its feed's own words (marked data-feed-text): they are set aside
@@ -533,7 +543,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await page.route('**/api/call', async r => {
       const body = r.request().postDataJSON();
       if (body.name === 'tidepool.library.save') requestIds.push(body.arguments.request_id);
-      if (body.name === 'tidepool.library.save' && !dropped) { dropped = true; await r.fetch(); return r.abort('connectionreset'); }
+      if (body.name === 'tidepool.library.save' && !dropped) { dropped = true; await reaches(r); return r.abort('connectionreset'); }
       return r.continue();
     });
     page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
@@ -2099,7 +2109,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     let lostDone = 0; const allIds = [];
     await pageF.route('**/api/call', async r => {
       const body = r.request().postDataJSON();
-      if (body.name === 'tidepool.downloads.add') { allIds.push(body.arguments.request_id); if (++lostDone === 2) { await r.fetch(); return r.abort('connectionreset'); } }
+      if (body.name === 'tidepool.downloads.add') { allIds.push(body.arguments.request_id); if (++lostDone === 2) { await reaches(r); return r.abort('connectionreset'); } }
       return r.continue();
     });
     pageF.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
@@ -2306,7 +2316,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         if (after && after.test(n)) h.seen = true;
         else if (h.seen && !h.held && re.test(n)) {
           h.held = true;
-          if (answer) { const res = await r.fetch(); h.committed = true; await d.wait(); return r.fulfill({response: res}); }
+          if (answer) { const res = await reaches(r); h.committed = true; await d.wait(); return r.fulfill({response: res}); }
           await d.wait();
         }
         try { await r.fallback(); } catch {}
@@ -4018,7 +4028,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         const d = r.request().postDataJSON();
         if (d.name !== tool) return r.fallback();
         const x = {id: d.arguments.request_id, version: d.arguments.expected_version.revision}; sent.push(x);
-        if (lost.includes(n++)) { if (applied) await r.fetch(); return r.abort('connectionreset'); }
+        if (lost.includes(n++)) { if (applied) await reaches(r); return r.abort('connectionreset'); }
         const a = await r.fetch(), body = await a.json(); Object.assign(x, {status: body.status, duplicate: !!body.duplicate}); return r.fulfill({response: a});
       });
       return sent;
@@ -4200,7 +4210,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         const d = r.request().postDataJSON();
         if (d.name !== tool) return r.fallback();
         calls.push({id: d.arguments.request_id, version: d.arguments.expected_version.revision});
-        if (calls.length === 1) { first = r; if (sent) await r.fetch(); got(); return; }
+        if (calls.length === 1) { first = r; if (sent) await reaches(r); got(); return; }
         if (calls.length === 2 && slow) await new Promise(z => setTimeout(z, slow));
         return r.fallback();
       };
@@ -4359,7 +4369,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const second = async r => {
         const d = r.request().postDataJSON(); if (d.name !== 'tidepool.downloads.add') return r.fallback();
         sent.push({id: d.arguments.request_id, item: d.arguments.item_id});
-        if (hang && sent.length === 2) { hang = false; await r.fetch(); got(); return; }
+        if (hang && sent.length === 2) { hang = false; await reaches(r); got(); return; }
         return r.fallback();
       };
       await pageZ.route('**/api/call', second);
@@ -4412,7 +4422,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       for (const [name, how, kind] of cases) {
         const i = k++, p = i % 2 ? typedSmall : typedOn, [hash, sel, button, values] = FORMS[name], [one, two] = values(i);
         const put = async v => name === 'invite' && v === two ? p.check(F) : name === 'settings' || name === 'invite' ? p.selectOption(sel, v) : p.fill(sel, v);
-        let mode = kind; const gate = async r => { if (!/request_id/.test(r.request().postData() || '') || !mode) return r.fallback(); if (mode === 'lost') await r.fetch().catch(() => {}); return r.abort('connectionreset').catch(() => {}); };
+        let mode = kind; const gate = async r => { if (!/request_id/.test(r.request().postData() || '') || !mode) return r.fallback(); if (mode === 'lost') await reaches(r).catch(() => {}); return r.abort('connectionreset').catch(() => {}); };
         await route(p, '#/home'); await route(p, hash); await p.route('**/api/call', gate);
         const v = await moved(); await put(one); if (name === 'create') await p.fill(D, 'Same words'); await p.click('[data-action=' + button + ']');
         await refused(p, kind === 'lost' ? 'not_known' : 'connection_lost'); await put(two);
@@ -4438,7 +4448,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const order = () => queue(rv), drawn = p => p.locator('[data-queue] [data-episode-id]').evaluateAll(xs => xs.map(x => x.dataset.episodeId));
       for (const [width, p] of [[1360, typedOn], [390, typedSmall]]) for (const [what, opener, kind] of [['row menu', MENU, 'lost'], ['confirmation', '[data-action=clear-queue]', 'lost'], ['account menu', '[data-action=account]', 'lost'], ['row menu', MENU, 'late'], ['choice', MENU, 'lost']]) {
         await route(p, '#/home'); await route(p, '#/upnext'); const before = await order(), v = await moved(), sent = []; let mode = kind, late = null;
-        const gate = async r => { const q = r.request(); if (!/request_id/.test(q.postData() || '')) return r.fallback(); sent.push(q.postDataJSON().arguments.request_id); if (!mode) return r.fallback(); if (mode === 'lost') await r.fetch(); else late = q.postDataJSON(); return r.abort('connectionreset'); };
+        const gate = async r => { const q = r.request(); if (!/request_id/.test(q.postData() || '')) return r.fallback(); sent.push(q.postDataJSON().arguments.request_id); if (!mode) return r.fallback(); if (mode === 'lost') await reaches(r); else late = q.postDataJSON(); return r.abort('connectionreset'); };
         await p.route('**/api/call', gate); await p.click(MENU); await inDialog(p, '[data-action=down]'); await refused(p, kind === 'lost' ? 'not_known' : 'connection_lost'); await p.waitForTimeout(1200);
         await p.click(opener); await p.waitForSelector('dialog[open]'); const n = await renders(p); mode = '';
         if (late) assert.equal((await rv.agent.call(late.name, late.arguments)).status, 'committed');
@@ -4534,7 +4544,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
           [...TYPED[3], 'save-follow-settings', ['9', '8', '4'], async () => String((await rv.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(x => x.show_id === SHOW).auto_download_count), () => rv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: SHOW, patch: {auto_download_count: 9}})]];
         for (const [name, hash, sel, , button, [, lost, newer], stored, reset] of FIELDS) for (const which of ['newer', 'from before']) for (const how of ['stay', 'link', 'reload']) {
           await reset().catch(() => {}); await route(p, '#/home'); await route(p, hash); const before = await p.inputValue(sel), last = which === 'newer' ? newer : before;
-          let on = true; const gate = async r => { if (!on || !/request_id/.test(r.request().postData() || '')) return r.fallback(); await r.fetch().catch(() => {}); return r.abort('connectionreset').catch(() => {}); };
+          let on = true; const gate = async r => { if (!on || !/request_id/.test(r.request().postData() || '')) return r.fallback(); await reaches(r).catch(() => {}); return r.abort('connectionreset').catch(() => {}); };
           await p.route('**/api/call', gate); await enter(p, sel, lost); await p.click('[data-action=' + button + ']'); await refused(p, 'not_known'); await p.focus(sel); on = false; await statusIs(p, 'saved, once'); await enter(p, sel, last);
           if (how === 'stay') { await blur(p); await p.waitForTimeout(3500); } else if (how === 'link') { await route(p, '#/home'); await route(p, hash); } else await reloaded(p);
           const value = await p.inputValue(sel), said = await text(p, '#status'); await p.click('[data-action=' + button + ']'); await statusIs(p, name === 'Resume from' ? ' set to ' : ' saved'); await p.unroute('**/api/call', gate);
@@ -4563,7 +4573,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         const down = (by, x, y) => by === 'finger' ? cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]}) : held.mouse.move(x, y).then(() => held.mouse.down());
         const up = by => by === 'finger' ? cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}) : held.mouse.up();
         const at = (x, y) => held.evaluate(([x, y]) => { const n = document.elementFromPoint(x, y)?.closest('[data-action=filter]'); return n && {member: n.dataset.member, off: n.disabled}; }, [x, y]);
-        for (const by of ['finger', 'mouse']) for (const first of ['same', 'keyboard', 'other row', ...(width === 390 ? ['beside', 'confirm'] : [])]) {
+        const rounds = ['finger', 'mouse'].flatMap(by => ['same', 'keyboard', 'other row', ...(width === 390 ? ['beside', 'confirm'] : [])].map(first => [by, first])); let slow = 0;
+        for (let k = 0; k < rounds.length; k++) {
+          const [by, first] = rounds[k];
           await route(held, '#/home'); await route(held, '#/family'); let x, y;
           const all = held.locator('[data-action=filter]');
           if (first === 'confirm') {
@@ -4578,20 +4590,24 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
             [x, y] = [b.x + b.width / 2, b.y + (first === 'beside' ? (on ? -6 : b.height + 6) : first === 'same' ? (on ? 6 : b.height - 6) : b.height / 2)];
           }
           const before = await moved(); let release; const gate = new Promise(z => { release = z; });
-          const late = async r => { if (/request_id/.test(r.request().postData() || '')) await gate; return r.fallback().catch(() => {}); };
-          await held.route('**/api/call', late);
+          let has; const got = new Promise(z => { has = z; });
+          const late = async r => { if (!/request_id/.test(r.request().postData() || '')) return r.fallback().catch(() => {}); const answer = await reaches(r); has(); await gate; return r.fulfill({response: answer}).catch(() => {}); };
+          await held.route('**/api/call', late); const pressed = Date.now();
           if (first === 'keyboard') { await all.nth(1).focus(); await held.keyboard.press('Enter'); }
           else if (first === 'other row' || first === 'beside') { const b = await all.nth(first === 'beside' ? 0 : 1).boundingBox(); await down(by, b.x + b.width / 2, b.y + b.height / 2); await up(by); }
           else { await down(by, x, y); await up(by); }
-          await held.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'true'); await held.waitForTimeout(500);
-          const under = await at(x, y); await down(by, x, y); release(); await settled(held); const later = await at(x, y);
+          await held.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'true'); await got;
+          const under = await at(x, y); await down(by, x, y); const took = Date.now() - pressed; release(); await settled(held); const later = await at(x, y);
           await up(by); await held.waitForTimeout(500); await settled(held); const made = await moved() - before; await held.unroute('**/api/call', late);
+          // An answer more than 1 s after the press is a late one, after which the switch at the finger may move (isLate()): when
+          // Tidepool itself took that long, the round says nothing and is done again, at most five times in all.
+          if (took > 850 && slow++ < 5) { k--; continue; }
           // The guard against a second press on one spot has ended; this press is a new one.
           await held.waitForTimeout(1600); await down(by, x, y); await up(by); await held.waitForTimeout(500); await settled(held); const next = await moved() - before - made;
-          seen.push({by, first, under, later, made, next, ok: (first === 'beside' ? !under : !!under?.off && later?.member === under.member) && later?.off === false && made === 1 && next === 1});
+          seen.push({by, first, took, under, later, made, next, ok: (first === 'beside' ? !under : !!under?.off && later?.member === under.member) && later?.off === false && made === 1 && next === 1});
         }
         check('At ' + width + ' px a press that begins while the controls are off does nothing when it ends after they are back ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === (width === 390 ? 10 : 6) && seen.every(x => x.ok));
-        return seen.length + ' presses held, and the next press works each time';
+        return seen.length + ' presses held, and the next press works each time' + (slow ? '; rounds repeated because Tidepool answered late: ' + slow : '');
       });
       await held.context().close();
     }
@@ -4758,7 +4774,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       // The answer to the next change is lost, and the page finds out by itself whether it was saved.
       const lostPress = async (saves, pressIt) => {
         p.expected.push(/ERR_|Failed to load resource/);
-        await p.route('**/api/call', async r => { if (!r.request().postDataJSON().arguments?.request_id) return r.continue().catch(() => {}); if (saves) await r.fetch().catch(() => {}); await r.abort().catch(() => {}); });
+        await p.route('**/api/call', async r => { if (!r.request().postDataJSON().arguments?.request_id) return r.continue().catch(() => {}); if (saves) await reaches(r).catch(() => {}); await r.abort().catch(() => {}); });
         await pressIt(); await p.waitForFunction(() => /keeps checking/.test(document.querySelector('#status').textContent)); await settled(p); await p.waitForTimeout(300);
       };
       const foundOut = async (saves, words) => { if (!saves) await elsewhere(); await p.unroute('**/api/call'); await p.waitForFunction(w => document.querySelector('#status').textContent.includes(w), saves ? words : 'was not saved', {timeout: 15000}); await settled(p); await p.waitForTimeout(300); };
@@ -4807,7 +4823,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await route(p, '#/home'); await route(p, hash); await fill(); const cancel = p.locator('#page a.pill').filter({hasText: /^(Cancel|Close)$/}); await cancel.waitFor(); await cancel.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
         return [p.locator(button), cancel];
       };
-      const answerAfter = ms => p.route('**/api/call', async r => { if (!r.request().postDataJSON().arguments?.request_id) return r.continue().catch(() => {}); const x = await r.fetch(); await new Promise(done => setTimeout(done, ms)); await r.fulfill({response: x}).catch(() => {}); });
+      const answerAfter = ms => p.route('**/api/call', async r => { if (!r.request().postDataJSON().arguments?.request_id) return r.continue().catch(() => {}); const x = await reaches(r); await new Promise(done => setTimeout(done, ms)); await r.fulfill({response: x}).catch(() => {}); });
       const address = () => p.evaluate(() => location.hash);
       await step(p, at + 'send Create playlist, Edit details and a change of plan, once with the answer 2.5 s late and once with the answer lost, so that the page finds out by itself. Read where Cancel is while the answer is open, wait for the result, press the send button\'s place and then Cancel\'s. Once more, and press Cancel itself 1.3 s after sending.', 'The form stays and says what was saved, with a link to the page that shows it. It cannot be sent again, and Close stands where Cancel was and leaves the form; Create playlist is then empty again. While the answer is open, Cancel works again after 1 s.', async () => {
         const wrong = [];
@@ -4962,6 +4978,249 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       });
       await p.context().close();
     }
+    // ================= Run M, unclear answers: an error of the Host says nothing about a write =================
+    sequence('unclear-answers', 'A change whose answer was lost and whose repeat the Host refuses; an error as the first answer; an error that lasts, and the way out', null);
+    const uv = await host('browser-tidepool-unclear');
+    const HOST400 = [400, '{"code":-32603,"message":"Internal local environment error"}'], HOST403 = [403, 'Business operation not permitted'], DROP = 'the connection drops';
+    // Tidepool gets the first request of a page (arrives) and its answer is dropped, left open (hold) or replaced by an error (first);
+    // so are those of its repeats up to `lost`. While `refusing`, every later repeat gets `error` and never reaches Tidepool. What has
+    // another request ID passes.
+    const unclear = async (p, {lost = 1, first = null, arrives = true, hold = false, error = HOST400, refusing = true} = {}) => {
+      const x = {calls: [], refused: 0, refusing, error, others: () => x.calls.filter(c => c.id !== x.calls[0].id).length};
+      const say = (r, answer) => answer === DROP ? r.abort('connectionreset').catch(() => {}) : tell(r, answer), tell = (r, [status, text]) => r.fulfill({status, contentType: 'application/json', body: JSON.stringify({error: text})}).catch(() => {});
+      x.handler = async r => {
+        const d = r.request().postDataJSON(); if (!d.arguments?.request_id) return r.fallback();
+        const n = x.calls.push({id: d.arguments.request_id, tool: d.name}), own = d.arguments.request_id === x.calls[0].id;
+        if (own && n <= lost) { if (arrives) await reaches(r); x.reached = true; return first ? say(r, first) : hold ? null : r.abort('connectionreset').catch(() => {}); }
+        if (own && x.refusing) { x.refused++; return say(r, x.error); }
+        return r.fallback();
+      };
+      await p.route('**/api/call', x.handler); x.end = () => p.unroute('**/api/call', x.handler);
+      return x;
+    };
+    const until = async (fn, ms = 15000) => { for (const t = Date.now(); Date.now() - t < ms; await new Promise(z => setTimeout(z, 50))) if (await fn()) return true; return false; };
+    const says = (p, re, ms) => until(async () => re.test(await text(p, '#status')), ms);
+    const notSavedList = p => p.evaluate(() => { const x = document.querySelector('[data-refusals]'); return x.hidden ? '' : x.innerText.replace(/\s+/g, ' ').trim(); });
+    const noFilter = async id => (await uv.agent.call('tidepool.family.get')).members.find(m => m.member_id === id).explicit_filter;
+    const revision = async () => (await uv.version()).revision, writeKept = p => p.evaluate(() => sessionStorage.getItem('tidepool.write'));
+    const twicePort = PORT_BASE + hosts.length, twiceAt = hosts.length;
+    for (const width of [1360, 390]) {
+      const p = await open(uv, width === 390 ? PHONE : DESKTOP, width === 390 ? {hasTouch: true, isMobile: true} : {}), at = 'At ' + width + ' px ';
+      p.expected.push(/ERR_CONNECTION_RESET|ERR_ABORTED|status of 40[03]|Failed to load resource/);
+      const push = sel => { const l = p.locator(sel).first(); return width === 390 ? l.tap() : l.click(); };
+      const choose = async sel => { await p.waitForSelector('dialog[open] ' + sel); await push('dialog[open] ' + sel); };
+      const songs = async () => (await playlist(uv, 'pl-priya-focus')).tracks.map(t => t.track_id);
+      // [name, page, press, what Tidepool holds, what it holds once the change was made once]
+      let song;
+      const UNCLEAR = [
+        ['Create playlist', '#/playlist-new', async name => { await p.fill('[data-form=playlist-settings] [name=name]', name); await push('[data-action=create-playlist-submit]'); },
+          async name => (await uv.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.filter(x => x.name === name).length, () => 1],
+        ['Move down in a playlist', '#/playlist/pl-priya-focus', async () => { await push('[data-track-menu="' + song + '"]'); await choose('[data-action=move-down]'); }, songs, b => [b[1], b[0], ...b.slice(2)]],
+        ['the explicit-content switch', '#/family', () => push('[data-action=filter][data-member="mem-noor"]'), () => noFilter('mem-noor'), b => !b]];
+      const begin = async (hash, read, name) => { await route(p, '#/home'); await route(p, hash); song = (await songs())[0]; return {was: await read(name), rev: await revision()}; };
+      for (const [what, hash, press, read, once] of UNCLEAR) {
+        await step(p, at + 'use ' + what + '; Tidepool makes the change, the answer is lost, and the Host refuses the page\'s repeat with an error: straight after the press, at the 3 s check, and after the page is loaded again. Use it again while the Host refuses; then let the repeat through.',
+          'The page says that it is not known yet, never that the change was not saved. The second use is not sent as a new change. Then the page says that the change was saved, once.', async () => {
+          const seen = [];
+          for (const how of ['straight', 'check', 'reload']) {
+            const name = 'Unclear ' + width + ' ' + how, {was, rev} = await begin(hash, read, name);
+            const x = await unclear(p, {lost: how === 'check' ? 2 : 1, hold: how === 'reload'});
+            await press(name);
+            if (how === 'reload') { await until(() => x.reached); await reloaded(p); }
+            const asked = await until(() => x.refused > 0), told = await says(p, /not known yet/, 6000); await settled(p);
+            const said = await text(p, '#status'), list = await notSavedList(p);
+            await press(name); await p.waitForTimeout(600); await settled(p);
+            const between = await revision() - rev, others = x.others();
+            x.refusing = false; const settledOnce = await says(p, /saved, once/); await settled(p); await x.end();
+            const now = await read(name), ok = asked && told && !/not saved|nothing was changed/i.test(said + list) && between === 1 && others === 0 && settledOnce
+              && x.others() === 0 && await revision() === rev + 1 && same(now, once(was)) && await writeKept(p) === null;
+            seen.push({how, ok, ...(ok ? {} : {asked, said, list, between, others, settledOnce, made: await revision() - rev, last: await text(p, '#status')})});
+            await p.evaluate(() => sessionStorage.removeItem('tidepool.write'));
+          }
+          check(at + what + ': a refused repeat never makes a saved change "not saved", nor the next press a second one ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === 3 && seen.every(x => x.ok));
+          return '"' + await text(p, '#status') + '"';
+        });
+      }
+      await step(p, at + 'use Create playlist, Move down and the explicit-content switch, each twice: the Host answers the first request with an error, once after Tidepool made the change and once before it got it. In the second case use it again.',
+        'The first time the page finds out by itself that the change was saved, once. The second time it says that nothing has been changed so far, and the next use sends the same request: the change is made once.', async () => {
+        const seen = [];
+        for (const [what, hash, press, read, once] of UNCLEAR) for (const arrives of [true, false]) {
+          const name = 'First error ' + width + ' ' + arrives, {was, rev} = await begin(hash, read, name), x = await unclear(p, {first: HOST400, arrives, refusing: false});
+          await press(name);
+          const told = await says(p, arrives ? /saved, once/ : /Nothing has been changed so far/, 8000); await settled(p);
+          const said = await text(p, '#status'), list = await notSavedList(p), made = await revision() - rev;
+          if (!arrives) { await press(name); await until(async () => await revision() > rev, 5000); await settled(p); }
+          const now = await read(name), ok = told && !list && made === (arrives ? 1 : 0) && x.calls.length === 2 && x.others() === 0 && await revision() === rev + 1 && same(now, once(was)) && await writeKept(p) === null;
+          seen.push({what, arrives, ok, ...(ok ? {} : {said, list, made, calls: x.calls.length, others: x.others()})}); await x.end();
+        }
+        check(at + 'an error as the first answer proves nothing ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === 6 && seen.every(x => x.ok));
+        return seen.length + ' changes, each made once';
+      });
+      for (const [error, words, byKey] of [[HOST400, '400 "Internal local environment error"', false], [HOST403, '403 "Business operation not permitted"', true]]) {
+        await step(p, at + 'switch Noor\'s explicit content: Tidepool makes the change, the answer is lost, and the Host answers every repeat with ' + words + '. Switch Kai\'s. Choose "Stop checking" in the list at the top' + (byKey ? ' with Enter' : '') + ', and cancel; choose it again and confirm. Switch Kai\'s again; then load the page again.',
+          'Kai\'s first switch is not sent, and no switch in sight moves. The question says that the change may have been saved; cancelled, nothing changes. Once confirmed, the next press on Kai\'s switch is saved. Noor\'s was changed once, and the page says no more about it.', async () => {
+          await begin('#/family', async () => null); const noor = await noFilter('mem-noor'), kai = await noFilter('mem-kai'), rev = await revision();
+          const sw = m => '[data-action=filter][data-member="mem-' + m + '"]', places = () => p.evaluate(() => [...document.querySelectorAll('#page [data-action=filter]')].map(x => Math.round(x.getBoundingClientRect().top)));
+          const use = async sel => { if (!byKey) return push(sel); await p.locator(sel).focus(); await p.keyboard.press('Enter'); };
+          const x = await unclear(p, {error}), got = {};
+          await push(sw('noor')); await says(p, /not known yet/); await settled(p);
+          await p.locator(sw('kai')).scrollIntoViewIfNeeded(); await p.waitForTimeout(700); const before = await places();
+          await push(sw('kai')); got.blocked = await says(p, /so this one was not sent/, 25000); await settled(p);
+          got.still = same(before, await places()); got.untouched = await noFilter('mem-kai') === kai && x.others() === 0; got.list = await notSavedList(p);
+          const STOP = '[data-action=stop-checking]'; got.offered = await p.locator(STOP).isVisible(); assert.ok(got.offered, 'the page offers a way out ' + JSON.stringify({...got, status: await text(p, '#status')}));
+          await use(STOP); await p.waitForSelector('dialog[open]'); got.asks = /may have been/.test(await text(p, 'dialog[open]'));
+          if (byKey) await p.keyboard.press('Escape'); else await push('dialog[open] [data-action=dialog-cancel]');
+          await p.waitForFunction(() => !document.querySelector('dialog[open]')); got.kept = await p.locator(STOP).isVisible() && await writeKept(p) !== null && x.others() === 0;
+          await use(STOP); await p.waitForSelector('dialog[open]'); await use('dialog[open] [data-action=dialog-ok]');
+          got.told = await says(p, /no longer checks your last change\. It may have been saved/, 8000); await settled(p); got.gone = await writeKept(p) === null && !await p.locator(STOP).isVisible();
+          const repeats = x.calls.length;
+          await push(sw('kai')); got.saved = await says(p, /^Explicit content for Kai/, 8000); await settled(p); got.one = x.calls.length === repeats + 1 && x.others() === 1;
+          got.held = await revision() === rev + 2 && await noFilter('mem-noor') === !noor && await noFilter('mem-kai') === !kai;
+          await reloaded(p); await p.waitForTimeout(3500); got.quiet = await text(p, '#status') === 'Up to date.' && await notSavedList(p) === '' && x.calls.length === repeats + 1; await x.end();
+          const {list, ...rest} = got;
+          check(at + 'a change that stays unknown can be given up, and the next one is saved (' + words.slice(0, 3) + ') ' + JSON.stringify(got), Object.values(rest).every(v => v === true) && /Noor: not known yet\. It may have been saved\./.test(list) && /Kai: not saved\./.test(list));
+          return 'List "' + list + '"';
+        });
+      }
+      const CREATE_NAME = '[data-form=playlist-settings] [name=name]', create = async name => { await p.fill(CREATE_NAME, name); await push('[data-action=create-playlist-submit]'); };
+      const lists = async name => (await uv.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.filter(x => x.name === name).length;
+      await step(p, at + 'create a playlist; Tidepool makes it, the answer is lost, and the Host refuses every repeat. Press Create again, choose "Stop checking" and confirm. Press Create again with the same name, also after the page is loaded again; switch Kai\'s explicit content; then let the Host answer and create the same playlist once more.',
+        'While the Host refuses, the same playlist is sent only as the same request, and never called not saved; Kai\'s switch is saved. When the Host answers, the page says that the playlist had been created already and that no second one was made, and Tidepool has one. Only then does the same name make a second one.', async () => {
+        const name = 'Given up ' + width, got = {}; await begin('#/playlist-new', async () => null); const kai = await noFilter('mem-kai'), x = await unclear(p);
+        await create(name); await says(p, /not known yet/); await settled(p); await create(name); await p.waitForSelector('[data-action=stop-checking]:visible'); await settled(p);
+        await push('[data-action=stop-checking]'); await choose('[data-action=dialog-ok]'); got.told = await says(p, /no longer checks your last change/, 8000); await settled(p);
+        const same1 = async () => { const n = x.calls.length; await create(name); const said = await says(p, /same change was saved before, so nothing new was sent/, 15000); await settled(p); return said && x.calls.length > n && x.others() === 0 && !/not saved/i.test(await text(p, '#status') + await notSavedList(p)) && await lists(name) === 1; };
+        got.again = await same1(); await reloaded(p); await route(p, '#/playlist-new'); got.reloaded = await same1();
+        await route(p, '#/family'); await push('[data-action=filter][data-member="mem-kai"]'); got.other = await says(p, /^Explicit content for Kai/, 8000) && await noFilter('mem-kai') === !kai && x.others() === 1; await settled(p);
+        x.refusing = false; await route(p, '#/playlist-new'); await create(name); got.once = await says(p, /had been created already, and no second one was made\. Create it again to have two\./, 8000) && x.others() === 1 && await lists(name) === 1; await settled(p);
+        await route(p, '#/home'); await route(p, '#/playlist-new'); await create(name); got.second = await says(p, /^Created /, 8000) && x.others() === 2; await settled(p); got.two = await lists(name) === 2; await x.end();
+        check(at + 'a change that was given up and made again is not made twice ' + JSON.stringify(got), Object.values(got).every(v => v === true));
+        return 'Status "' + await text(p, '#status') + '"';
+      });
+      await step(p, at + 'create a playlist, twice: Tidepool makes it, the answer is lost, and the session ends on the page\'s repeat, once with 403 "Invalid request token" (then press Reload) and once with 401 "Access link required" (then open the link again). Press Create again with the same name while the Host refuses the repeat; then let it answer.',
+        'With the end of the session the page says that it is not known yet whether the last change was saved. Afterwards the same press sends nothing new, and Tidepool has one playlist.', async () => {
+        const seen = [];
+        for (const [error, view] of [[[403, 'Invalid request token'], '[data-session-expired]'], [[401, 'Access link required'], '[data-access-link]']]) {
+          const name = 'Session ' + error[0] + ' ' + width, got = {}; p.expected.push(/status of 401/); await begin('#/playlist-new', async () => null); const x = await unclear(p, {error});
+          await create(name); await p.waitForSelector(view); got.words = /not known yet whether your last change was saved/.test(await text(p, '#status')); x.error = HOST400;
+          if (error[0] === 403) { await Promise.all([p.waitForEvent('load'), push('[data-action=reload]')]); await after(p, 0); } else { await p.goto(uv.accessUrl); await p.waitForSelector('#app[aria-busy=false]'); await route(p, '#/playlist-new'); }
+          got.open = await says(p, /not known yet/); await settled(p); await create(name); await p.waitForTimeout(600); await settled(p); got.same = x.others() === 0 && await lists(name) === 1;
+          x.refusing = false; got.once = await says(p, /saved, once/) && await lists(name) === 1 && x.others() === 0; await settled(p); await x.end();
+          seen.push({status: error[0], ...got});
+        }
+        check(at + 'a session that ends on the repeat leaves the change open, and it is made once ' + JSON.stringify(seen), seen.length === 2 && seen.every(x => x.words && x.open && x.same && x.once));
+        return JSON.stringify(seen);
+      });
+      await step(p, at + 'create a playlist; Tidepool makes it, the answer is lost, and the Host refuses every repeat. Press Create again, choose "Stop checking" and confirm. Let the Host answer, create another playlist of the same name with a description, wait 0.3, 1.6, 3.5 or 6 seconds, and create the first one once more.',
+        'The second playlist is made. For the first the page says that it had been created already and that no second one was made; Tidepool has one of each.', async () => {
+        const seen = [], fill = async (name, description) => { await route(p, '#/home'); await route(p, '#/playlist-new'); await p.fill('[data-form=playlist-settings] [name=description]', description); await create(name); };
+        for (const wait of [300, 1600, 3500, 6000]) {
+          const name = 'Same name ' + width + ' ' + wait, got = {wait}, x = await unclear(p);
+          await fill(name, ''); await says(p, /not known yet/); await settled(p); await create(name); await p.waitForSelector('[data-action=stop-checking]:visible'); await settled(p);
+          await push('[data-action=stop-checking]'); await choose('[data-action=dialog-ok]'); await says(p, /no longer checks your last change/, 8000); await settled(p);
+          x.refusing = false; await fill(name, 'The other one'); got.other = await says(p, /^Created /, 8000) && x.others() === 1; await settled(p); await p.waitForTimeout(wait);
+          await fill(name, ''); got.said = await says(p, /had been created already, and no second one was made/, 8000); await settled(p);
+          const all = (await uv.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.filter(y => y.name === name), notes = [];
+          for (const y of all) notes.push((await uv.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: y.playlist_id})).playlist.description || '');
+          got.stored = same(notes.sort(), ['', 'The other one']); got.sent = x.others() === 1; await x.end(); seen.push(got);
+        }
+        check(at + 'a playlist that was given up is not made twice when another one of its name came between ' + JSON.stringify(seen), seen.length === 4 && seen.every(x => x.other && x.said && x.stored && x.sent));
+        return JSON.stringify(seen);
+      });
+      for (const [error, words] of [[HOST400, 'the Host refuses the repeats with 400'], [DROP, 'the connection drops on every repeat']]) await step(p, at + 'on Kettle Theory choose 6 episodes to download and save. Tidepool saves it, the answer is lost, and ' + words + '. The assistant sets 3. Let the answers through and save 6 again; do the same after loading the page again; and wait without pressing. Then the same wait with a playlist\'s description.',
+        'The page never says that 6 holds while 3 is stored. Where it had not shown the 3 yet, it says that something has changed since and that the press was not sent, and the next one saves 6. Where it showed the 3, the press saves 6 at once.', async () => {
+        const KT = 'show-kettletheory', COUNT = '[data-follow-settings] select[name=auto_download_count]', seen = [], SINCE = /^Your earlier change was saved, once \(.*\), but something has changed in Tidepool since then\./;
+        const count = async () => (await uv.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === KT).auto_download_count, set = n => uv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: KT, patch: {auto_download_count: n}});
+        const six = async () => { await p.selectOption(COUNT, '6'); await push('[data-action=save-follow-settings]'); };
+        for (const how of ['not shown', 'shown', 'no press', 'nothing elsewhere']) {
+          const got = {how}; if (await count() !== 1) await set(1); await route(p, '#/home'); await route(p, '#/show/' + KT); const x = await unclear(p, {error, lost: 1}), rev = await revision();
+          await six(); await says(p, /not known yet/); await settled(p); got.first = await count() === 6 && await revision() === rev + 1;
+          if (how !== 'nothing elsewhere') { await set(3); await p.waitForTimeout(3500); }
+          if (how === 'shown') { await reloaded(p); await says(p, /not known yet/); await settled(p); got.shows = await p.inputValue(COUNT) === '3'; }
+          const from = x.calls.length; x.refusing = false;
+          if (how !== 'no press') await six();
+          if (how === 'shown') { got.said = await says(p, /^Settings for Kettle Theory saved\.$/, 8000); got.stored = await count() === 6; got.sent = x.others() === 1; }
+          else if (how === 'nothing elsewhere') { got.said = await says(p, /^Settings for Kettle Theory saved\. .*saved, once\./, 8000); got.stored = await count() === 6 && await revision() === rev + 1; got.sent = x.others() === 0; }
+          else {
+            got.said = await says(p, SINCE, 8000); await settled(p); const said = await text(p, '#status');
+            got.plain = !/Settings for Kettle Theory saved/.test(said) && (how === 'no press' ? /make the change again/ : /was not sent/).test(said); got.stored = await count() === 3 && x.others() === 0 && x.calls.length > from; got.shows = await p.inputValue(COUNT) === '3';
+            await p.waitForTimeout(1200); await six(); got.next = await says(p, /^Settings for Kettle Theory saved\.$/, 8000) && await count() === 6 && x.others() === 1;
+          }
+          await settled(p); await x.end(); seen.push(got);
+        }
+        const note = async () => (await uv.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: 'pl-priya-focus'})).playlist.description, got = {how: 'a form that stays'}, mine = 'Mine ' + width, x = await unclear(p, {error});
+        await route(p, '#/playlist/pl-priya-focus/settings'); await p.fill('[data-form=playlist-settings] [name=description]', mine); await push('[data-action=save-playlist]'); await says(p, /not known yet/); await settled(p); got.first = await note() === mine;
+        await uv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-priya-focus', patch: {description: 'Theirs ' + width}}); await p.waitForTimeout(1500); x.refusing = false;
+        got.said = await says(p, SINCE, 9000); await settled(p); got.form = /This form shows what you sent, not what is saved now; “Open the playlist” shows that\./.test(await text(p, '#status')) && await p.locator('[data-action=open-result]').isVisible();
+        got.stored = await note() === 'Theirs ' + width && x.others() === 0; await push('[data-action=open-result]'); got.shows = await until(async () => (await text(p, '#page')).includes('Theirs ' + width), 5000); await x.end(); seen.push(got);
+        check(at + 'an old answer never stands for what is saved now: ' + words + ' ' + JSON.stringify(seen), seen.length === 5 && seen.every(y => Object.values(y).every(Boolean)));
+        return JSON.stringify(seen);
+      });
+      for (const [error, words] of [[HOST400, 'the Host refuses the repeats with 400'], [DROP, 'the connection drops on every repeat']]) await step(p, at + 'on Kettle Theory choose 6 episodes to download and save. Tidepool saves it, the answer is lost, and ' + words + '. Choose 3 and save; choose "Stop checking" and confirm, and save the 3. Wait 0, 0.3, 1.6, 3.5 or 6 seconds, choose 6 and save. Once more, with the answers let through before the 3 is saved.',
+        'Each of the two later changes is a new one and is stored. The page never says that one of them is saved while the other value is stored.', async () => {
+        const KT = 'show-kettletheory', COUNT = '[data-follow-settings] select[name=auto_download_count]', SAVED = /^Settings for Kettle Theory saved\.$/, seen = [];
+        const count = async () => (await uv.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === KT).auto_download_count;
+        const choose1 = async n => { await p.selectOption(COUNT, String(n)); await push('[data-action=save-follow-settings]'); };
+        for (const wait of [0, 300, 1600, 3500, 6000, 'let through']) {
+          const got = {wait}; if (await count() !== 1) await uv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: KT, patch: {auto_download_count: 1}});
+          await route(p, '#/home'); await route(p, '#/show/' + KT); const x = await unclear(p, {error}), rev = await revision();
+          await choose1(6); await says(p, /not known yet/); await settled(p); got.first = await count() === 6;
+          if (wait === 'let through') {
+            x.refusing = false; await choose1(3); got.told = await says(p, /saved, once.*was not sent/, 8000) && await count() === 6 && x.others() === 0; await settled(p); await p.waitForTimeout(1200);
+          } else {
+            await choose1(3); got.told = await says(p, /so this one was not sent/, 8000); await p.waitForSelector('[data-action=stop-checking]:visible'); await settled(p);
+            await push('[data-action=stop-checking]'); await choose('[data-action=dialog-ok]'); await says(p, /no longer checks your last change/, 8000); await settled(p); await p.waitForTimeout(1200);
+          }
+          await choose1(3); got.second = await says(p, SAVED, 8000) && await count() === 3; await settled(p); if (wait > 0) await p.waitForTimeout(wait);
+          await choose1(6); await settled(p); got.third = await until(async () => await count() === 6, 5000) && await says(p, SAVED, 5000); got.made = await revision() === rev + 3 && x.others() === 2;
+          if (!got.third) got.said = await text(p, '#status'); await settled(p); await x.end(); seen.push(got);
+        }
+        check(at + 'a value, another one, and the first again: each is stored (' + words + ') ' + JSON.stringify(seen), seen.length === 6 && seen.every(y => y.first && y.told && y.second && y.third && y.made));
+        return JSON.stringify(seen);
+      });
+      // Two runs with the same name and account, one after the other on one port; each starts at the same revision.
+      for (const way of ['open', 'given up']) await step(p, at + 'switch Noor\'s explicit content in one run; Tidepool makes the change, the answer is lost and the repeats are refused' + (way === 'open' ? '' : '. Switch Kai\'s, then choose "Stop checking" and confirm') + '. Start a new run of the same name and account on the same address, and open it in the same tab: with its link, by loading the tab again once the link was opened in another, and with its link while the first read fails once, then loading the tab again. Use Noor\'s switch again.',
+        'The page says once that it is not known whether that change was saved, and to check before making it again. Nothing of the first run reaches the new one; the same press there is a new change, made once.', async () => {
+        const seen = [], run = 'browser-tidepool-twice', SW = '[data-action=filter][data-member="mem-noor"]', ANEW = /^Tidepool was opened anew before it answered your last change \(an explicit-content setting\), so it is not known whether that was saved\. Check here before you make it again\./;
+        const twice = async nth => {
+          await hosts[twiceAt]?.close().catch(() => {});
+          const h = await startTidepool({run, port: twicePort}); hosts[twiceAt] = h;
+          const agent = new Client('tidepool', 'agent', run, h.stateDir, 'tidepool-browser-independent-agent', {registry: h.registry}); await agent.initialize(); clients.push(agent);
+          report.runs[run + ' (' + nth + ')'] = {account: 'priya', profile: 'sandbox', clock: report.dataset_clock, state_dir: path.basename(h.stateDir)};
+          const family = () => agent.call('tidepool.family.get');
+          return {...h, agent, rev: async () => (await family()).version.revision, noor: async () => (await family()).members.find(m => m.member_id === 'mem-noor').explicit_filter};
+        };
+        for (const how of ['link', 'loaded again', 'first read fails']) {
+          const one = await twice('first'), t = await open(one, width === 390 ? PHONE : DESKTOP, width === 390 ? {hasTouch: true, isMobile: true} : {}), got = {how};
+          t.expected.push(/ERR_|Failed to load resource|status of 40[013]/);
+          const use = async sel => { const l = t.locator(sel).first(); await (width === 390 ? l.tap() : l.click()); };
+          await route(t, '#/family'); const from = await one.rev(), x = await unclear(t);
+          await use(SW); await says(t, /not known yet/); await settled(t);
+          if (way === 'given up') {
+            await use('[data-action=filter][data-member="mem-kai"]'); await t.waitForSelector('[data-action=stop-checking]:visible', {timeout: 25000}); await settled(t);
+            await use('[data-action=stop-checking]'); await t.waitForSelector('dialog[open]'); await use('dialog[open] [data-action=dialog-ok]'); await says(t, /no longer checks your last change/); await settled(t);
+          }
+          got.first = await one.rev() === from + 1 && x.others() === 0;
+          const two = await twice('second'), was = await two.noor(), sent = x.calls.length; x.refusing = false; got.equal = await two.rev() === from;
+          let failed = 0; const fail = r => r.request().postDataJSON().arguments?.request_id || failed++ ? r.fallback() : r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: HOST400[1]})});
+          if (how === 'loaded again') { const other = await t.context().newPage(); await opened(other, two.accessUrl); await other.close(); await t.reload(); }
+          else {
+            if (how === 'first read fails') await t.route('**/api/call', fail);
+            await t.goto(two.accessUrl);
+            if (how === 'first read fails') { await t.waitForSelector('[data-load-error]'); await t.unroute('**/api/call', fail); await t.reload(); }
+          }
+          got.told = await says(t, ANEW); await settled(t); await t.waitForTimeout(3500);
+          got.stays = ANEW.test(await text(t, '#status')); got.none = await two.rev() === from && await two.noor() === was && x.calls.length === sent;
+          await reloaded(t); await route(t, '#/family'); got.onceOnly = !/opened anew/.test(await text(t, '#status'));
+          await use(SW); got.saved = await says(t, /^Explicit content for Noor/); await settled(t); const said = await text(t, '#status');
+          const made = x.calls.slice(sent); got.fresh = made.length === 1 && made[0].id !== x.calls[0].id && !/first answer/.test(said);
+          got.made = await two.rev() === from + 1 && await two.noor() === !was; await x.end(); await t.context().close(); seen.push(got);
+        }
+        check(at + 'a change left ' + way + ' in one run never reaches the next ' + JSON.stringify(seen), seen.length === 3 && seen.every(x => Object.values(x).every(Boolean)));
+        return JSON.stringify(seen);
+      });
+      await p.context().close();
+    }
     // ================= Run N: typed text replaced elsewhere, a late request, and other accounts in the same tab =================
     sequence('accounts', 'What was replaced is named; Start over empties one form; a request that arrives late; another account\'s link opened in the same tab', null);
     const nPort = PORT_BASE + hosts.length, nAt = hosts.length;
@@ -5049,7 +5308,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await nextAccount('priya'); await opened(tabN, now.accessUrl);
       for (const [name, go, arrives, next, how] of [['create', create, true, 'sam', 'answer'], ['follow', follow, false, 'priya', 'through'], ['remove', remove, true, 'kai', 'drop'], ['create', create, false, 'priya', 'drop'], ['download all', all, true, 'sam', 'answer']]) {
         let release, got; const gate = new Promise(z => { release = z; }), reached = new Promise(z => { got = z; }); let held = false;
-        const hold = async r => { if (held || !/request_id/.test(r.request().postData() || '')) return r.fallback(); held = true; const answer = arrives ? await r.fetch() : null; got(); await gate; await (how === 'answer' ? r.fulfill({response: answer}) : how === 'drop' ? r.abort('connectionreset') : r.fallback()).catch(() => {}); };
+        const hold = async r => { if (held || !/request_id/.test(r.request().postData() || '')) return r.fallback(); held = true; const answer = arrives ? await reaches(r) : null; got(); await gate; await (how === 'answer' ? r.fulfill({response: answer}) : how === 'drop' ? r.abort('connectionreset') : r.fallback()).catch(() => {}); };
         const old = now, was = member, a0 = (await old.version()).revision; await tabN.route('**/api/call', hold); await go(tabN); await reached; shown.length = 0;
         // The old page itself reports what it shows: a read from outside waits for the new one.
         await tabN.evaluate(() => { window.tidepoolSameTab = 1; setInterval(() => window.tidepoolShown({at: Date.now(), text: (document.querySelector('#status')?.textContent || '') + ' / ' + document.body.innerText.replace(/\s+/g, ' ').trim()}), 50); });
