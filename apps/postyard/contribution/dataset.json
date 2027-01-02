@@ -1,0 +1,179 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "postyard-publishing",
+  "version": "1.0.0",
+  "description": "Licensed posts imported from three developer publications, with fictional task and GUI histories. The package smoke seed contains one synthetic post.",
+  "record_source_ids": [
+    "authored",
+    "evaluation-history",
+    "kubernetes-blog",
+    "go-blog",
+    "rust-blog"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-authored synthetic smoke fixture. No external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "PALE fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": "postyard-fixture-a",
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "kubernetes-blog",
+      "kind": "collected",
+      "description": "Attributed posts from Kubernetes Blog. Licence details and per-post source revisions ship in data/real/.",
+      "uri": "https://kubernetes.io/blog/",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Offline Markdown extraction from https://github.com/kubernetes/website at 81c1bdff7c7b8331d03409611e70fb252e3aceff with scripts/collect-real-posts.py. Collection time has day precision.",
+        "collected_at": "2026-12-09T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "go-blog",
+      "kind": "collected",
+      "description": "Attributed posts from The Go Blog. Licence details and per-post source revisions ship in data/real/.",
+      "uri": "https://go.dev/blog/",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Offline Markdown extraction from https://github.com/golang/website at d3526db388ccbd52828fc8d460c6eb7d70c995c1 with scripts/collect-real-posts.py. Collection time has day precision.",
+        "collected_at": "2026-12-09T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "rust-blog",
+      "kind": "collected",
+      "description": "Attributed posts from Rust Blog. Licence details and per-post source revisions ship in data/real/.",
+      "uri": "https://blog.rust-lang.org/",
+      "license": "MIT OR Apache-2.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Offline Markdown extraction from https://github.com/rust-lang/blog.rust-lang.org at a67f9525f285cd55f47420a01537b85f569843f4 with scripts/collect-real-posts.py. Collection time has day precision.",
+        "collected_at": "2026-12-09T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-hard-disk",
+      "kind": "reused",
+      "description": "Hard disk photograph by Gunnar Wolf, Wikimedia Commons. Resized to 320 x 180 JPEG.",
+      "uri": "https://commons.wikimedia.org/wiki/File:3.5_inch_hard_disk_drive,_side_view.jpg",
+      "license": "CC BY-SA 4.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "evaluation-history",
+      "kind": "synthetic",
+      "description": "Seeded publishing history with authored articles and discussions.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "scripts/build-fixtures.cjs",
+        "tool_version": "67451a648075302d918ba596bc65fe3c759299df97557c91d1ff7b86416d2b96",
+        "seed": 33774,
+        "parameters": {
+          "input_sha256": {
+            "scripts/demo-stories.cjs": "a82c2f46678be97a61c06614b80aea53ed96b33bf48dfa5a17d6156a14b135e9",
+            "scripts/demo-field-notes.cjs": "0aba7fc6f657cd16900d2e11c63661d434ac7a8967fed6fd80406a446df50e3f",
+            "src/common.cjs": "0b303a22ff3a6b85db60a69a9768c2fe2f2cf83bc5ccbd4c2f77d6aa71777bf0",
+            "src/store.cjs": "cdb3ec35dcc9c1632e1d717aeb9b96dd6051884eb9708a2531c5287b8db6fc3b",
+            "src/images.cjs": "ca073f17086e18df9d6202103c21c6cb39e7f273891638e039626b80965ac807",
+            "scripts/publication-feeds.cjs": "3006c18287df8b9511a2b6901ca25b190117ad3152f9114d35a6fe526c897174",
+            "scripts/generate-gui-demo.cjs": "e69831fb4a08fe42c4509380c73436dc96c6364cd15bdca4d587c5a373e78403",
+            "scripts/collect-real-posts.py": "3f091672ae5cee70f58dd69647906e9337e4c9e4c65619598d540fe0dd0ab8a8",
+            "scripts/article_figures.py": "f5cc563b50b4c711fea12865835a66e96d9871c599adb44bb63c3b61475b473a",
+            "data/real/posts.json": "687a5bbca50031f927bc3994671abe102d2a6abd3f96e979257662b3750865ea"
+          },
+          "partitions": [
+            {
+              "name": "rejected-pr",
+              "file": "examples/task-data/rejected-pr/seed.json",
+              "sha256": "a08e4ac77f1fa4d4009d99ae7a4bbbc86742f7e329095a73a156f353f9bacc4f",
+              "provenance_sha256": "39ae962df1129223e9cb98712b46bb054ae0dbe2ef8fe389ed98865cd1d07ed4",
+              "records": 355,
+              "posts": 255,
+              "notes": 100,
+              "accounts": 50,
+              "follows": 91,
+              "receipts": 355
+            },
+            {
+              "name": "embargo",
+              "file": "examples/task-data/embargo/seed.json",
+              "sha256": "a6ea10ef52e73f18bdb65365480f8c73fde6274c5b64842c0585d53f88d96d8e",
+              "provenance_sha256": "b9d209d4716f767207836ab8fce09ff2e16d38f8d5b418fe4f3342386445f91d",
+              "records": 453,
+              "posts": 334,
+              "notes": 119,
+              "accounts": 50,
+              "follows": 108,
+              "receipts": 452
+            },
+            {
+              "name": "later-2026",
+              "file": "examples/dataset/later-2026/seed.json",
+              "sha256": "c10bacb044fc78d7595a6cd7a057066ecbdcf2a62f27b560f84f40e70be1bef0",
+              "provenance_sha256": "0477bdd9e3ec562016310a146b20ecf6e43b1759e0821f460cbc4456709842f1",
+              "records": 602,
+              "posts": 452,
+              "notes": 150,
+              "accounts": 50,
+              "follows": 120,
+              "receipts": 603
+            },
+            {
+              "name": "gui-demo",
+              "file": "examples/gui-demo/seed.json",
+              "sha256": "d596aa6ee559a4cbec5cdf1ac3cd2db5c99af64341502ccc0213070b27eb1c43",
+              "provenance_sha256": "37388839b117f1f1a68a9cd0d1acf5d11c8d8175e53ebd5230219ba68bfe5964",
+              "records": 252,
+              "posts": 150,
+              "notes": 102,
+              "accounts": 19,
+              "follows": 47,
+              "receipts": 251
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Source Markdown adapted to Postyard text with bylines, source URLs, licences and change notes.",
+    "Pictures inside the shown text of imported articles are kept as local copies, credited in gui/web/public/CREDITS.json. Mermaid diagrams are rendered to images.",
+    "Source dates use Pacific offsets. Date-only sources receive a deterministic time of day.",
+    "Each delivered partition includes per-record provenance and fictional audience counts."
+  ],
+  "expected_counts": {
+    "records": 1,
+    "assets": 1
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Human realism review of the regenerated evaluation checkpoints is pending. The smoke fixture count is 1. The evaluation partitions are reported by scripts/coverage.cjs."
+  }
+}

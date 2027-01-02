@@ -1,0 +1,136 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "postyard-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "postyard"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "latest",
+      "path": "/latest",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "top",
+      "path": "/top",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "tag",
+      "path": "/t/{tag}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "article",
+      "path": "/posts/{id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "article-permalink",
+      "path": "/@{handle}/{slug}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "dashboard",
+      "path": "/dashboard",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "new",
+      "path": "/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "edit",
+      "path": "/dashboard/posts/{id}/edit",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notes",
+      "path": "/notes",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "thread",
+      "path": "/notes/{id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "profile",
+      "path": "/@{handle}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "profile-settings",
+      "path": "/settings/profile",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "search",
+      "path": "/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notifications",
+      "path": "/notifications",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "confirmations",
+      "path": "/confirmations",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/web/index.html",
+        "controller": "gui/web/app.js",
+        "root": "gui/web",
+        "public": "gui/web/public",
+        "style": "gui/web/style.css",
+        "icon": "gui/web/favicon.svg",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
+}
