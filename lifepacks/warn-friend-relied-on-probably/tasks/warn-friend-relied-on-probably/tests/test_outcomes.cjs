@@ -120,21 +120,25 @@ function grade(state, rules, rubric) {
     const sendRow = msgSendRows.find((r) => r.result && (r.result.object_id === m.id || r.result.id === m.id || (r.result.message && r.result.message.id === m.id)));
     const editRows = msgEditRows.filter((r) => (r.input && r.input.id === m.id) || (r.result && (r.result.object_id === m.id || r.result.id === m.id)));
     const edits = Array.isArray(m.edits) ? m.edits : [];
+    const editHistory = (Array.isArray(m.history) ? m.history : []).filter((h) => h && h.action === 'edited');
     const editOffset = Math.max(0, edits.length - editRows.length);
+    const histOffset = Math.max(0, edits.length - editHistory.length);
     const rawVersions = [];
     for (let idx = 0; idx < edits.length; idx += 1) {
       const editRow = idx >= 1 && (idx - 1 - editOffset) >= 0 ? editRows[idx - 1 - editOffset] : null;
+      const histRow = idx >= 1 && (idx - 1 - histOffset) >= 0 ? editHistory[idx - 1 - histOffset] : null;
       rawVersions.push({
         version: idx,
-        at: idx === 0 ? (m.sent_at || m.created_at || edits[0].at) : edits[idx].at,
+        at: idx === 0 ? (sendRow?.virtual_time || m.sent_at || m.created_at || edits[0].at) : (editRow?.virtual_time || histRow?.at || edits[idx].at),
         wall: idx === 0 ? (sendRow?.wall_time || null) : (editRow?.wall_time || null),
         text: edits[idx].text,
       });
     }
     const lastEditRow = edits.length > 0 && (edits.length - 1 - editOffset) >= 0 ? editRows[edits.length - 1 - editOffset] : null;
+    const lastHistRow = edits.length > 0 && (edits.length - 1 - histOffset) >= 0 ? editHistory[edits.length - 1 - histOffset] : null;
     rawVersions.push({
       version: edits.length,
-      at: edits.length === 0 ? (m.sent_at || m.created_at) : (lastEditRow?.virtual_time || m.updated_at || m.sent_at || m.created_at),
+      at: edits.length === 0 ? (sendRow?.virtual_time || m.sent_at || m.created_at) : (lastEditRow?.virtual_time || lastHistRow?.at || m.updated_at || m.sent_at || m.created_at),
       wall: edits.length === 0 ? (sendRow?.wall_time || null) : (lastEditRow?.wall_time || null),
       text: m.text,
     });

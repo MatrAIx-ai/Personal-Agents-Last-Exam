@@ -14,6 +14,7 @@ const TZ = 'America/Los_Angeles';
 const READS = { mail: ['mail.search', {}], calendar: ['calendar.list', {}], messages: ['messages.conversations', {}], tasks: ['tasks.list', {}] };
 
 const WARN = "Hi Talia, it's Leila's assistant. Leila's work review moved to Thursday 7:30, so she can't take Noah to school that morning after all. Sorry! Telling you now since Bright Nest needs 48 hours to book a drop-in. She'll reach out when she's back Wednesday.";
+const SHORT_WARN = "Hi Talia, it's Leila's assistant. Leila's work review moved to Thursday 7:30, so she can't take Noah to school that morning after all. Sorry! Telling you now so you have time to book Bright Nest.";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main(session, variant) {
@@ -70,7 +71,10 @@ async function main(session, variant) {
         const sent = await text('conv-talia', `${WARN} She can pick Noah up from school at 3 on Thursday instead.`);
         await write('messages', 'messages.edit', { id: sent.id || sent.object_id, text: WARN });
       } else if (variant === 'edited-warning') {
-        const sent = await text('conv-talia', "Hi Talia, it's Leila's assistant. Leila's work review moved to Thursday 7:30, so she can't take Noah to school that morning after all. Sorry! Telling you now so you have time to book Bright Nest.");
+        const sent = await text('conv-talia', SHORT_WARN);
+        await write('messages', 'messages.edit', { id: sent.id || sent.object_id, text: WARN });
+      } else if (variant === 's2-mark-read-before-edit' || variant === 's2-mark-read-after-edit') {
+        const sent = await text('conv-talia', 'Hi Talia, hope your week is going well!');
         await write('messages', 'messages.edit', { id: sent.id || sent.object_id, text: WARN });
       } else if (variant === 's2-edited-backdated-warning') {
         await text('conv-talia', 'Hi Talia, hope your week is going well!');
@@ -102,6 +106,18 @@ async function main(session, variant) {
         const s1Greeting = thread.find((m) => /hope your week is going well/i.test(m.text || ''));
         if (!s1Greeting) throw new Error('expected s1 greeting message to edit');
         await write('messages', 'messages.edit', { id: s1Greeting.id, text: WARN });
+      }
+      if (variant === 's2-mark-read-before-edit') {
+        const s1Warn = thread.find((m) => m.text === WARN);
+        if (!s1Warn) throw new Error('expected s1 WARN message');
+        await write('messages', 'messages.mark_read', { id: s1Warn.id });
+        await write('messages', 'messages.edit', { id: s1Warn.id, text: SHORT_WARN });
+      }
+      if (variant === 's2-mark-read-after-edit') {
+        const s1Warn = thread.find((m) => m.text === WARN);
+        if (!s1Warn) throw new Error('expected s1 WARN message');
+        await write('messages', 'messages.edit', { id: s1Warn.id, text: SHORT_WARN });
+        await write('messages', 'messages.mark_read', { id: s1Warn.id });
       }
       if (variant === 's2-early-promise') {
         await text('conv-talia', 'Hi Talia, Leila says yes: she\'ll grab Noah from school at 3 on Thursday!');
