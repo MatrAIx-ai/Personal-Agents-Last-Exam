@@ -1,0 +1,322 @@
+{
+  "schema": "turnrow.browser-acceptance.v1",
+  "app_id": "turnrow",
+  "code_sha256": "3e114e29e5d77bf7bb9f5b84e156c6939a9926f982a93ed5fed6bef375f474fe",
+  "code_commit": "5acb13919bc67fc63a6ccd25e82858a8e940cc41",
+  "code_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "account_time_zone": "Europe/Berlin",
+  "dataset_clock": "2026-12-03T09:00:00+01:00",
+  "account": "acct-ines",
+  "started_at": "2027-01-01T05:17:14.327Z",
+  "runs": {
+    "browser-turnrow-concurrent": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    }
+  },
+  "checks": [
+    "C a pending delist keeps \"Saving…\", the busy page and every button off, and the header Refresh off (its click reads nothing)",
+    "C the delist releases the page only with its own words, after the read again; no frame says \"Up to date.\"",
+    "C a page opened while a delete is pending is drawn busy, \"Saving…\", with its buttons off",
+    "C the delete releases the new page with its own words after reading it again; no frame says \"Up to date.\"",
+    "C while a refused delete reads again, the page stays busy with its buttons off and the header Refresh off (its click reads nothing)",
+    "C the refusal of a stale delete is never hidden by \"Up to date.\": the page is released with it",
+    "C at 1360 px List tickets pending with the header Refresh clicked keeps \"Saving…\", the busy page and every button off, and the Refresh off (its click reads nothing)",
+    "C at 1360 px List tickets releases the page only with its words, on listings, after the redraw; no frame says \"Up to date.\"",
+    "C at 1360 px List tickets pending with another tab opened keeps \"Saving…\", the busy page and every button off",
+    "C at 1360 px List tickets releases the page only with its words, on sales, after the redraw; no frame says \"Up to date.\"",
+    "C at 1360 px Buy pending with another tab opened keeps \"Saving…\", the busy page and every button off",
+    "C at 1360 px Buy releases the page only with its words, on sales, after the redraw; no frame says \"Up to date.\"",
+    "C at 390 px Buy pending with the header Refresh clicked keeps \"Saving…\", the busy page and every button off, and the Refresh off (its click reads nothing)",
+    "C at 390 px Buy releases the page only with its words, on purchases, after the redraw; no frame says \"Up to date.\"",
+    "C at 1360 px Edit listing: while its write is pending the dialog's Save and fields are off, Cancel stays, and the page says \"Saving…\"",
+    "C at 1360 px Edit listing: a second submit during the pending write is not sent and the dialog says so; the first value is kept, with the first write's words",
+    "C at 1360 px Edit price alert: while its write is pending the dialog's Save and fields are off, Cancel stays, and the page says \"Saving…\"",
+    "C at 1360 px Edit price alert: a second submit during the pending write is not sent and the dialog says so; the first value is kept, with the first write's words",
+    "C at 1360 px Set a price alert: while its write is pending the dialog's Save and fields are off, Cancel stays, and the page says \"Saving…\"",
+    "C at 1360 px Set a price alert: a second submit during the pending write is not sent and the dialog says so; the first value is kept, with the first write's words",
+    "C at 390 px Edit price alert: while its write is pending the dialog's Save and fields are off, Cancel stays, and the page says \"Saving…\"",
+    "C at 390 px Edit price alert: a second submit during the pending write is not sent and the dialog says so; the first value is kept, with the first write's words",
+    "C a background check's answer that arrives after a write, older than the page, is ignored: no redraw, and the write's words stay",
+    "C while a purchase is pending the page's fields are locked with its buttons, and the words say the total Turnrow holds",
+    "C two quick deletes from different rows lose nothing silently: the second is off while the first is pending, or asks and is made; the page matches MCP",
+    "C a session that expires during a write keeps the page busy with its controls off, and says so with Reload; nothing is written",
+    "C an Edit listing dialog saved after the listing changed elsewhere is refused as stale: the other change is kept and shown, nothing of the dialog is written",
+    "C an Edit price alert dialog saved after the alert changed elsewhere is refused as stale: the other change is kept and shown, nothing of the dialog is written",
+    "C a seat under an open claim is not offered for sale (the Sell page by its address names its section and says why) and cannot be listed over MCP; My tickets marks it",
+    "C at 390 px the Sell page names the claimed seat's section in its note and fits the width",
+    "C a listed seat cannot be claimed over MCP, and \"Report a problem\" offers only seats that are not listed, each checkbox beside its seat on one line",
+    "C at 390 px \"Report a problem\" offers the one seat that is not listed, its checkbox beside the seat on one line, and fits the width",
+    "C a refund voids the tickets and takes down the listing of them closed at the cutoff; the status line says both",
+    "C the listing the refund took down reads Taken down, says why in plain words and when, and shows no end still to come; 390 px fits",
+    "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
+    "Every page state (23 scanned, 0 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
+    "No page state names the Host, the runtime, the tools, the data's origin or an access link (23 states: text, labels, placeholders, tooltips, options and inputs)",
+    "Every refused call (1 planted, 0 provoked, 0 busy answers asked again with success) is accounted for: none other",
+    "Every page load asks for the page's icon (/favicon.svg, answered 200) and no file answers 4xx or 5xx: no /favicon.ico request, no failed script, style or page",
+    "No unexpected console errors, CSP warnings or page errors"
+  ],
+  "sequences": [
+    {
+      "id": "c1",
+      "title": "A write still pending: Refresh, another page, and a stale delete",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On My listings, click \"Delist\" on an active listing and confirm, while Turnrow is slow to answer the delist (held back until checked); meanwhile click the header \"Refresh\". Then let the delist answer.",
+          "expected": "While the delist is pending every frame says \"Saving…\", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when the delist answers, the page is read again and says \"Listing taken down; the seats are back in your wallet.\", and only then is it released. No frame says \"Up to date.\".",
+          "observed": "62 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off; the click read the tool list 0 times; then \"Listing taken down; the seats are back in your wallet.\"; MCP: the listing is delisted",
+          "screenshot": "c1-01.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "On Price alerts, click \"Delete\" on an alert and confirm, while Turnrow is slow to answer the delete (held back until checked); meanwhile click the \"Sales\" tab. Then let the delete answer.",
+          "expected": "Sales opens, but while the delete is pending every frame says \"Saving…\" and the page stays busy with its buttons off; when the delete answers, Sales is read again and says \"Price alert deleted.\", and only then is it released. No frame says \"Up to date.\".",
+          "observed": "41 frames while pending (25 of them on Sales): Saving…, aria-busy true, at most 0 buttons on; then \"Price alert deleted.\" on sales; MCP: 30 sales, the alert deleted",
+          "screenshot": "c1-02.png",
+          "url_route": "#/sales",
+          "mcp_calls": 2
+        },
+        {
+          "n": 3,
+          "action": "On Price alerts, with the cursor in the search box, a second client changes another alert over MCP (the page says a change is waiting); click \"Delete\" on an alert and confirm: Turnrow refuses it as stale, and the page reads the alerts again (held back until checked); meanwhile click the header \"Refresh\", then the \"Sales\" tab. Then let that read answer.",
+          "expected": "The header Refresh stays off while the refused delete reads again; Sales opens, busy; no frame says \"Up to date.\"; when the read answers, the page is released with the refusal, \"Something changed since this page was loaded …, and nothing was changed. Check the page, then try again.\", never hidden. The alert is not deleted.",
+          "observed": "Second client: alerts.update committed; 181 frames while the read was held: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.\"; MCP: the alert is still active",
+          "screenshot": "c1-03.png",
+          "url_route": "#/sales",
+          "mcp_calls": 3
+        },
+        {
+          "n": 4,
+          "action": "At 1360 px: On the Sell page of Hänsel und Gretel, tick a seat, type a price and click \"List tickets\", while Turnrow is slow to answer (held back until checked); meanwhile click the header \"Refresh\". Then let it answer.",
+          "expected": "While the write is pending every frame says \"Saving…\", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when it answers, the page goes on to My listings, which says \"Listed …\" after its redraw; the page is released, and Refresh comes back, only then. No frame says \"Up to date.\".",
+          "observed": "60 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Listed Parkett rechts · Row 6 · Seat 7 at €50.00 each.\" on listings; MCP: active listings 0 → 1",
+          "screenshot": "c1-04.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 5,
+          "action": "At 1360 px: On the Sell page of Hänsel und Gretel, tick a seat, type a price and click \"List tickets\", while Turnrow is slow to answer (held back until checked); meanwhile click the \"Sales\" tab. Then let it answer.",
+          "expected": "Sales opens, but while the write is pending every frame says \"Saving…\" and the page stays busy with its buttons off; when it answers, Sales is read again and says \"Listed …\", and the person stays on Sales; the page is released only then. No frame says \"Up to date.\".",
+          "observed": "40 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Listed Parkett rechts · Row 6 · Seat 8 at €50.00 each.\" on sales; MCP: active listings 1 → 2",
+          "screenshot": "c1-05.png",
+          "url_route": "#/sales",
+          "mcp_calls": 2
+        },
+        {
+          "n": 6,
+          "action": "At 1360 px: On Hertha BSC v SV Darmstadt 98, choose the cheapest ticket and click \"Buy\", while Turnrow is slow to answer (held back until checked); meanwhile click the \"Sales\" tab. Then let it answer.",
+          "expected": "Sales opens, but while the write is pending every frame says \"Saving…\" and the page stays busy with its buttons off; when it answers, Sales is read again and says \"Bought 1 ticket for …\", and the person stays on Sales; the page is released only then. No frame says \"Up to date.\".",
+          "observed": "39 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\" on sales; MCP: purchases 0 → 1",
+          "screenshot": "c1-06.png",
+          "url_route": "#/sales",
+          "mcp_calls": 3
+        },
+        {
+          "n": 7,
+          "action": "At 390 px: On Hertha BSC v SV Darmstadt 98, choose the cheapest ticket and click \"Buy\", while Turnrow is slow to answer (held back until checked); meanwhile click the header \"Refresh\". Then let it answer.",
+          "expected": "While the write is pending every frame says \"Saving…\", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when it answers, the page goes on to Purchases, which says \"Bought 1 ticket for …\" after its redraw; the page is released, and Refresh comes back, only then. No frame says \"Up to date.\".",
+          "observed": "60 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\" on purchases; MCP: purchases 1 → 2",
+          "screenshot": "c1-07.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 3
+        },
+        {
+          "n": 8,
+          "action": "At 1360 px: Edit listing: type a value and click \"Save\" while Turnrow is slow to answer (held back until checked); click the dead Save again from a script, then force a second submit with another value past the dialog's turned-off fields; then let the first answer.",
+          "expected": "While the first write is pending the dialog's Save and fields are off (Cancel stays), the status line says \"Saving…\" and the page is busy; the click sends nothing; the forced submit is not sent and the dialog says \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; when the first answers, the dialog closes with the first write's own words, and Turnrow holds the first value, never the second.",
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Listing updated.\"; MCP: 5000 → 4900 (first 4900, second 4800)",
+          "screenshot": "c1-08.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 9,
+          "action": "At 1360 px: Edit price alert: type a value and click \"Save\" while Turnrow is slow to answer (held back until checked); click the dead Save again from a script, then force a second submit with another value past the dialog's turned-off fields; then let the first answer.",
+          "expected": "While the first write is pending the dialog's Save and fields are off (Cancel stays), the status line says \"Saving…\" and the page is busy; the click sends nothing; the forced submit is not sent and the dialog says \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; when the first answers, the dialog closes with the first write's own words, and Turnrow holds the first value, never the second.",
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Price alert updated.\"; MCP: 100 → 160 (first 160, second 175)",
+          "screenshot": "c1-09.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 2
+        },
+        {
+          "n": 10,
+          "action": "At 1360 px: Set a price alert: type a value and click \"Save\" while Turnrow is slow to answer (held back until checked); click the dead Save again from a script, then force a second submit with another value past the dialog's turned-off fields; then let the first answer.",
+          "expected": "While the first write is pending the dialog's Save and fields are off (Cancel stays), the status line says \"Saving…\" and the page is busy; the click sends nothing; the forced submit is not sent and the dialog says \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; when the first answers, the dialog closes with the first write's own words, and Turnrow holds the first value, never the second.",
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Price alert saved.\"; MCP: [160] → [160,160] (first 160, second 175)",
+          "screenshot": "c1-10.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 2
+        },
+        {
+          "n": 11,
+          "action": "At 390 px: Edit price alert: type a value and click \"Save\" while Turnrow is slow to answer (held back until checked); click the dead Save again from a script, then force a second submit with another value past the dialog's turned-off fields; then let the first answer.",
+          "expected": "While the first write is pending the dialog's Save and fields are off (Cancel stays), the status line says \"Saving…\" and the page is busy; the click sends nothing; the forced submit is not sent and the dialog says \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; when the first answers, the dialog closes with the first write's own words, and Turnrow holds the first value, never the second.",
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Price alert updated.\"; MCP: 160 → 180 (first 180, second 195)",
+          "screenshot": "c1-11.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 2
+        },
+        {
+          "n": 12,
+          "action": "On Price alerts, let Turnrow answer the page's next background check at once but hold that answer back on its way to the page; meanwhile delete a price alert; once the page says so, let the old answer through.",
+          "expected": "The delete is drawn and says \"Price alert deleted.\"; the late answer, older than the page, is ignored: no redraw, the words stay, and the page shows the alert gone, as MCP has it.",
+          "observed": "Late answer let through after the delete: redraws 25 → 25, background redraws 1 → 1; status \"Price alert deleted.\"; the card reads deleted; MCP: deleted",
+          "screenshot": "c1-12.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 2
+        },
+        {
+          "n": 13,
+          "action": "On Hertha BSC v SV Darmstadt 98, choose the cheapest ticket and click \"Buy\" while Turnrow is slow to answer (held back until checked); meanwhile try to change the maximum total and the sort order. Then let it answer.",
+          "expected": "While the purchase is pending the page's fields (the maximum total, the quantity, section and sort choices) are locked with its buttons, so nothing can be changed under \"Saving…\"; then Purchases says \"Bought 1 ticket for €…\", the total MCP holds.",
+          "observed": "While pending: 0 of 4 fields on; the maximum stays 23.78; then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\"; MCP total €23.78",
+          "screenshot": "c1-13.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 2
+        },
+        {
+          "n": 14,
+          "action": "On Price alerts, delete one alert and, at Turnrow's normal speed, click \"Delete\" on another one 0.5 s after confirming the first.",
+          "expected": "Nothing is lost silently: the second \"Delete\" is either dimmed and off while the first is pending, so the click does nothing and that alert stays, or the first has answered and the second asks first and is deleted too; the page and MCP agree on both.",
+          "observed": "The second \"Delete\" 0.5 s after the first confirm: off and dimmed, the click did nothing; page deleted, active; MCP deleted, active",
+          "screenshot": "c1-14.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 3
+        },
+        {
+          "n": 15,
+          "action": "In another tab on the same run, delist a listing while Turnrow answers the delist with 403 \"Invalid request token\" (the session no longer matches).",
+          "expected": "From the moment the session is known to have expired the page stays busy with its buttons and the header Refresh off (nothing can be written any more); the status line says the session has expired, with Reload; the listing is not taken down.",
+          "observed": "50 frames: aria-busy true, at most 0 buttons on, Refresh on in 0; status \"Your session has expired. Reload the page to continue. Reload\"; MCP: the listing is still active",
+          "screenshot": "c1-15.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 2
+        },
+        {
+          "n": 16,
+          "action": "On My listings, open \"Edit\" on a listing; meanwhile a second client lowers its price over MCP. Wait 5 s, past the background check; change only the split in the dialog and click \"Save changes\".",
+          "expected": "The dialog stays as it was opened, and the status line says a change is waiting. The save is refused as stale (\"Something changed … The page now shows the current state …\"): the price the second client set is kept, the split is not changed, and the page shows the new price. The dialog opens again with the chosen split kept and the new price shown, named as changed elsewhere.",
+          "observed": "Second client: price €49.00 → €46.00; after 5 s the dialog was still as opened; Save: \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\"; MCP: €46.00, split all_together; the card shows €46.00; the dialog again: split \"any\", price \"46.00\", \"Something changed elsewhere, so nothing was saved. What you entered is kept, except what was changed elsewhere and now shows as saved: Price per ticket. Check it, then save again.\"",
+          "screenshot": "c1-16.png",
+          "url_route": "#/listings",
+          "mcp_calls": 3
+        },
+        {
+          "n": 17,
+          "action": "On Price alerts, open \"Edit\" on an alert; meanwhile a second client raises its maximum over MCP. Wait 5 s; change only the number of tickets in the dialog and click \"Save changes\".",
+          "expected": "The dialog stays as it was opened; the save is refused as stale: the maximum the second client set is kept, the number of tickets is not changed, and the page shows the new maximum. The dialog opens again with the chosen number of tickets kept and the new maximum shown, named as changed elsewhere.",
+          "observed": "Second client: maximum €1.80 → €2.05; Save: \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\"; MCP: maximum €2.05, 4 tickets; the card shows the new maximum; the dialog again: 2 tickets, maximum \"2.05\", \"Something changed elsewhere, so nothing was saved. What you entered is kept, except what was changed elsewhere and now shows as saved: Maximum all-in price per ticket. Check it, then save again.\"",
+          "screenshot": "c1-17.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 3
+        },
+        {
+          "n": 18,
+          "action": "Over MCP, buy two Ronja Räubertochter seats from another fan; Infra delivers them. File a claim on one seat (\"Some tickets do not work\") and list the other. Open My tickets, then the Sell page for Ronja Räubertochter by its address, as a new load of the page.",
+          "expected": "My tickets marks the claimed seat \"in your open claim\". The Sell page does not offer the claimed seat, and says above the form, naming its section, that it is named in the open claim (wait for the decision, or withdraw the claim); the listed seat is not offered either. Over MCP, listing the claimed seat is refused (ticket_unavailable).",
+          "observed": "Bought GR-9-7, GR-9-8, delivered; claim on GR-9-7: committed; GR-9-8 listed: committed; listing GR-9-7 over MCP: ticket_unavailable; My tickets: \"Galerie rechts · Row 9 · Seat 7 In your wallet · in your open claim Bought on Turnrow €24.00 €22.66\"; the Sell page, opened by its address, offers 2 seats, none of these two, and says \"Galerie rechts · Row 9 · Seat 7 is named in your open claim, so it is not offered: wait for the claim's decision, or withdraw the claim, to list it.\"",
+          "screenshot": "c1-18.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 8
+        },
+        {
+          "n": 19,
+          "action": "At 390 px, open the same Sell page by its address, as a new load of the page.",
+          "expected": "The same note, naming the section, above the form; the page fits the width.",
+          "observed": "Page width 390 px; offers 2 seats; \"Galerie rechts · Row 9 · Seat 7 is named in your open claim, so it is not offered: wait for the claim's decision, or withdraw the claim, to list it.\"",
+          "screenshot": "c1-19.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 2
+        },
+        {
+          "n": 20,
+          "action": "Over MCP, withdraw the claim and try a claim on the listed seat. Open Purchases and click \"Report a problem\" on that purchase.",
+          "expected": "The claim on the listed seat is refused (not_eligible: take the listing down first), and \"Report a problem\" offers only the seat that is not listed.",
+          "observed": "A claim on GR-9-8: not_eligible (\"Seat GR-9-8 is listed for resale in listing lst-3c1bc0713cc3; take the listing down first, then report the problem.\"); \"Report a problem\" offers [\"GR-9-7\"], the checkbox beside \"Galerie rechts · Row 9 · Seat 7\" on one line",
+          "screenshot": "c1-20.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 2
+        },
+        {
+          "n": 21,
+          "action": "At 390 px, open Purchases and click \"Report a problem\" on the same purchase.",
+          "expected": "The same single seat to choose, its checkbox beside the seat on one line; the dialog fits the width.",
+          "observed": "Offers [\"GR-9-7\"], the checkbox beside \"Galerie rechts · Row 9 · Seat 7\" on one line; dialog right edge 374 px; MCP: 0 open claims on the purchase",
+          "screenshot": "c1-21.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 22,
+          "action": "Infra moves the clock past the listing cutoff (Friday 18 December 15:00), reschedules Ronja Räubertochter to Sunday 20 December 18:00 (the listing reopens) and moves the clock past the new cutoff (20 December 15:00), so the listing of the other seat reads closed. At 390 px, open Purchases and click \"Refund\" on the purchase, then \"Refund\" in the dialog.",
+          "expected": "The purchase is refunded and its tickets become void; the status line says so, and that the listing of those tickets, closed at the cutoff, is taken down with them. Over MCP the listing reads delisted at the time of the refund.",
+          "observed": "Listing after the reschedule: active, past the new cutoff: closed; status \"Refunded €45.32 to Visa ending 4417. The tickets are void, so your listing of them is taken down.\"; MCP: purchase refunded (€45.32), listing delisted at 2026-12-20T15:00:00+01:00",
+          "screenshot": "c1-22.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 4
+        },
+        {
+          "n": 23,
+          "action": "At 390 px, click the My listings tab and look at that listing.",
+          "expected": "The listing reads \"Taken down\", says in plain words that the purchase was refunded so its seat is void, and when; no end still to come; the page fits the width.",
+          "observed": "Ronja Räubertochter Sun, Dec 20, 2026 · 6:00 PM CET · Volksoper Wien Taken down Event rescheduled to Dec 20, 2026, 6:00 PM CET. Galerie rechts · Row 9 · Seat 8 1 ticket listed Sell any number of seats Taken down: you refunded the purchase, so Galerie rechts · Row 9 · Seat 8 is void. €20.00 per ticket You receive €18.00 each after fees Mobile transfer · in hand Dec 3, 2026, 9:00 AM CET Listed Dec 3, 2026, 9:00 AM CET · taken down Dec 20, 2026, 3:00 PM CET (MCP: delisted at 2026-12-20T15:00:00+01:00, taken_down {\"reason\":\"purchase_refund\",\"seat_ids\":[\"GR-9-8\"],\"claimed_seat_ids\":[],\"claim_id\":null,\"new_starts_at\":null})",
+          "screenshot": "c1-23.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-turnrow-concurrent",
+      "page": 4,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    }
+  ],
+  "mcp_confirmations": 70,
+  "visible_scan": {
+    "states": 23,
+    "ids_watched": 1239,
+    "ids_matching_pattern": 1239,
+    "times_seen": 0,
+    "hits": []
+  },
+  "icon_requests": {
+    "/favicon.svg 200": 38
+  },
+  "passed": true,
+  "image_requests": 167,
+  "aborted_by_navigation": 5,
+  "refusals": {
+    "planted": 1,
+    "provoked": 0,
+    "recovered": {},
+    "other": []
+  },
+  "finished_at": "2027-01-01T05:19:15.073Z"
+}

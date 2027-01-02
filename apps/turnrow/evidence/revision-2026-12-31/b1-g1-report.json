@@ -1,0 +1,443 @@
+{
+  "schema": "turnrow.browser-acceptance.v1",
+  "app_id": "turnrow",
+  "code_sha256": "3e114e29e5d77bf7bb9f5b84e156c6939a9926f982a93ed5fed6bef375f474fe",
+  "code_commit": "5acb13919bc67fc63a6ccd25e82858a8e940cc41",
+  "code_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "account_time_zone": "Europe/Berlin",
+  "dataset_clock": "2026-12-03T09:00:00+01:00",
+  "account": "acct-ines",
+  "started_at": "2027-01-01T04:46:46.118Z",
+  "runs": {
+    "browser-turnrow-ines": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    }
+  },
+  "checks": [
+    "B four 403s for a discovered tool, then an answer: My tickets shows after the backoff (6.6 s or more), with no error, no busy page and no Host text",
+    "B a 400 \"Tool discovery failed\" on /api/tools is asked again: Sales shows the sales sales.list returns, with no error and no Host text",
+    "B out of retries the page shows the busy page with Try again, no error and no Host or Core text",
+    "B Try again shows Purchases once Turnrow answers",
+    "B a write that meets a busy Host is sent once, says Turnrow is busy in plain words, and saves nothing",
+    "B the second click resends the write with the same request ID, and exactly one alert is saved",
+    "G every malformed address shows Not found, never a raw error or the previous page",
+    "G every malformed address opened directly shows Not found, with no script error",
+    "G after a malformed address the next click shows its page",
+    "G empty, unknown and malformed parts show Not found",
+    "G an empty search shows Explore",
+    "G every page has its own tab title; the event's is its title from shows.get",
+    "G a page change shows a visible loading state, never the old page with \"Up to date.\"",
+    "G after the read, the page and \"Up to date.\"",
+    "G page changes read neither the tool list nor the account; the shows list at most once",
+    "G a reload of My tickets reads the tool list, the account, every event once, the venues once and the tickets",
+    "G a reload of Explore reads the tool list, the account and every event once, and no venue",
+    "G back on Explore with nothing changed, one read of the account and no shows.search",
+    "G an alert deleted elsewhere shows as deleted within 6 s with no click (review of 2026-12-16, problem 3)",
+    "G a stale delete is refused and the page then shows the current state",
+    "G the background warning shows only after two failed checks in a row, in the page's own words, and goes after a good one",
+    "G Escape closes the quantity dialog, the Seating plan panel and the order summary, and the focus returns to what opened each",
+    "G a required maximum says so and gets the form's own message; after Save the focus is back on \"Set price alert\"",
+    "G after \"Save changes\" the focus returns to the Edit button that opened the dialog",
+    "G one ticket reads in the singular (never \"1 ticket together\"), and an empty maximum total gets the page's own message and buys nothing",
+    "G an expired session is said in the page's words, with Reload, and stops the background check",
+    "G a route change closes an open dialog, and the dialog writes nothing from the new page",
+    "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
+    "Every page state (25 scanned, 61 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
+    "No page state names the Host, the runtime, the tools, the data's origin or an access link (25 states: text, labels, placeholders, tooltips, options and inputs)",
+    "Every refused call (14 planted, 0 provoked, 0 busy answers asked again with success) is accounted for: none other",
+    "Every page load asks for the page's icon (/favicon.svg, answered 200) and no file answers 4xx or 5xx: no /favicon.ico request, no failed script, style or page",
+    "No unexpected console errors, CSP warnings or page errors"
+  ],
+  "sequences": [
+    {
+      "id": "b1",
+      "title": "A busy Host: reads asked again, the busy page, and a write sent once",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open My tickets while the Host answers turnrow.wallet.list (the page's first read) four times with 403 \"Business operation not permitted\" (its answer when its own tool list fails under Core's lock), then answers.",
+          "expected": "The page asks again after about 0.4, 0.9, 1.8 and 3.5 s and shows My tickets; nothing about the refusals reaches the screen.",
+          "observed": "5 wallet.list calls (4 refused) in 8.6 s; status \"Up to date.\"; 154 seats shown; MCP wallet.list: 154 tickets",
+          "screenshot": "b1-01.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Open Sales, then click \"Refresh\" (which reads the tool list again) while the Host answers /api/tools once with 400 \"Tool discovery failed\" (its own tool list failed under Core's lock), then answers.",
+          "expected": "The page asks for the tool list again and shows Sales, with no error.",
+          "observed": "2 /api/tools reads (1 refused); status \"Up to date.\"; 30 sales, as MCP returns",
+          "screenshot": "b1-02.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Open Purchases while the Host refuses turnrow.purchases.list (the page's first read) five times in a row: 403, 400 \"MCP request timed out\", 403, 400 \"MCP request timed out\" (tool list), then Core's own lock answer, 400 {\"code\":-32001,\"message\":\"App is locked; …\"}.",
+          "expected": "After its four retries the page shows a calm \"Turnrow is busy right now\" page with Try again, and the tab title says so; no Host or Core text reaches the screen.",
+          "observed": "Page: \"Turnrow is busy right now — Turnrow is answering other requests and could not load this page in time. Nothing was changed. — Try again\"; status \"Turnrow is busy right now. Try again in a moment.\"; tab \"Turnrow is busy · Turnrow\"; 5 purchases.list calls, all refused; MCP account.get answers for Ines Varela",
+          "screenshot": "b1-03.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Click \"Try again\" now that the Host answers.",
+          "expected": "Purchases shows, as purchases.list returns, and the page is up to date.",
+          "observed": "Status \"Up to date.\"; 14 purchases, as MCP returns",
+          "screenshot": "b1-04.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Open Ronja Räubertochter, click \"Set price alert\", ask for 2 seats together up to €17.00 each (the cheapest pair is €22.66) and click \"Save alert\" while the Host answers the write with Core's lock, 400 {\"code\":-32001,…}.",
+          "expected": "The page sends the write once and does not repeat it by itself; the dialog says in plain words that Turnrow is busy and that trying again resends the same request; no alert is saved.",
+          "observed": "Dialog: \"Turnrow is busy right now and did not answer in time, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.\"; 1 alerts.create call sent; MCP alerts.list: 1 alert for the show, as before",
+          "screenshot": "b1-05.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 2
+        },
+        {
+          "n": 6,
+          "action": "Click \"Save alert\" again.",
+          "expected": "The page resends the same request, with the same request ID, and the alert is saved once.",
+          "observed": "Request IDs web-ee8a091a-8761-45c3-b3b8-233a343b44cf = web-ee8a091a-8761-45c3-b3b8-233a343b44cf; MCP alerts.list: one active alert at €17.00",
+          "screenshot": "b1-06.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "g1",
+      "title": "Addresses, tab titles, loading, the background check, dialogs and panels",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "From the open page, follow, one after another, an address with a malformed escape for every view, and one in place of the view: #/show/%E0%A4%A, #/sell/%E0%A4%A, #/listings/%E0%A4%A, #/sales/%E0%A4%A, #/purchases/%E0%A4%A, #/claims/%E0%A4%A, #/alerts/%E0%A4%A, #/explore/%E0%A4%A, #/wallet/%E0%A4%A, #/payments/%E0%A4%A, #/notices/%E0%A4%A, #/credits/%E0%A4%A, #/%E0%A4%A.",
+          "expected": "Each shows Turnrow's Not found page with the tab title \"Not found · Turnrow\", no tab marked and nothing on the status line: no script error, no refusal and never the page before.",
+          "observed": "13 of 13 addresses show Not found; MCP shows.get with that text: invalid_arguments",
+          "screenshot": "g1-01.png",
+          "url_route": "#/%E0%A4%A",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Open the same 13 addresses directly: each as a new load of the page in this tab.",
+          "expected": "Each shows the same calm Not found page, with the tab title \"Not found · Turnrow\": no script error, no refusal, no raw \"URI malformed\".",
+          "observed": "13 of 13 direct loads show Not found; 0 script errors; MCP account.get: Ines Varela",
+          "screenshot": "g1-02.png",
+          "url_route": "#/%E0%A4%A",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Click the Sales tab.",
+          "expected": "The next click works: Sales shows the sales sales.list returns.",
+          "observed": "Tab \"Sales · Turnrow\"; 30 sales, as MCP returns",
+          "screenshot": "g1-03.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Open addresses that name no page: #/show/, #/sell, #/sell/, #/nonsense, #/constructor, #/wallet/extra, #/show/a%20b, #/claims/%20.",
+          "expected": "Each shows Not found: an empty event, a Sell page without its event, an unknown view, a view with parts it does not take, a malformed record ID. (A filter value the event page cannot use keeps the page with a note: sequence a2.)",
+          "observed": "8 of 8 show Not found; MCP shows.get with an empty ID: invalid_arguments",
+          "screenshot": "g1-04.png",
+          "url_route": "#/claims/%20",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Type only spaces in the search box and press Enter; then open #/explore/%20%20.",
+          "expected": "An empty search is Explore, never \"Results for “”\" with everything.",
+          "observed": "Enter on spaces: #/explore \"Explore events\"; #/explore/%20%20: \"Explore events\", 70 upcoming events (MCP: 70)",
+          "screenshot": "g1-05.png",
+          "url_route": "#/explore/%20%20",
+          "mcp_calls": 7
+        },
+        {
+          "n": 6,
+          "action": "Open every page in turn and read the tab title.",
+          "expected": "Each page sets its own title, \"<page or event> · Turnrow\"; none keeps the title of the page before.",
+          "observed": "#/explore → \"Explore events · Turnrow\"; #/explore/Hertha → \"Results for “Hertha” · Turnrow\"; #/show/… → \"Hertha BSC v SV Darmstadt 98 · Turnrow\"; #/sell/… → \"Sell tickets for Ronja Räubertochter · Turnrow\"; #/wallet → \"My tickets · Turnrow\"; #/listings → \"My listings · Turnrow\"; #/sales → \"Sales · Turnrow\"; #/sales/… → \"Sales · Turnrow\"; #/payments → \"Payments · Turnrow\"; #/purchases → \"Purchases · Turnrow\"; #/claims → \"Guarantee claims · Turnrow\"; #/alerts → \"Price alerts · Turnrow\"; #/notices → \"Notices · Turnrow\"; #/credits → \"Picture credits · Turnrow\"; #/nonsense → \"Not found · Turnrow\"",
+          "screenshot": null,
+          "url_route": "#/nonsense",
+          "mcp_calls": 1
+        },
+        {
+          "n": 7,
+          "action": "From Purchases, open Notices while Turnrow is slow to answer its read (held back until the next step).",
+          "expected": "While it loads, a loading panel replaces Purchases, the status line says \"Loading…\" (not \"Up to date.\") and the tab title says it is loading.",
+          "observed": "While loading: status \"Loading…\", tab \"Loading… · Turnrow\", 0 purchase cards on screen; MCP notices.list: 61 notices",
+          "screenshot": "g1-07.png",
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        },
+        {
+          "n": 8,
+          "action": "Let the read finish.",
+          "expected": "Notices shows, and only now does the status line say \"Up to date.\".",
+          "observed": "61 notices, as MCP returns; status \"Up to date.\"",
+          "screenshot": "g1-08.png",
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        },
+        {
+          "n": 9,
+          "action": "Move between My tickets, My listings, Sales, Purchases, My tickets and Sales again, nothing having changed, and count what the page asks the Host.",
+          "expected": "No page change reads the tool list or the account again (only the background check reads the account, every 3 s), and the shows list is read at most once.",
+          "observed": "6 page changes in 1.7 s: /api/tools 0, account.get 1 (the background check), shows.search 0, 7 calls in all",
+          "screenshot": null,
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 10,
+          "action": "Reload the page on My tickets, then on Explore; then open My tickets and go back to Explore with the tab; count the calls before each page is drawn.",
+          "expected": "A load reads the tool list, the account and, where the page needs them, the list of every event once (shows.search, page by page) and the venues once: My tickets the tickets as well, Explore nothing more. Back on Explore with nothing changed, one read of the account confirms the list is current: no shows.search.",
+          "observed": "My tickets reload: 13 calls (shows.search 7, venues.get 3); Explore reload: 9 calls (shows.search 7); back to Explore: 1 (account.get 1)",
+          "screenshot": null,
+          "url_route": "#/explore",
+          "mcp_calls": 8
+        },
+        {
+          "n": 11,
+          "action": "Two price alerts for Ronja Räubertochter are set over MCP; open Price alerts. Then the separate MCP session deletes the first (turnrow.alerts.delete); wait, clicking nothing.",
+          "expected": "Within a few seconds the page shows that alert as Deleted with no Delete button, by itself; the status line says \"Up to date.\" only after that read.",
+          "observed": "Before: active; MCP alerts.delete committed; the card read \"Deleted\" after 2.3 s; status \"Up to date.\"",
+          "screenshot": "g1-11.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 2
+        },
+        {
+          "n": 12,
+          "action": "Click \"Delete\" on the second alert; while the dialog is open, the MCP session deletes that alert; then click \"Delete\" in the dialog.",
+          "expected": "The Delete button reads aria-expanded=\"true\" while its dialog is open; the status line says a change is waiting; Turnrow refuses the stale delete, the dialog closes and the page reads again: the alert shows as Deleted, and the focus is on the next alert's \"Delete\", or on the page when there is none.",
+          "observed": "Dialog \"Delete this price alert?\" (aria-expanded true); waiting: \"Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.\"; after the refusal: card deleted, status \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\", focus on delete-alert",
+          "screenshot": "g1-12.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 13,
+          "action": "The Host answers the next two background checks (turnrow.account.get) with Core's lock, 400 {\"code\":-32001,…}, then answers again.",
+          "expected": "After the first failed check nothing changes on screen; after the second the status line says, calmly, that Turnrow could not check for changes; the next good check says \"Up to date.\" again. No Host or Core text reaches the screen.",
+          "observed": "After one failed check: \"Up to date.\"; after two: \"Turnrow could not check this page for changes. It tries again every few seconds.\"; then \"Up to date.\"",
+          "screenshot": "g1-13.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 14,
+          "action": "On the Hertha BSC v SV Darmstadt 98 event page, open \"How many tickets?\" and press Escape; open \"Seating plan\" below the rules and press Escape; pick the cheapest listing and press Escape.",
+          "expected": "Escape closes the dialog (its button reads aria-expanded \"true\" while it is open and \"false\" after, and gets the focus back), the Seating plan panel (its summary gets the focus back) and the order summary (the listing's row gets the focus back).",
+          "observed": "Quantity: aria-expanded true → false, focus on quantity; Seating plan open false, focus on SUMMARY; order summary panels 0, focus on the listing row; MCP cheapest: €23.78",
+          "screenshot": "g1-14.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2",
+          "mcp_calls": 1
+        },
+        {
+          "n": 15,
+          "action": "On Ronja Räubertochter, click \"Set price alert\"; leave the maximum empty and click \"Save alert\"; then type €24.00 for 5 tickets and click \"Save alert\".",
+          "expected": "The maximum's label says it is required, and the empty field gets the form's own message with nothing saved; the second Save saves the alert, closes the dialog and gives the focus back to \"Set price alert\".",
+          "observed": "Label \"Maximum all-in price per ticket (required) — Including Turnrow's fees.\"; empty: \"Enter the most you will pay per ticket, fees included, in euros.\"; MCP alerts.list 4 → 4 → 5; focus on set-alert (aria-expanded false)",
+          "screenshot": "g1-15.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 3
+        },
+        {
+          "n": 16,
+          "action": "On the Price alerts page, click \"Edit\" on that alert, change the maximum to €25.00 and click \"Save changes\".",
+          "expected": "The alert is updated and the focus is back on that alert's \"Edit\" button, drawn anew.",
+          "observed": "MCP: €25.00; focus on edit-alert of that alert",
+          "screenshot": "g1-16.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 2
+        },
+        {
+          "n": 17,
+          "action": "On Hertha BSC v SV Darmstadt 98, choose 1 ticket, pick the cheapest listing, clear \"Maximum total I will pay\" and click \"Buy\".",
+          "expected": "Singular words for one ticket (\"1 ticket\", never \"1 ticket together\"; \"1 listing\" when one); the maximum's label says it is required, and the empty field gets the page's own message; nothing is bought.",
+          "observed": "Button \"1 ticket ▾\"; \"7 listings for 1 ticket, cheapest first\"; empty maximum: \"Enter the most you will pay in all, in euros (the total is €23.78).\"; MCP purchases for the game: 0",
+          "screenshot": "g1-17.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/1//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 3
+        },
+        {
+          "n": 18,
+          "action": "In a second window on the same run, the Host answers the next background check with 403 \"Invalid request token\" (the session no longer matches).",
+          "expected": "The page says, calmly, that the session has expired, with a Reload button; it stops checking (no further reads in the next 7 s); no Host text reaches the screen.",
+          "observed": "Status \"Your session has expired. Reload the page to continue. Reload\"; background reads: 1 when refused, 1 after 7 s more",
+          "screenshot": null,
+          "url_route": "#/show/show-hertha-darmstadt-1212/1//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 1
+        },
+        {
+          "n": 19,
+          "action": "On Price alerts, click \"Edit\" on the 5-ticket Ronja Räubertochter alert, type a new maximum, then press the browser's Back button with the dialog open.",
+          "expected": "The route change closes the dialog: the page before (the event page) shows, the alert is not changed, and no confirmation or \"kept\" message appears.",
+          "observed": "After Back: #/show/…/1//mkt-hertha-darmstadt-1212-003, dialogs open 0, status \"Up to date.\"; MCP max still €25.00",
+          "screenshot": "g1-19.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/1//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 2
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    }
+  ],
+  "mcp_confirmations": 53,
+  "visible_scan": {
+    "states": 25,
+    "ids_watched": 1239,
+    "ids_matching_pattern": 1239,
+    "times_seen": 61,
+    "hits": []
+  },
+  "icon_requests": {
+    "/favicon.svg 200": 82
+  },
+  "passed": true,
+  "image_requests": 272,
+  "refusals": {
+    "planted": 14,
+    "provoked": 0,
+    "recovered": {},
+    "other": []
+  },
+  "finished_at": "2027-01-01T04:48:16.015Z"
+}

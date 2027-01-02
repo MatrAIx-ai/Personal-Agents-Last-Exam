@@ -1,0 +1,619 @@
+{
+  "schema": "turnrow.browser-acceptance.v1",
+  "app_id": "turnrow",
+  "code_sha256": "b699733476975cd276b1adbd50687c6e7b0eab7b2c626257a2b05425ecfb5cbb",
+  "code_commit": "370d2ec1ae9267f576475c2741bc725768603b1a",
+  "code_tree_clean": false,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "account_time_zone": "Europe/Berlin",
+  "dataset_clock": "2026-12-03T09:00:00+01:00",
+  "account": "acct-ines",
+  "started_at": "2027-01-02T06:42:03.261Z",
+  "runs": {
+    "browser-turnrow-ines": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    }
+  },
+  "checks": [
+    "The access link opens a session on Explore, with the account's name, card and payout method in the header",
+    "The account reads Europe/Berlin, which the page uses for every time",
+    "The header shows the account's picture after its name, card and payout method: the default silhouette, loaded, its alt text naming the account",
+    "W1 Explore lists exactly the upcoming shows shows.search returns (read page by page), in date order",
+    "W1 the first rows show the next four sports events, concerts and theatre performances, so the stadium and the open-air stage appear beside the opera",
+    "W1 every show card has a loaded photograph with alt text naming what it shows and the show, and nothing is drawn on a canvas",
+    "W1 a card shows the lowest all-in price from shows.search",
+    "W1 the search shows the upcoming games shows.search finds",
+    "W1 the header shows the start in the account zone",
+    "W1 the rules panel shows the 120% cap, the 24-hour cutoff with its time, and mobile transfer only",
+    "W1 the event header comes before the ticket list",
+    "W1 the seating plan lists every section of the venue",
+    "W1 the seating plan is the venue's real chart picture from gui/public/img/chart/, loaded, with alt text, and nothing is drawn on a canvas",
+    "W1 the section filter shows listings.search for that section, cheapest first",
+    "W5 the late purchase shows its status and deadline from purchases.list",
+    "W5 the form starts at \"My tickets never arrived\" for an undelivered purchase, which has no claim yet",
+    "W5 the note is marked required in its label, and an empty or blank note gets the form's own message; nothing is filed",
+    "W5 example 3: one not_delivered claim asking for replacement",
+    "W5 the decided claim shows its replacement seats and decision time",
+    "W5 the wallet shows the replacement seats from wallet.list",
+    "W6 an alert that is already true saves nothing and shows a fitting listing",
+    "W6 the alert stores the typed expiry in the account zone (+01:00), not the browser's (+05:30)",
+    "W6 the edit changes the maximum",
+    "W6 cancelling the delete keeps the alert",
+    "W6 the alert is deleted",
+    "W6 a triggered alert shows its listing by seats and price",
+    "W6 at 1360 px \"Seats together only\" and each section choice of Set price alert have their checkbox and words on one line, and the dialog fits the width",
+    "W6 at 390 px \"Seats together only\" and each section choice of Set price alert have their checkbox and words on one line, and the dialog fits the width",
+    "W2 the sell flow offers every held ticket for the show",
+    "W2 the payout beside the price is fees.preview's",
+    "W2 the listing is created as typed",
+    "S2 the update committed although the page lost the response",
+    "S2 a dialog whose lost save is found done stays open until it is closed",
+    "S2 every resend carries the same request ID",
+    "S2 the resend changes nothing twice: the price history is as after the first attempt",
+    "S1 the independent write commits, and the open page shows its price within 6 s with no click, as a quiet redraw (not a navigation)",
+    "S1 a change elsewhere while a dialog is open is announced, not claimed up to date",
+    "S1 a stale delist is refused, the listing stays active, and the page then shows the current price",
+    "S1 after Refresh the independent price shows, as my_listings.list has it",
+    "W2 cancelling the delist keeps the listing",
+    "W2 delist closes the listing and frees both seats",
+    "W2 a price over €100,000.00 gets only the form's own message: no refused preview and no generic line",
+    "W2 the Sell form's message follows every change: no seat, then cleared, then no price; the price field does not block the form natively",
+    "W2 nothing is listed by the refused form",
+    "W3 Payments shows every ledger entry",
+    "W3 every notice is shown with its time in the account zone",
+    "W3 summer notices read CEST and winter ones CET",
+    "W2 example 1: the sell flow offers exactly the held tickets of wallet.list",
+    "W2 example 1: the four held seats are offered with the €102.00 cap",
+    "W2 a price above the cap is refused and nothing is listed",
+    "W2 the refusal also shows beside the List button",
+    "W2 example 1: the payout at the cap is €183.60, below what was paid",
+    "W2 example 1: one all_together listing for seats 9–10 at €102.00 expiring Thursday 18:30 Berlin time",
+    "W2 the edit form shows the stored expiry as the account zone's wall time",
+    "W4 \"How many tickets?\" offers 1 to 6, with the current quantity marked",
+    "W4 behind the dialog, the count for 2 tickets is listings.search's",
+    "W4 the filters show listings.search with adjacent_only and the maximum, cheapest first",
+    "W4 example 2: sorted by delivery, Block O Row 2 comes first and is the only pair delivered before the flight",
+    "W4 the order summary shows 2 × the all-in price, the total and the delivery date from listings.search",
+    "A6 the Price breakdown button reads aria-haspopup \"dialog\" and aria-expanded \"true\" while its dialog is open",
+    "W4 the price breakdown is tickets 2 × price and fees 2 × fee, summing to the total",
+    "A6 Escape closes the price breakdown, aria-expanded is \"false\" again and the focus is back on its button",
+    "A6 Buy opens no dialog (it buys at once, with the maximum total as its guard), so it carries no aria-haspopup",
+    "W4 a maximum below the total is checked on the page: the checkout names the total and the maximum, sends nothing, and nothing is bought",
+    "W4 example 2: one purchase of Block O Row 2 at the shown total",
+    "W4 the Purchases page shows its status and deadline",
+    "W5 a not-delivered claim before the deadline is refused",
+    "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
+    "Every page state (44 scanned, 62 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
+    "No page state names the Host, the runtime, the tools, the data's origin or an access link (44 states: text, labels, placeholders, tooltips, options and inputs)",
+    "Every refused call (0 planted, 0 provoked, 0 busy answers asked again with success) is accounted for: none other",
+    "Every page load asks for the page's icon (/favicon.svg, answered 200) and no file answers 4xx or 5xx: no /favicon.ico request, no failed script, style or page",
+    "No unexpected console errors, CSP warnings or page errors"
+  ],
+  "sequences": [
+    {
+      "id": "w1",
+      "title": "Find a show and read its rules",
+      "reference": {
+        "product": "SeatGeek",
+        "page": "Search results, then an event page (event header, then tickets, map and venue details)",
+        "url": "https://seatgeek.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Explore.",
+          "expected": "First the next sports events, concerts and theatre performances, a row each; then every upcoming show by date, each with a photograph, venue, status and the lowest all-in price; past shows folded below.",
+          "observed": "Rows: sports 4, concert 4, theatre 4; 70 upcoming shows (699 in all); Hänsel und Gretel card: Hänsel und Gretel — Sat, Dec 12, 2026 · 7:00 PM CET — Volksoper Wien · Vienna — On sale — From €56.26 all-in",
+          "screenshot": "w1-01.png",
+          "url_route": "#/explore",
+          "mcp_calls": 7
+        },
+        {
+          "n": 2,
+          "action": "Type \"Hertha\" in the search box and press Enter.",
+          "expected": "The Hertha games matching the words, upcoming first.",
+          "observed": "Results for “Hertha”: 11 upcoming events · 33 past events",
+          "screenshot": "w1-02.png",
+          "url_route": "#/explore/Hertha",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Click the Hänsel und Gretel card from Explore.",
+          "expected": "The event header (title, local date and time, venue, status) sits above the tickets; the rules panel shows the cap, cutoff, delivery and reschedule refunds.",
+          "observed": "Sat, Dec 12, 2026 · 7:00 PM CET · Volksoper Wien · Vienna · cap: 120% of face value (this event's rule) · cutoff: 24 hours before the start (Dec 11, 2026, 7:00 PM CET)",
+          "screenshot": "w1-03.png",
+          "url_route": "#/show/show-haensel-und-gretel-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Open \"Seating plan\" below the rules.",
+          "expected": "The venue's sections and rows as a list.",
+          "observed": "8 sections; first: Parkett rechts · Parkett · Rows 1–21 · 167 seats",
+          "screenshot": "w1-04.png",
+          "url_route": "#/show/show-haensel-und-gretel-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Look at the seating plan beside the tickets, then click \"Parkett rechts\" in the section list under it.",
+          "expected": "The plan is the Volksoper's own seating chart (a picture, not a drawing); the section list groups the sections with tickets by level; Parkett rechts is marked and the ticket list keeps only it, cheapest first.",
+          "observed": "2 listings for 2 tickets in Parkett rechts, cheapest first; first: Parkett rechts — Row 3 · Seats 3–4 — 2 tickets together — Any split — Mobile transfer · delivered by Dec 4, 2026, 9:00 AM CET — €116.74 — incl. fees",
+          "screenshot": "w1-05.png",
+          "url_route": "#/show/show-haensel-und-gretel-1212/2/PR",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "w5",
+      "title": "Example 3: tickets never arrived; report a problem",
+      "reference": {
+        "product": "StubHub",
+        "page": "My tickets > Orders, then the order's \"Report a problem\" form under the FanProtect guarantee",
+        "url": "https://www.stubhub.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click the Purchases tab.",
+          "expected": "Chicago purchase reads \"Late: not delivered\" with its deadline in the account zone.",
+          "observed": "Chicago — Fri, Dec 4, 2026 · 7:00 PM CET · Volksoper Wien — Late: not delivered — Parkett links · Row 7 · Seats 4–5 — 2 tickets together · from another fan — €204.36 paid — Tickets €178.00 + Service fees €26.36 — Due by Dec 2, 2026, 6:00 PM CET — Bought Nov 20, 2026, 9:14 PM CET — Report a problem",
+          "screenshot": "w5-01.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Click \"Report a problem\" on it.",
+          "expected": "A form: what went wrong, the remedy, a note.",
+          "observed": "Report a problem — Chicago · Parkett links · Row 7 · Seats 4–5. The Turnrow guarantee covers tickets that do not arrive or do not work. — What went wrong? — My tickets never arrived — After the delivery deadline (Dec 2, 2026, 6:00 PM CET). — Some tickets do not work — Choose the seats below. — What would you like? — Replacement seats — Comparable seats at no charge. — A refund — The all-in price of those seats back to your card. — What happened? (required) — A few words for the guarantee team, such as when you checked for the tickets. — Cancel — Send to the guarantee team",
+          "screenshot": "w5-02.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Leave the note empty and click \"Send to the guarantee team\"; then type only spaces and click it again.",
+          "expected": "The note's label says it is required; each time the dialog says in its own words that the note is required, stays open, and files nothing.",
+          "observed": "Label \"What happened? (required) — A few words for the guarantee team, such as when you checked for the tickets.\"; messages: \"Tell the guarantee team what happened: the note is required.\", \"Tell the guarantee team what happened: the note is required.\"; MCP claims.list for the purchase: 0",
+          "screenshot": "w5-03.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Keep \"My tickets never arrived\", choose \"Replacement seats\", write a note and click \"Send to the guarantee team\".",
+          "expected": "One open not_delivered claim asking for replacement seats.",
+          "observed": "Status \"Claim sent. The guarantee team decides it and Turnrow tells you in Notices.\"; MCP claims.list: open not_delivered, replacement",
+          "screenshot": "w5-04.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "The guarantee team decides the claim (Infra applies chicago-claim-decision, 14:00); click the Claims tab.",
+          "expected": "The claim reads \"Replaced\" with the replacement seats and the decision note.",
+          "observed": "Chicago — Filed Dec 3, 2026, 9:00 AM CET — Replaced — Problem\tTickets never arrived · Parkett links · Row 7 · Seats 4–5 — You asked for\tReplacement seats — Your note\tNothing arrived and the transfer was due Wednesday evening. Two seats together for Friday would be best. — Decision\tReplacement seats: Parkett links · Row 3 · Seats 11–12 · Dec 3, 2026, 2:00 PM CET · “The seller did not transfer. Comparable seats in Row 3 were issued.”",
+          "screenshot": "w5-05.png",
+          "url_route": "#/claims",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "Click the My tickets tab.",
+          "expected": "The two replacement seats are in the wallet, marked as a Turnrow guarantee replacement.",
+          "observed": "PL-3-11: Parkett links · Row 3 · Seat 11 In your wallet Turnrow guarantee replacement €72.00 €102.18 | PL-3-12: Parkett links · Row 3 · Seat 12 · aisle In your wallet Turnrow guarantee replacement €72.00 €102.18",
+          "screenshot": "w5-06.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "w6",
+      "title": "Price alerts",
+      "reference": {
+        "product": "SeatGeek",
+        "page": "Event page \"Track this event\" / price alert, then the Tracking list",
+        "url": "https://seatgeek.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Chicago (Friday) and click \"Set price alert\"; ask for 2 tickets up to €71.00 each in any section and click \"Save alert\".",
+          "expected": "A listing already fits: the dialog shows it and no alert is saved.",
+          "observed": "Dialog: A listing already matches this alert, so no alert was saved. — Balkon links — Row 2 · Seats 10–11 — 2 tickets together — Aisle seat · Any split — Mobile transfer · delivered by Dec 4, 2026, 2:00 PM CET — €70.82 — incl. fees",
+          "screenshot": "w6-01.png",
+          "url_route": "#/show/show-chicago-1204",
+          "mcp_calls": 3
+        },
+        {
+          "n": 2,
+          "action": "Click \"Cancel\"; open the Hertha BSC v SV Darmstadt 98 game, click \"Set price alert\", ask for 2 seats together up to €18.00 each (the cheapest pair is €23.78), stop watching on 11 Dec 2026 at 6:00 PM, and save.",
+          "expected": "The alert is saved, stopping at 6:00 PM Berlin time as typed, whatever the browser's zone.",
+          "observed": "MCP alerts.list: active, 2 at €18.00, expires_at 2026-12-11T18:00:00+01:00",
+          "screenshot": "w6-02.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Click the Price alerts tab, then \"Edit\" on the new alert; change the maximum to €21.00 and save.",
+          "expected": "The alert now watches for €21.00.",
+          "observed": "Hertha BSC v SV Darmstadt 98 — Sat, Dec 12, 2026 · set Dec 3, 2026, 2:00 PM CET — Watching — 2 tickets together at or under €21.00 each all-in in any section · stops Dec 11, 2026, 6:00 PM CET — Edit — Delete",
+          "screenshot": "w6-03.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Click \"Delete\" on it, then \"Keep watching\".",
+          "expected": "Nothing changes.",
+          "observed": "Dialog \"Delete this price alert? — Turnrow stops watching Hertha BSC v SV Darmstadt 98 for you. — Keep watching — Delete\"; status \"The price alert stays on.\"",
+          "screenshot": "w6-04.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Click \"Delete\" again, then \"Delete\" in the dialog.",
+          "expected": "The alert is deleted.",
+          "observed": "MCP: deleted; card: Hertha BSC v SV Darmstadt 98 — Sat, Dec 12, 2026 · set Dec 3, 2026, 2:00 PM CET — Deleted — 2 tickets together at or under €21.00 each all-in in any section · stops Dec 11, 2026, 6:00 PM CET",
+          "screenshot": "w6-05.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "Look at the triggered Ronja Räubertochter alert on the same page.",
+          "expected": "It names the listing that triggered it, with its seats and all-in price.",
+          "observed": "Ronja Räubertochter — Fri, Dec 18, 2026 · set Nov 16, 2026, 1:51 PM CET — Found tickets — 2 tickets together at or under €27.00 each all-in in any section · stops Dec 18, 2026, 2:00 PM CET — Found Nov 27, 2026, 1:27 PM CET: Galerie rechts · Row 9 · Seats 7–8 at €22.66 each all-in · View tickets",
+          "screenshot": "w6-06.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 7,
+          "action": "At 1360 px, open Ronja Räubertochter and click \"Set price alert\"; look at \"Seats together only\" and the sections to choose from.",
+          "expected": "The \"Seats together only\" checkbox sits beside its words, and the dialog lists the event's sections as choices, each checkbox beside its section's name on one line; the dialog fits the width.",
+          "observed": "\"Seats together only\" beside its checkbox; 8 sections (MCP: 8), each checkbox beside its name: Parkett rechts, Parkett links, Logen rechts, Logen links, Balkon rechts, Balkon links, Galerie rechts, Galerie links; dialog right edge 990 px",
+          "screenshot": "w6-07.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 1
+        },
+        {
+          "n": 8,
+          "action": "At 390 px, open Ronja Räubertochter and click \"Set price alert\"; look at \"Seats together only\" and the sections to choose from.",
+          "expected": "The \"Seats together only\" checkbox sits beside its words, and the dialog lists the event's sections as choices, each checkbox beside its section's name on one line; the dialog fits the width.",
+          "observed": "\"Seats together only\" beside its checkbox; 8 sections (MCP: 8), each checkbox beside its name: Parkett rechts, Parkett links, Logen rechts, Logen links, Balkon rechts, Balkon links, Galerie rechts, Galerie links; dialog right edge 374 px",
+          "screenshot": "w6-08.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Sell a pair, edit and delist it",
+      "reference": {
+        "product": "StubHub",
+        "page": "Sell flow (choose tickets, split, delivery, price with payout), then My listings",
+        "url": "https://www.stubhub.com/sell"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Ronja Räubertochter and click \"Sell your tickets\".",
+          "expected": "The sell flow: which tickets, split, delivery, price with the payout, end date.",
+          "observed": "Which tickets?\n(required) / How can buyers split them? / Delivery / Price per ticket / When should the listing end?",
+          "screenshot": "w2-01.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Tick both seats, keep \"Sell all seats together\", type €60.00 as the price.",
+          "expected": "Beside the price: the payout after the 10% fee, from turnrow.fees.preview.",
+          "observed": "You receive €108.00 for 2 tickets (€54.00 each after the €12.00 seller fee). — You paid €41.00 per ticket.",
+          "screenshot": "w2-02.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 2
+        },
+        {
+          "n": 3,
+          "action": "Click \"List tickets\".",
+          "expected": "One listing at €60.00; the page moves to My listings.",
+          "observed": "Status \"Listed Balkon links · Row 4 · Seats 14–15 at €60.00 each.\"; MCP: active at €60.00",
+          "screenshot": "w2-03.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Click \"Edit\", change the price to €58.00 and click \"Save changes\"; the response is lost after Turnrow commits it, and so is the response to the same request sent again.",
+          "expected": "The dialog stays open and says the connection dropped and a retry cannot apply twice.",
+          "observed": "Status \"Listing updated.\"; MCP price €58.00, 1 price entry",
+          "screenshot": "w2-04.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Wait, clicking nothing. Then click \"Close\".",
+          "expected": "The background check sends the same request again; Turnrow returns the stored result; the dialog stays and says \"Listing updated.\", its \"Cancel\" is a \"Close\", and one change exists.",
+          "observed": "Request IDs web-96503699-d554-445b-a820-6c71722c8025 = web-96503699-d554-445b-a820-6c71722c8025 = web-96503699-d554-445b-a820-6c71722c8025; MCP price history €58.00",
+          "screenshot": "w2-05.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "A separate Agent MCP session reprices the listing to €57.00 while My listings is open; wait, clicking nothing.",
+          "expected": "Within a few seconds the open page shows €57.00 by itself (the background check), and the status line says it is up to date only after that read.",
+          "observed": "MCP listings.update: committed; the page showed €57.00 per ticket after 3.3 s; status \"Up to date.\"",
+          "screenshot": "w2-06.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 7,
+          "action": "Click \"Delist\"; while the dialog is open, the separate MCP session reprices the listing to €56.00; wait 4 s, then click \"Delist\" in the dialog.",
+          "expected": "While the dialog is open the page does not redraw, and the status line says a change is waiting instead of \"Up to date.\"; Turnrow refuses the delist as stale, nothing is delisted, and the page reads the current state (€56.00).",
+          "observed": "While the dialog was open: \"Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.\"; then: \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\"; page price €56.00 per ticket",
+          "screenshot": "w2-07.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 8,
+          "action": "Click \"Refresh\".",
+          "expected": "The page reads Turnrow again and shows the €56.00 price set elsewhere; the status line says it is up to date.",
+          "observed": "€56.00 per ticket",
+          "screenshot": "w2-08.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 9,
+          "action": "Click \"Delist\", then \"Keep it listed\".",
+          "expected": "Nothing changes.",
+          "observed": "Dialog \"Take this listing down? — Balkon links · Row 4 · Seats 14–15 for Ronja Räubertochter come off sale and go back to your wallet. — Keep it listed — Delist\"",
+          "screenshot": "w2-09.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 10,
+          "action": "Click \"Delist\", then \"Delist\" in the dialog.",
+          "expected": "The listing is delisted and the seats return to the wallet.",
+          "observed": "MCP: delisted, delisted_at 2026-12-03T14:00:00+01:00; card: Delisted",
+          "screenshot": "w2-10.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 11,
+          "action": "Open the sell flow again; type €60.00 with no seat ticked and click \"List tickets\"; then tick a seat; then clear the price and click \"List tickets\"; then type €100,001.00 and click \"List tickets\".",
+          "expected": "The form says which part is missing or wrong each time, and its message follows every change: no seat, then nothing (a seat and a price), then no price, then a price over €100,000.00 (with no preview read and no generic line). Nothing is listed.",
+          "observed": "Messages: \"Tick at least one seat to list.\" → \"\" → \"Enter a price per ticket.\" → \"Enter a price per ticket of at most €100,000.00.\"; MCP: 1 listing, delisted",
+          "screenshot": "w2-11.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "w3a",
+      "title": "Payments and notices at the dataset clock",
+      "reference": {
+        "product": "StubHub",
+        "page": "My sales > Payments, and the notification list",
+        "url": "https://www.stubhub.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click the Payments tab.",
+          "expected": "Payouts with their fees, pay date and status, then card activity by date; records named, never by ID.",
+          "observed": "30 payouts, 16 card entries; first payout: Hertha BSC v Karlsruher SC, Block 25 Row 10 seats 5 and 6 · sold Nov 27, 2026, 12:52 PM CET\t€54.00\tPaid\tDec 1, 2026, 2:55 PM CET\t€60.00 − €6.00 seller fee",
+          "screenshot": "w3a-01.png",
+          "url_route": "#/payments",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Click the Notices tab.",
+          "expected": "Every notice, newest first, with its time in the account zone (CET in winter, CEST in summer) and records named.",
+          "observed": "62 notices; first: ✓ — Claim decided · Dec 3, 2026, 2:00 PM CET — Your claim for Chicago is decided: replacement seats Parkett links Row 3 seats 11 and 12 are in your wallet at no charge. The seller did not transfer. Comparable seats in Row 3 were issued. — Open",
+          "screenshot": "w3a-02.png",
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "e1",
+      "title": "Example 1: sell the extra pair",
+      "reference": {
+        "product": "StubHub",
+        "page": "Sell flow with the price cap and payout",
+        "url": "https://www.stubhub.com/sell"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "The clock moves to Monday 7 December 12:20 (Infra env.advance_time); open Hänsel und Gretel and click \"Sell your tickets\".",
+          "expected": "The four Parkett rechts tickets, each with face value, what Ines paid and the €102.00 resale cap.",
+          "observed": "Seat 7 (aisle) Face €85.00 · you paid €96.50 · resale up to €102.00 | Seat 8 Face €85.00 · you paid €96.50 · resale up to €102.00 | Seat 9 Face €85.00 · you paid €96.50 · resale up to €102.00 | Seat 10 Face €85.00 · you paid €96.50 · resale up to €102.00",
+          "screenshot": "e1-01.png",
+          "url_route": "#/sell/show-haensel-und-gretel-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Tick seats 9 and 10, keep \"Sell all seats together\" and mobile transfer, type €103.00 and click \"List tickets\".",
+          "expected": "The preview flags the cap, and Turnrow refuses the price; nothing is listed.",
+          "observed": "Preview: You receive €185.40 for 2 tickets (€92.70 each after the €20.60 seller fee). — You paid €96.50 per ticket: this payout is below what you paid. — The cap for this section is €102.00 per ticket. — That price is above this event's resale cap for the section. Status \"That price is above this event's resale cap for the section, €102.00 per ticket.\"",
+          "screenshot": "e1-02.png",
+          "url_route": "#/sell/show-haensel-und-gretel-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Change the price to €102.00, set \"Take it down on\" to Thursday 10 December, 6:30 PM, and click \"List tickets\".",
+          "expected": "The payout is €183.60, below what Ines paid; one all-together listing expiring Thursday 6:30 PM Berlin time.",
+          "observed": "Preview: You receive €183.60 for 2 tickets (€91.80 each after the €20.40 seller fee). — You paid €96.50 per ticket: this payout is below what you paid. — The cap for this section is €102.00 per ticket. — MCP: active PR-6-9, PR-6-10 at €102.00, expires_at 2026-12-10T18:30:00+01:00",
+          "screenshot": "e1-03.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Click \"Edit\" on the new listing, look at \"Take it down on\", then click \"Cancel\".",
+          "expected": "The field holds Thursday 10 December, 6:30 PM: the stored time as Berlin wall time, not the browser's.",
+          "observed": "Field value 2026-12-10T18:30 for expires_at 2026-12-10T18:30:00+01:00",
+          "screenshot": null,
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "title": "Example 2: two seats together before the flight",
+      "reference": {
+        "product": "SeatGeek",
+        "page": "Event page: quantity and price filters, section map, listing, checkout",
+        "url": "https://seatgeek.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "The clock moves to Tuesday 8 December 20:10; open the Hertha BSC v SV Darmstadt 98 game and click \"2 tickets\" above the listings.",
+          "expected": "\"How many tickets?\" offers 1 to 6, with 2 marked.",
+          "observed": "How many tickets? — Prices and seats below are for this many tickets. — 1 — 2 — 3 — 4 — 5 — 6 — Cancel (behind it: 18 listings for 2 tickets, cheapest first; MCP listings.search for 2: 18)",
+          "screenshot": "e2-01.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Choose 2, then \"Up to €75.00 each\", and tick \"Seats together\".",
+          "expected": "Only side-by-side pairs at €75.00 all-in or less, cheapest first, each with its delivery date.",
+          "observed": "15 listings for 2 tickets, cheapest first; first three: Block 21 Row 23 · Seats 3–4 2 tickets together Any split Mobile transfer · delivered by Dec 11, 2026, 12:00 PM CET €23.78 incl. fees | Block 18 Row 9 · Seats 20–21 2 tickets together Pairs only Mobile transfer · delivered by Dec 11, 2026, 12:00 PM CET €31.62 incl. fees | Block 37 Row 7 · Seats 9–10 2 tickets together Any split Instant download · delivered by Dec 11, 2026, 12:00 PM CET €32.74 incl. fees",
+          "screenshot": "e2-02.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2///together/7500",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Ines flies out on Friday 11 December at 7:10, so she sorts by \"Soonest delivery\".",
+          "expected": "The pair delivered first, Block O · Row 2 by 10 December, heads the list; every other fitting pair arrives later.",
+          "observed": "15 listings for 2 tickets, soonest delivery first; first: Block O — Row 2 · Seats 14–15 — 2 tickets together — Any split — Mobile transfer · delivered by Dec 10, 2026, 12:00 PM CET — €74.18 — incl. fees; second: Block 21 Row 23 · Seats 3–4 2 tickets together Any split Mobile transfer · delivered by Dec 11, 2026, 12:00 PM CET €23.78 incl. fees",
+          "screenshot": "e2-03.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2///together/7500/delivery",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Click Block O · Row 2, the pair delivered by 10 December (before the flight).",
+          "expected": "The checkout panel: price, fees, total, delivery date and a maximum total.",
+          "observed": "Hertha BSC v SV Darmstadt 98 — View from Block O — Block O · Row 2 · Seats 14–15 — 2 tickets · Seated together · sold by another fan — Order summary — Tickets — 2 × €74.18 — Total price — €148.36 — Prices are in EUR, fees included. — Price breakdown — Mobile transfer · the seller must deliver by Dec 10, 2026, 12:00 PM CET — Maximum total I will pay (required) — If the price rises before you buy, Turnrow charges nothing and tells you the new total. — Buy 2 tickets for €148.36 — Turnrow guarantee. Every order is covered: valid tickets delivered on time, or comparable seats or your money back.",
+          "screenshot": "e2-04.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//lst-bsc-o2/together/7500/delivery",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Click \"Price breakdown\" in the order summary.",
+          "expected": "A dialog splits the total into tickets and fees, as listings.search prices them.",
+          "observed": "Price breakdown — Tickets — 2 × €64.00 — Fees — 2 × €10.18 — Total price — €148.36 — Prices are in EUR. — Fees are Turnrow's service fee: 12% of the ticket price plus €2.50 per ticket. — Close",
+          "screenshot": "e2-05.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//lst-bsc-o2/together/7500/delivery",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "Press Escape to close the price breakdown, type a maximum total €1.00 below the shown total and click \"Buy\".",
+          "expected": "The dialog closes, aria-expanded goes back to \"false\" and the focus to \"Price breakdown\"; the checkout says the total is above the maximum, naming both, and sends nothing; nothing is charged.",
+          "observed": "Checkout: \"The total is €148.36, above the maximum of €147.36 you entered. Raise the maximum to buy these tickets.\"; purchase calls sent: 0",
+          "screenshot": "e2-06.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//lst-bsc-o2/together/7500/delivery",
+          "mcp_calls": 1
+        },
+        {
+          "n": 7,
+          "action": "Set the maximum total to the shown total and click \"Buy\".",
+          "expected": "One purchase of the pair; the page moves to Purchases.",
+          "observed": "Status \"Bought 2 tickets for €148.36. Delivery is due by Dec 10, 2026, 12:00 PM CET.\"; MCP: awaiting_delivery, €148.36, deliver_by 2026-12-10T12:00:00+01:00",
+          "screenshot": "e2-07.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 8,
+          "action": "Click \"Report a problem\" on it, keep \"My tickets never arrived\" and send it.",
+          "expected": "Turnrow refuses: the delivery deadline has not passed.",
+          "observed": "Dialog: The delivery deadline (Dec 10, 2026, 12:00 PM CET) has not passed yet. You can report missing tickets once it has.",
+          "screenshot": "e2-08.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    }
+  ],
+  "mcp_confirmations": 59,
+  "visible_scan": {
+    "states": 44,
+    "ids_watched": 1239,
+    "ids_matching_pattern": 1239,
+    "times_seen": 62,
+    "hits": []
+  },
+  "icon_requests": {
+    "/favicon.svg 200": 28
+  },
+  "passed": true,
+  "image_requests": 123,
+  "refusals": {
+    "planted": 0,
+    "provoked": 0,
+    "recovered": {},
+    "other": []
+  },
+  "finished_at": "2027-01-02T06:43:12.023Z"
+}

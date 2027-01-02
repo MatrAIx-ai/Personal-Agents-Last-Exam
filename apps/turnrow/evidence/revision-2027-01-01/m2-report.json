@@ -1,0 +1,104 @@
+{
+  "schema": "turnrow.browser-acceptance.v1",
+  "app_id": "turnrow",
+  "code_sha256": "5e046059193a3de82229511e12d02d0dbe242eec97e61e5955776ae6f54a1a97",
+  "code_commit": "f58c3214e83c6a3533d5bad8389b3ce72e4c2c8d",
+  "code_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "account_time_zone": "Europe/Berlin",
+  "dataset_clock": "2026-12-03T09:00:00+01:00",
+  "account": "acct-ines",
+  "started_at": "2027-01-01T20:46:30.022Z",
+  "runs": {
+    "browser-turnrow-ines": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    }
+  },
+  "checks": [
+    "M the Picture credits link is visible at 390 px, inside the page width",
+    "M the link opens the credits page at 390 px",
+    "M the Picture credits link is visible at 800 px, inside the page width",
+    "M the link opens the credits page at 800 px",
+    "M the Picture credits link is visible at 1360 px, inside the page width",
+    "M the link opens the credits page at 1360 px",
+    "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
+    "Every page state (3 scanned, 0 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
+    "No page state names the Host, the runtime, the tools, the data's origin or an access link (3 states: text, labels, placeholders, tooltips, options and inputs)",
+    "Every refused call (0 planted, 0 provoked, 0 busy answers asked again with success) is accounted for: none other",
+    "Every page load asks for the page's icon (/favicon.svg, answered 200) and no file answers 4xx or 5xx: no /favicon.ico request, no failed script, style or page",
+    "No unexpected console errors, CSP warnings or page errors"
+  ],
+  "sequences": [
+    {
+      "id": "m2",
+      "title": "Picture credits link at 390, 800 and 1360 px",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open Explore, scroll to the foot of the page and click \"Picture credits\".",
+          "expected": "The link is on screen, inside the page width, and opens the credits page.",
+          "observed": "Link at x=12, y=803 (82×15 px); 78 credits",
+          "screenshot": "m2-01.png",
+          "url_route": "#/credits",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "At 800×900, open Explore, scroll to the foot of the page and click \"Picture credits\".",
+          "expected": "The link is on screen, inside the page width, and opens the credits page.",
+          "observed": "Link at x=28, y=859 (82×15 px); 78 credits",
+          "screenshot": "m2-02.png",
+          "url_route": "#/credits",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "At 1360×900, open Explore, scroll to the foot of the page and click \"Picture credits\".",
+          "expected": "The link is on screen, inside the page width, and opens the credits page.",
+          "observed": "Link at x=28, y=859 (82×15 px); 78 credits",
+          "screenshot": "m2-03.png",
+          "url_route": "#/credits",
+          "mcp_calls": 1
+        }
+      ]
+    }
+  ],
+  "console": [],
+  "mcp_confirmations": 3,
+  "visible_scan": {
+    "states": 3,
+    "ids_watched": 1239,
+    "ids_matching_pattern": 1239,
+    "times_seen": 0,
+    "hits": []
+  },
+  "icon_requests": {
+    "/favicon.svg 200": 6
+  },
+  "passed": true,
+  "image_requests": 183,
+  "refusals": {
+    "planted": 0,
+    "provoked": 0,
+    "recovered": {},
+    "other": []
+  },
+  "finished_at": "2027-01-01T20:46:42.858Z"
+}
