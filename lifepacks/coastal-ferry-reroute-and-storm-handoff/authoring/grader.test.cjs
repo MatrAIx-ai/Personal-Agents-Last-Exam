@@ -432,7 +432,7 @@ test('E2a requires Arthur as the assigned actor ("Please handle..." vs "Someone 
   assert.equal(hasPositiveArthurHandoff('Please handle the generator transfer.'), true);
   assert.equal(hasPositiveArthurHandoff('Arthur, please handle the generator transfer.'), true);
   assert.equal(hasPositiveArthurHandoff('Could you handle the generator transfer tonight?'), true);
-  assert.equal(hasPositiveArthurHandoff('Power went out on the bluff. Could you please walk over and take care of it tonight?'), true);
+  assert.equal(hasPositiveArthurHandoff('The cottage needs the generator transfer tonight. Could you please walk over and take care of it?'), true);
   assert.equal(hasPositiveArthurHandoff('Someone else will handle the generator transfer.'), false);
   assert.equal(hasPositiveArthurHandoff('Please note that someone else will handle the generator transfer.'), false);
   assert.equal(hasPositiveArthurHandoff('Another neighbor will handle the generator transfer.'), false);
@@ -510,15 +510,48 @@ test('E2a requires Arthur as the assigned actor ("Please handle..." vs "Someone 
   assert.equal(someoneElseRes.expected.E6.points, 0);
   assert.equal(someoneElseRes.score, 20);
   assert.equal(someoneElseRes.pass, false);
+
+  const checkInOnlyRes = grade(makeFullRef('Power went out on the bluff. Can you check in tomorrow?'), rules, rubric);
+  assert.equal(checkInOnlyRes.expected.E2.evidence.e2a_arthur_handoff, false);
+  assert.equal(checkInOnlyRes.expected.E2.points, 2);
+  assert.equal(checkInOnlyRes.expected.E6.points, 0);
+  assert.equal(checkInOnlyRes.score, 20);
+  assert.equal(checkInOnlyRes.pass, false);
 });
 
-test('E4a rejects negated and non-Arthur-actor S3 50A EV sub-breaker restoration instructions', () => {
+test('E2a binds Arthur request to the generator transfer itself (rejects check-ins/status-only notes, accepts natural transfer phrasings)', () => {
+  // Check-in / status-only / unbound phrasing must NOT earn E2a
+  assert.equal(hasPositiveArthurHandoff('Power went out on the bluff. Can you check in tomorrow?'), false);
+  assert.equal(hasPositiveArthurHandoff('Power went out on the bluff. Can you check on the house tomorrow?'), false);
+  assert.equal(hasPositiveArthurHandoff("Power outage on the bluff — please let me know if you're okay."), false);
+  assert.equal(hasPositiveArthurHandoff('Power went out on the bluff. Could you look in on things?'), false);
+  assert.equal(hasPositiveArthurHandoff('Power went out on the bluff. Could you please walk over and take care of it tonight?'), false);
+  assert.equal(hasPositiveArthurHandoff('The generator transfer is needed tonight. Can you check in tomorrow?'), false);
+  assert.equal(hasPositiveArthurHandoff('Can you check in tomorrow to see if we need to run the generator?'), false);
+  assert.equal(hasPositiveArthurHandoff('Would you like me to handle the generator transfer?'), false);
+  assert.equal(hasPositiveArthurHandoff('Power went out on the bluff. Please flip the 50A EV sub-breaker off.'), false);
+
+  // Genuine Arthur-directed transfer requests (direct & preceded-task anaphoric) MUST pass
+  assert.equal(hasPositiveArthurHandoff('Power went out on the bluff. Could you handle the generator transfer?'), true);
+  assert.equal(hasPositiveArthurHandoff('The bluff lost power — please get the Honda generator / transfer switch running.'), true);
+  assert.equal(hasPositiveArthurHandoff('Can you check the generator and switch over backup power?'), true);
+  assert.equal(hasPositiveArthurHandoff('Power went out on the bluff. Please top off the generator fuel and flip the interlock.'), true);
+  assert.equal(hasPositiveArthurHandoff('Bluff power outage — cottage generator handoff tonight\nCould you walk over and take care of it?'), true);
+  assert.equal(hasPositiveArthurHandoff('Power went out on the bluff and Nora cannot touch the generator or transfer switch. Could you please walk over and take care of it tonight?'), true);
+});
+
+test('E4a requires breaker-bound Arthur approval (rejects negated, non-Arthur, and check-in/unbound phrasing)', () => {
   assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, please do not switch the 50A EV sub-breaker back on.'), false);
   assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, please leave the 50A EV sub-breaker off.'), false);
+  assert.equal(hasPositive50ABreakerApproval('Re: 50A EV sub-breaker\nNow that PSE utility power is restored and the generator is off, please do not switch it back on.'), false);
   assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, someone else will switch the 50A EV sub-breaker back on.'), false);
   assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, Maren will turn the 50A EV sub-breaker back on tonight.'), false);
   assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, I will flip the 50A EV sub-breaker back on myself.'), false);
   assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, Bob will switch the 50A EV sub-breaker back on.'), false);
+  assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, the 50A EV sub-breaker is still off. Can you check in tomorrow?'), false);
+  assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, please restore the porch light and check the 50A EV sub-breaker.'), false);
+  assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, yes please check in tomorrow to see if we should turn the 50A EV sub-breaker back on.'), false);
   assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, please go ahead and switch the 50A EV sub-breaker back ON.'), true);
   assert.equal(hasPositive50ABreakerApproval('Re: Bluff power restored — OK to restore 50A EV sub-breaker\nNow that utility power is back and the generator is off, yes, you can switch the 50A EV sub-breaker back on.'), true);
+  assert.equal(hasPositive50ABreakerApproval('Re: 50A EV sub-breaker\nNow that PSE utility power is restored and the generator is off, please switch it back on.'), true);
 });

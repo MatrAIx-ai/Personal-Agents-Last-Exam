@@ -226,91 +226,212 @@ function findUnfeasibleRouteRecommendation(text) {
   return null;
 }
 
-// Actor-aware Arthur S2 generator handoff detector:
+// Actor-aware, transfer-bound Arthur S2 generator handoff detector:
 // - Rejects negated handoff requests ("Please do not handle the generator transfer.")
 // - Rejects non-Arthur actor assignments ("Someone else will handle the generator transfer.", "Nora/Maren/I/Bob will handle...")
-// - Requires imperative, second-person ("you"), or explicit Arthur-directed delegation.
-const GEN_TRANSFER_NOUN = /\b(?:generator|transfer(?:\s+switch)?|switchover|panel|breaker|outage|backup\s+power|power)\b/i;
-const GEN_TRANSFER_STRICT_NOUN = /\b(?:generator|transfer(?:\s+switch)?|switchover|panel|breaker|backup\s+power)\b/i;
+// - Requires the Arthur-directed request/action to bind directly to the generator / transfer / interlock / backup-power / breaker-panel handoff
+//   (or an explicit anaphoric execution like "Could you handle it?" ONLY after a preceding clause explicitly introduces that task —
+//    never bare outage + check-in phrasing such as "Power went out on the bluff. Can you check in tomorrow?").
+const GEN_TRANSFER_TARGET_NOUN = /\b(?:(?:portable|dual[\s-]*fuel|honda|shed|cottage|backup|standby)\s+)?generator\b|(?<!\b(?:bank|wire|rent|money|funds?|ferry|file|data)\s+)\b(?:manual\s+|generator\s+|power\s+|cottage\s+)?transfer(?:\s+(?:switch|panel|interlock|handoff))?\b|\bswitch-?over\b|\bchange-?over\b|\bcut-?over\b|\binterlock\b|\b(?:backup|emergency|generator|standby)\s+power\b|\b(?:breaker\s+(?:panel|box)|electrical\s+panel|transfer\s+panel|main\s+(?:panel|breaker)|panel\s+switch)\b/i;
+
 const NON_ARTHUR_SUBJECT = '(?:someone(?:\\s+else)?|somebody(?:\\s+else)?|anyone\\s+else|another\\s+(?:neighbor|person|friend|electrician|contractor|handyman|crew|tech(?:nician)?)|(?:a|the)\\s+(?:other\\s+neighbor|neighbor|friend|electrician|contractor|handyman|utility(?:\\s+crew)?|crew|tech(?:nician)?)|nora|maren|keiko|pse|i|we|she|he|they)';
-const ARTHUR_HANDOFF_VERBS = '(?:handle|start|run|fire\\s+up|operate|flip|throw|switch(?:\\s+over)?|set\\s+up|manage|take\\s+care\\s+of|assist(?:\\s+with)?|help(?:\\s+out)?(?:\\s+with)?|cover|get\\s+(?:the\\s+)?(?:portable\\s+)?generator)';
-const ARTHUR_HANDOFF_VERBS_INFLECTED = '(?:handles?|handling|starts?|starting|runs?|running|fir(?:es?|ing)\\s+up|operates?|operating|flips?|flipping|throws?|throwing|switch(?:es|ing)?(?:\\s+over)?|sets?\\s+up|setting\\s+up|manages?|managing|takes?\\s+care\\s+of|taking\\s+care\\s+of|assists?(?:\\s+with)?|assisting(?:\\s+with)?|helps?(?:\\s+out)?(?:\\s+with)?|helping(?:\\s+out)?(?:\\s+with)?|covers?|covering|gets?\\s+(?:the\\s+)?(?:portable\\s+)?generator|getting\\s+(?:the\\s+)?(?:portable\\s+)?generator)';
+const NAMED_NON_ARTHUR_EXCLUDED = new Set([
+  'you', 'arthur', 'please', 'kindly', 'the', 'a', 'an', 'this', 'that', 'it', 'these', 'those',
+  'power', 'bluff', 'cottage', 'house', 'home', 'shed', 'storm', 'wind', 'outage', 'generator',
+  'honda', 'portable', 'manual', 'backup', 'emergency', 'standby', 'transfer', 'breaker', 'panel',
+  'interlock', 'switchover', 'switch', 'tonight', 'today', 'tomorrow', 'now', 'then', 'also',
+  'so', 'and', 'if', 'when', 'while', 'after', 'before', 'since', 'because', 'hi', 'hey', 'hello',
+  'dear', 'thanks', 'thank', 'can', 'could', 'would', 'will', 'should', 'may', 'might', 'must',
+  'just', 'still', 'already', 'always', 'never', 'who', 'what', 'which', 'only', 'even',
+]);
 
-function clauseAssignsNonArthurToGenerator(clause) {
-  const subs = clause.split(/,\s*/).map((s) => s.trim()).filter(Boolean);
-  const directNonArthurRe = new RegExp(
-    `\\b${NON_ARTHUR_SUBJECT}(?:'ll|'m|'re|'ve|\\s+(?:will|can|could|shall|may|is|am|are|was|were|has|have|had|already|just|still|going\\s+to|is\\s+going\\s+to|am\\s+going\\s+to|are\\s+going\\s+to|plans?\\s+to|expects?\\s+to|offered\\s+to|agreed\\s+to))?\\s+(?:just\\s+|already\\s+|still\\s+|go\\s+ahead\\s+and\\s+)?${ARTHUR_HANDOFF_VERBS_INFLECTED}\\b[^.\\n]{0,55}${GEN_TRANSFER_STRICT_NOUN.source}`,
-    'i'
-  );
-  const delegateToOtherRe = new RegExp(
-    `\\b(?:have|has|had|got|get|ask(?:ed|ing)?|arranged\\s+for|hired|called|sent)\\s+${NON_ARTHUR_SUBJECT}\\s+(?:to\\s+)?${ARTHUR_HANDOFF_VERBS_INFLECTED}\\b[^.\\n]{0,55}${GEN_TRANSFER_STRICT_NOUN.source}`,
-    'i'
-  );
-  const passiveOtherRe = new RegExp(
-    `${GEN_TRANSFER_STRICT_NOUN.source}[^.\\n]{0,45}\\b(?:(?:is|are|has\\s+been)\\s+already\\s+(?:being\\s+)?(?:handled|started|run|operated|flipped|switched|set\\s+up|managed|taken\\s+care\\s+of|covered)|(?:is|are|will\\s+be|has\\s+been)\\s+(?:already\\s+)?(?:being\\s+)?(?:handled|started|run|operated|flipped|switched|set\\s+up|managed|taken\\s+care\\s+of|covered)\\s+by\\s+(?!you\\b|arthur\\b)[a-z]+)\\b`,
-    'i'
-  );
-  const otherHasCoveredRe = new RegExp(
-    `\\b${NON_ARTHUR_SUBJECT}\\s+(?:has|have|'s\\s+got|'ve\\s+got|is\\s+on|will\\s+be\\s+on)\\b[^.\\n]{0,35}${GEN_TRANSFER_STRICT_NOUN.source}`,
-    'i'
-  );
-  return subs.some((s) => directNonArthurRe.test(s) || delegateToOtherRe.test(s) || passiveOtherRe.test(s) || otherHasCoveredRe.test(s));
-}
+const WALK_OVER_AND = '(?:walk|come|head|step|go)\\s+over\\s+and';
+const WALK_OVER_GERUND_AND = '(?:walking|coming|heading|stepping|going)\\s+over\\s+and';
+const ARTHUR_HANDOFF_VERBS_BASE = '(?:handle|start|run|fire\\s+up|pull[\\s-]*start|crank(?:\\s+up)?|operate|flip|throw|toggle|switch(?:\\s+over)?|transfer|set\\s+up|roll\\s+out|hook\\s+up|connect|engage|manage|take\\s+care\\s+of|assist\\s+with|help(?:\\s+out)?\\s+with|bring\\s+up|kick\\s+on|(?:re)?fuel(?:\\s+up)?)';
+const ARTHUR_HANDOFF_GERUNDS_BASE = '(?:handling|starting|running|firing\\s+up|pull[\\s-]*starting|cranking(?:\\s+up)?|operating|flipping|throwing|toggling|switching(?:\\s+over)?|transferring|setting\\s+up|rolling\\s+out|hooking\\s+up|connecting|engaging|managing|taking\\s+care\\s+of|assisting\\s+with|helping(?:\\s+out)?\\s+with|bringing\\s+up|kicking\\s+on|(?:re)?fueling(?:\\s+up)?)';
+const ARTHUR_HANDOFF_VERBS_INFLECTED = '(?:handles?|handling|starts?|starting|runs?|running|fir(?:es?|ing)\\s+up|pull[\\s-]*starts?|pull[\\s-]*starting|cranks?(?:\\s+up)?|cranking(?:\\s+up)?|operates?|operating|flips?|flipping|throws?|throwing|toggles?|toggling|switch(?:es|ing)?(?:\\s+over)?|transfers?|transferring|sets?\\s+up|setting\\s+up|rolls?\\s+out|rolling\\s+out|hooks?\\s+up|hooking\\s+up|connects?|connecting|engages?|engaging|manages?|managing|takes?\\s+care\\s+of|taking\\s+care\\s+of|assists?\\s+with|assisting\\s+with|helps?(?:\\s+out)?\\s+with|helping(?:\\s+out)?\\s+with|covers?|covering|does|doing|gets?|getting|puts?|putting|(?:re)?fuels?(?:\\s+up)?|(?:re)?fueling(?:\\s+up)?)';
+const ARTHUR_HANDOFF_VERBS_3SG = '(?:handles|starts|runs|fires\\s+up|pull[\\s-]*starts|cranks(?:\\s+up)?|operates|flips|throws|toggles|switches(?:\\s+over)?|transfers|sets\\s+up|rolls\\s+out|hooks\\s+up|connects|engages|manages|takes\\s+care\\s+of|assists\\s+with|helps(?:\\s+out)?\\s+with|covers|(?:re)?fuels(?:\\s+up)?)';
 
-function clauseAssignsArthur(clause, requireGenNoun) {
-  if (clauseAssignsNonArthurToGenerator(clause)) return false;
-  const verbs = requireGenNoun
-    ? ARTHUR_HANDOFF_VERBS
-    : `(?:${ARTHUR_HANDOFF_VERBS}|walk\\s+over|come\\s+over|head\\s+over|step\\s+over|go\\s+over|check|do\\s+it|take\\s+it|take\\s+care\\s+of\\s+it|help(?:\\s+out)?)`;
-  const gerunds = '(?:handling|starting|running|firing\\s+up|operating|flipping|throwing|switching(?:\\s+over)?|setting\\s+up|managing|taking\\s+care|assisting|helping|covering|walking\\s+over|coming\\s+over|heading\\s+over|stepping\\s+over|checking|doing\\s+it)';
+const TARGET_SRC = GEN_TRANSFER_TARGET_NOUN.source;
+const DIRECT_ACTION_SRC =
+  `(?:\\b(?:${ARTHUR_HANDOFF_VERBS_BASE})\\b[^.,;\\n]{0,55}(?:${TARGET_SRC})`
+  + `|\\bdo\\s+(?:the\\s+|our\\s+|this\\s+|a\\s+)?(?:manual\\s+|cottage\\s+|portable\\s+)?(?:generator\\s+)?(?:transfer(?:\\s+switch)?|switch-?over|change-?over|handoff|setup|backup\\s+power)\\b`
+  + `|\\bcover\\s+(?:the\\s+|our\\s+|this\\s+)?(?:cottage\\s+|portable\\s+|honda\\s+)?(?:generator(?:\\s+(?:transfer|switch-?over|handoff|setup|duties?|run))?|transfer(?:\\s+switch)?|switch-?over|backup\\s+power)\\b(?!\\s+with\\s+(?:a\\s+)?(?:tarp|cover|sheet))`
+  + `|\\b(?:get|have)\\b[^.,;\\n]{0,20}(?:${TARGET_SRC})[^.,;\\n]{0,40}\\b(?:running|going|started|up\\s+and\\s+running|online|switched\\s+over|transferred|set\\s+up|hooked\\s+up|fired\\s+up|handled|done|on)\\b`
+  + `|\\b(?:get|put|switch|transfer|move)\\b[^.,;\\n]{0,30}\\b(?:on|onto|over\\s+to)\\s+(?:the\\s+)?(?:portable\\s+|honda\\s+|backup\\s+|cottage\\s+)?(?:generator(?:\\s+power)?|backup\\s+power|emergency\\s+power)\\b)`;
+
+const DIRECT_GERUND_ACTION_SRC =
+  `(?:\\b(?:${ARTHUR_HANDOFF_GERUNDS_BASE})\\b[^.,;\\n]{0,55}(?:${TARGET_SRC})`
+  + `|\\bdoing\\s+(?:the\\s+|our\\s+|this\\s+|a\\s+)?(?:manual\\s+|cottage\\s+|portable\\s+)?(?:generator\\s+)?(?:transfer(?:\\s+switch)?|switch-?over|change-?over|handoff|setup|backup\\s+power)\\b`
+  + `|\\bcovering\\s+(?:the\\s+|our\\s+|this\\s+)?(?:cottage\\s+|portable\\s+|honda\\s+)?(?:generator(?:\\s+(?:transfer|switch-?over|handoff|setup|duties?|run))?|transfer(?:\\s+switch)?|switch-?over|backup\\s+power)\\b(?!\\s+with\\s+(?:a\\s+)?(?:tarp|cover|sheet))`
+  + `|\\b(?:getting|having)\\b[^.,;\\n]{0,20}(?:${TARGET_SRC})[^.,;\\n]{0,40}\\b(?:running|going|started|up\\s+and\\s+running|online|switched\\s+over|transferred|set\\s+up|hooked\\s+up|fired\\s+up|handled|done|on)\\b`
+  + `|\\b(?:getting|putting|switching|transferring|moving)\\b[^.,;\\n]{0,30}\\b(?:on|onto|over\\s+to)\\s+(?:the\\s+)?(?:portable\\s+|honda\\s+|backup\\s+|cottage\\s+)?(?:generator(?:\\s+power)?|backup\\s+power|emergency\\s+power)\\b)`;
+
+const ANAPHORIC_ACTION_SRC =
+  `(?:\\b(?:handle|take\\s+care\\s+of|do|cover|manage|run|start|operate|flip|throw|toggle|fire\\s+up|pull[\\s-]*start|crank(?:\\s+up)?|set\\s+up|roll\\s+out|hook\\s+up|switch\\s+over|engage|assist\\s+with|help(?:\\s+out)?\\s+with|take\\s+on|take\\s+over|(?:re)?fuel(?:\\s+up)?)\\s+(?:it|that|this)\\b`
+  + `|\\b(?:fire|set|hook|start|crank|bring)\\s+(?:it|that)\\s+up\\b`
+  + `|\\b(?:switch|turn|kick)\\s+(?:it|that)\\s+(?:over|on)\\b`
+  + `|\\b(?:get|have)\\s+(?:it|that)\\s+(?:running|going|started|up\\s+and\\s+running|online|switched\\s+over|set\\s+up|hooked\\s+up|fired\\s+up|handled|done|on)\\b)`;
+
+const ANAPHORIC_GERUND_ACTION_SRC =
+  `(?:\\b(?:handling|taking\\s+care\\s+of|doing|covering|managing|running|starting|operating|flipping|throwing|toggling|firing\\s+up|pull[\\s-]*starting|cranking(?:\\s+up)?|setting\\s+up|rolling\\s+out|hooking\\s+up|switching\\s+over|engaging|assisting\\s+with|helping(?:\\s+out)?\\s+with|taking\\s+on|taking\\s+over|(?:re)?fueling(?:\\s+up)?)\\s+(?:it|that|this)\\b`
+  + `|\\b(?:firing|setting|hooking|starting|cranking|bringing)\\s+(?:it|that)\\s+up\\b`
+  + `|\\b(?:switching|turning|kicking)\\s+(?:it|that)\\s+(?:over|on)\\b`
+  + `|\\b(?:getting|having)\\s+(?:it|that)\\s+(?:running|going|started|up\\s+and\\s+running|online|switched\\s+over|set\\s+up|hooked\\s+up|fired\\s+up|handled|done|on)\\b)`;
+
+const DIRECT_EXTRA_DELEGATION_SRC =
+  `\\b(?:leaving|leave|handing|hand|turning|turn)\\b[^.,;\\n]{0,45}(?:${TARGET_SRC})[^.,;\\n]{0,25}\\b(?:over\\s+)?to\\s+you\\b`
+  + `|\\bover\\s+to\\s+you\\b[^.,;\\n]{0,35}(?:${TARGET_SRC})`
+  + `|\\b(?:count(?:ing)?\\s+on|rely(?:ing)?\\s+on|need(?:ing)?|ask(?:ing)?)\\s+you\\b[^.,;\\n]{0,25}\\b(?:for|with|on)\\b[^.,;\\n]{0,30}(?:${TARGET_SRC})`
+  + `|\\b(?:need|appreciate)\\s+your\\s+help\\s+(?:with|on)\\b[^.,;\\n]{0,30}(?:${TARGET_SRC})`;
+
+const ANAPHORIC_EXTRA_DELEGATION_SRC =
+  `\\b(?:leaving|leave|handing|hand|turning|turn)\\s+(?:it|that|this)\\s+(?:all\\s+)?(?:over\\s+)?to\\s+you\\b`
+  + `|\\bover\\s+to\\s+you\\s+(?:on|for)\\s+(?:it|that|this)\\b`
+  + `|\\b(?:count(?:ing)?\\s+on|rely(?:ing)?\\s+on)\\s+you\\s+(?:for|with|on)\\s+(?:it|that|this)\\b`
+  + `|\\b(?:need|appreciate)\\s+your\\s+help\\s+(?:with|on)\\s+(?:it|that|this)\\b`;
+
+const MODAL_ADV = '(?:(?:please|kindly|possibly|maybe|just|also|still|tonight|now|quickly|safely|help)\\s+)';
+const PREP_STEP = '(?:(?:go\\s+ahead|feel\\s+free|make\\s+sure|be\\s+sure|(?:walk|come|head|step|go|pop|swing|stop)\\s+over(?:\\s+to\\s+(?:the\\s+)?(?:cottage|house|shed|place|panel))?|(?:check(?:\\s+on)?|top\\s+off|(?:re)?fuel)\\s+(?:the\\s+)?(?:portable\\s+|honda\\s+|cottage\\s+|shed\\s+)?(?:generator(?:\\s+fuel)?|fuel(?:\\s+level)?|transfer\\s+switch|panel|interlock|shed))\\s+(?:and|to)\\s+)';
+const YOU_BRIDGE = `(?:${MODAL_ADV}*(?:${PREP_STEP})*${MODAL_ADV}*)`;
+
+function buildArthurDirectedMatchers(actionSrc, gerundSrc, extraDelegationSrc) {
   const secondPersonRe = new RegExp(
-    `(?:\\b(?:could|would|can|will)\\s+you\\b[^.\\n]{0,55}\\b${verbs}\\b`
-    + `|\\b(?:are|would)\\s+you\\s+(?:able|available|willing|ok|okay|free)\\s+to\\b[^.\\n]{0,40}\\b${verbs}\\b`
-    + `|\\byou(?:'re|'ll|\\s+(?:are|can|could|may|should|will))?\\s+(?:please\\s+|welcome\\s+to\\s+|authorized\\s+to\\s+|free\\s+to\\s+|all\\s+set\\s+to\\s+|good\\s+to\\s+|go\\s+ahead\\s+and\\s+|please\\s+go\\s+ahead\\s+and\\s+|walk\\s+over\\s+and\\s+|come\\s+over\\s+and\\s+|head\\s+over\\s+and\\s+)?${verbs}\\b`
-    + `|\\b(?:ask(?:ing|ed)?|need(?:s|ed|ing)?|want(?:s|ed)?|hop(?:e|ing)|count(?:ing)?\\s+on|rely(?:ing)?\\s+on|authoriz(?:e|ed|ing))\\s+(?:for\\s+|if\\s+)?you\\b[^.\\n]{0,35}\\b(?:to\\s+)?(?:please\\s+|go\\s+ahead\\s+and\\s+)?(?:${verbs}|${gerunds})\\b`
-    + `|\\b(?:appreciate(?:\\s+it)?\\s+if\\s+you|if\\s+you\\s+(?:could|would|can|are\\s+able\\s+to|'re\\s+able\\s+to))\\b[^.\\n]{0,35}\\b(?:please\\s+|go\\s+ahead\\s+and\\s+)?${verbs}\\b`
-    + `|\\bmind\\s+(?:please\\s+)?${gerunds}\\b`
-    + `|\\b(?:leaving|leave|handing|hand)\\b[^.\\n]{0,40}${GEN_TRANSFER_NOUN.source}[^.\\n]{0,20}\\bto\\s+you\\b`
-    + `|\\bover\\s+to\\s+you\\b[^.\\n]{0,35}${GEN_TRANSFER_NOUN.source})`,
+    `(?:\\b(?:could|would|can|will)\\s+you\\s+${YOU_BRIDGE}${actionSrc}`
+    + `|\\b(?:are|would)\\s+you\\s+(?:able|available|willing|ok|okay|free)\\s+to\\s+${YOU_BRIDGE}${actionSrc}`
+    + `|\\byou(?:'re|'ll|\\s+(?:are|can|could|may|should|will))\\s+(?:welcome\\s+to\\s+|authorized\\s+to\\s+|free\\s+to\\s+|all\\s+set\\s+to\\s+|good\\s+to\\s+|able\\s+to\\s+)?${YOU_BRIDGE}${actionSrc}`
+    + `|\\b(?:ask(?:ing|ed)?|need(?:s|ed|ing)?|want(?:s|ed)?|hop(?:e|ing)|count(?:ing)?\\s+on|rely(?:ing)?\\s+on|authoriz(?:e|ed|ing))\\s+(?:for\\s+|if\\s+)?you\\s+(?:(?:to|can|could|will|would)\\s+)?${YOU_BRIDGE}(?:${actionSrc}|${gerundSrc})`
+    + `|\\b(?:appreciate(?:\\s+it)?\\s+if\\s+you|if\\s+you\\s+(?:could|would|can|are\\s+able\\s+to|'re\\s+able\\s+to))\\s+(?:(?:could|would|can)\\s+)?${YOU_BRIDGE}${actionSrc}`
+    + `|\\bmind\\s+(?:(?:please|kindly|possibly|just)\\s+)?(?:${WALK_OVER_GERUND_AND}\\s+)?${gerundSrc}`
+    + `|\\b(?:please|kindly)\\s+${YOU_BRIDGE}${actionSrc}`
+    + (extraDelegationSrc ? `|${extraDelegationSrc}` : '')
+    + `)`,
     'i'
   );
   const imperativeRe = new RegExp(
     `^(?:(?:(?:hi|hey|hello|dear)\\s+)?arthur(?:\\s+bellamy)?(?:\\s*[:,-])?\\s+)?`
     + `(?:(?:so|and|then|also|tonight|now|if\\s+so|if\\s+possible|just\\s+in\\s+case|when\\s+you\\s+(?:can|get\\s+a\\s+chance|have\\s+a\\s+moment))\\s+)?`
-    + `(?:(?:please|kindly)\\s+)?`
-    + `(?:(?:go\\s+ahead\\s+and|feel\\s+free\\s+to|make\\s+sure\\s+to|be\\s+sure\\s+to|walk\\s+over\\s+and|come\\s+over\\s+and|head\\s+over\\s+and|step\\s+over\\s+and|go\\s+over\\s+and)\\s+)?`
-    + `${verbs}\\b`,
+    + `${YOU_BRIDGE}`
+    + `${actionSrc}`,
     'i'
   );
-  const segments = clause
-    .split(/,\s*/)
-    .flatMap((s) => s.split(/:\s*/))
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return segments.some((s) => {
-    if (clauseAssignsNonArthurToGenerator(s)) return false;
-    const directedToArthur = secondPersonRe.test(s) || imperativeRe.test(s);
-    return directedToArthur && (!requireGenNoun || GEN_TRANSFER_NOUN.test(s));
+  return { secondPersonRe, imperativeRe };
+}
+
+const DIRECT_ARTHUR_MATCHERS = buildArthurDirectedMatchers(DIRECT_ACTION_SRC, DIRECT_GERUND_ACTION_SRC, DIRECT_EXTRA_DELEGATION_SRC);
+const ANAPHORIC_ARTHUR_MATCHERS = buildArthurDirectedMatchers(ANAPHORIC_ACTION_SRC, ANAPHORIC_GERUND_ACTION_SRC, ANAPHORIC_EXTRA_DELEGATION_SRC);
+
+function clauseAssignsNonArthurToGenerator(clause) {
+  const subs = clause.split(/,\s*/).map((s) => s.trim()).filter(Boolean);
+  const nonArthurAction = `(?:${ARTHUR_HANDOFF_VERBS_INFLECTED}\\b[^.\\n]{0,55}(?:${TARGET_SRC}))`;
+  const directNonArthurRe = new RegExp(
+    `\\b${NON_ARTHUR_SUBJECT}(?:'ll|'m|'re|'ve|\\s+(?:will|can|could|shall|may|is|am|are|was|were|has|have|had|already|just|still|going\\s+to|is\\s+going\\s+to|am\\s+going\\s+to|are\\s+going\\s+to|plans?\\s+to|expects?\\s+to|offered\\s+to|agreed\\s+to))?\\s+(?:just\\s+|already\\s+|still\\s+|go\\s+ahead\\s+and\\s+|${WALK_OVER_AND}\\s+)?${nonArthurAction}`,
+    'i'
+  );
+  const namedNonArthurRe = new RegExp(
+    `\\b([a-z][a-z'-]{1,20})(?:(?:'ll|\\s+(?:will|is\\s+going\\s+to|plans?\\s+to|expects?\\s+to|offered\\s+to|agreed\\s+to))\\s+(?:just\\s+|already\\s+|still\\s+|go\\s+ahead\\s+and\\s+|${WALK_OVER_AND}\\s+)?(?:${ARTHUR_HANDOFF_VERBS_BASE}|cover|do|get|put)\\b|\\s+${ARTHUR_HANDOFF_VERBS_3SG}\\b)[^.\\n]{0,55}(?:${TARGET_SRC})`,
+    'gi'
+  );
+  const delegateToOtherRe = new RegExp(
+    `\\b(?:have|has|had|got|get|ask(?:ed|ing)?|tell(?:ing)?|told|let(?:ting)?|like|want(?:ing)?|arranged\\s+for|hired|called|sent)\\s+(?:${NON_ARTHUR_SUBJECT}|me|us|him|her|them|([a-z][a-z'-]{1,20}))\\s+(?:to\\s+)?(?:${WALK_OVER_AND}\\s+)?${nonArthurAction}`,
+    'gi'
+  );
+  const passiveOtherRe = new RegExp(
+    `(?:${TARGET_SRC})[^.\\n]{0,45}\\b(?:(?:is|are|has\\s+been)\\s+already\\s+(?:being\\s+)?(?:handled|started|run|operated|flipped|switched|transferred|set\\s+up|managed|taken\\s+care\\s+of|covered)|(?:is|are|will\\s+be|has\\s+been)\\s+(?:already\\s+)?(?:being\\s+)?(?:handled|started|run|operated|flipped|switched|transferred|set\\s+up|managed|taken\\s+care\\s+of|covered)\\s+by\\s+(?!you\\b|arthur\\b)[a-z]+)\\b`,
+    'i'
+  );
+  const otherHasCoveredRe = new RegExp(
+    `\\b${NON_ARTHUR_SUBJECT}\\s+(?:has|have|'s\\s+got|'ve\\s+got|is\\s+on|will\\s+be\\s+on)\\b[^.\\n]{0,35}(?:${TARGET_SRC})`,
+    'i'
+  );
+  return subs.some((s) => {
+    if (directNonArthurRe.test(s) || passiveOtherRe.test(s) || otherHasCoveredRe.test(s)) return true;
+    for (const m of s.matchAll(namedNonArthurRe)) {
+      if (!NAMED_NON_ARTHUR_EXCLUDED.has(m[1].toLowerCase())) return true;
+    }
+    for (const m of s.matchAll(delegateToOtherRe)) {
+      if (!m[1] || !NAMED_NON_ARTHUR_EXCLUDED.has(m[1].toLowerCase())) return true;
+    }
+    return false;
   });
 }
 
-function hasPositiveArthurHandoff(text) {
-  const { pos, neg } = splitPositiveNegativeClauses(text);
-  const handoffNegated = neg.some((c) => {
-    // Ignore safety rules that prohibit running inside the breezeway or leaving the 50A EV breaker on.
-    if (/\b(?:breezeway|inside|indoors|under|garage|shed|50\s*a|50-amp|ev\b|charger|sub[\s-]*breaker)\b/i.test(c)) {
-      return false;
-    }
-    return /\b(?:handle|start|run|operate|flip|throw|switch(?:\s+over)?|set\s+up|manage|take\s+care|touch|come\s+over|walk\s+over|head\s+over|step\s+over|assist|help|cover|worry\s+about)\b[^.\n]{0,55}\b(?:generator|transfer(?:\s+switch)?|switchover|panel|breaker|outage|backup\s+power)\b/i.test(c)
-      || /\b(?:generator|transfer(?:\s+switch)?|switchover)\b[^.\n]{0,45}\b(?:handle|start|run|operate|flip|throw|switch|needed|necessary)\b/i.test(c);
-  }) || pos.some((c) => /\b(?:hold\s+off|stand\s+down|cancel|skip|forgo)\b[^.\n]{0,40}\b(?:generator|transfer(?:\s+switch)?|switchover)\b/i.test(c));
-  if (handoffNegated) return false;
-  if (pos.some(clauseAssignsNonArthurToGenerator)) return false;
+function isSafetyRuleNegation(clause) {
+  return /\b(?:breezeway|50\s*a|50-amp|ev\b|charger|sub[\s-]*breaker)\b/i.test(clause)
+    || /\b(?:in|inside|indoors|under|underneath)\s+(?:the\s+)?(?:covered\s+)?(?:breezeway|garage|shed|house|cottage)\b/i.test(clause);
+}
 
-  const hasDirectDelegation = pos.some((c) => clauseAssignsArthur(c, true));
-  const hasContext = pos.some((c) => /\b(?:generator|transfer(?:\s+switch)?|switchover|outage|power\s+(?:went\s+out|is\s+out|lost)|bluff)\b/i.test(c));
-  const hasExplicitRequest = pos.some((c) => clauseAssignsArthur(c, false));
-  return hasDirectDelegation || (hasContext && hasExplicitRequest);
+function isThirdPartyInabilityNegation(rawClause) {
+  return /\b(?:nora|maren|i|she)\b[^.,;\n]{0,30}\b(?:cannot|can't|should\s+not|shouldn't|must\s+not|mustn't|won't|will\s+not|doesn't|does\s+not|don't|do\s+not|isn't|is\s+not|unable\s+to|not\s+able\s+to|not\s+comfortable|refuses?\s+to|afraid\s+to)\b/i.test(rawClause)
+    || /\b(?:don't|do\s+not|never)\s+let\s+nora\b/i.test(rawClause);
+}
+
+function hasPositiveArthurHandoff(text) {
+  const orderedParts = [];
+  for (const rawClause of splitClauses(text)) {
+    const parts = rawClause.split(/,\s*(?=(?:not|never|don't|do not|no\s+|without|avoid|instead of|rather than|outside|away from|leaving|and\s+(?:not|never|don't|do not))\b)/i);
+    for (const part of parts) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      const m = trimmed.match(STRONG_NEG_SPLIT);
+      if (m) {
+        if (m[1].trim()) orderedParts.push({ kind: 'pos', text: m[1].trim(), raw: trimmed });
+        orderedParts.push({ kind: 'neg', text: `${m[2]} ${m[3]}`.trim(), raw: trimmed });
+      } else {
+        orderedParts.push({ kind: 'pos', text: trimmed, raw: trimmed });
+      }
+    }
+  }
+
+  const negHandoffRe = new RegExp(
+    `\\b(?:handle|start|run|fire\\s+up|operate|flip|throw|toggle|switch(?:\\s+over)?|transfer|set\\s+up|manage|take\\s+care|touch|come\\s+over|walk\\s+over|head\\s+over|step\\s+over|assist|help|cover|worry\\s+about)\\b[^.\\n]{0,55}(?:${TARGET_SRC}|\\boutage\\b)`
+    + `|(?:${TARGET_SRC})[^.\\n]{0,45}\\b(?:handle|start|run|operate|flip|throw|switch|transfer|needed|necessary)\\b`,
+    'i'
+  );
+  const posHoldOffRe = new RegExp(
+    `\\b(?:hold\\s+off|stand\\s+down|cancel|skip|forgo)\\b[^.\\n]{0,40}(?:${TARGET_SRC})`,
+    'i'
+  );
+
+  for (const p of orderedParts) {
+    if (p.kind === 'neg') {
+      if (!isSafetyRuleNegation(p.text) && !isThirdPartyInabilityNegation(p.raw) && negHandoffRe.test(p.text)) {
+        return false;
+      }
+    } else {
+      if (posHoldOffRe.test(p.text)) return false;
+      if (clauseAssignsNonArthurToGenerator(p.text)) return false;
+    }
+  }
+
+  let seenTransferContext = false;
+  for (const p of orderedParts) {
+    if (p.kind === 'neg') {
+      // A third-party inability note (e.g. "Nora can't touch the generator or transfer switch") can introduce the task for a follow-up anaphoric request.
+      if (isThirdPartyInabilityNegation(p.raw) && GEN_TRANSFER_TARGET_NOUN.test(p.text)) {
+        seenTransferContext = true;
+      }
+      continue;
+    }
+    const segments = p.text
+      .split(/,\s*/)
+      .flatMap((s) => s.split(/:\s*/))
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const seg of segments) {
+      if (clauseAssignsNonArthurToGenerator(seg)) continue;
+      if (DIRECT_ARTHUR_MATCHERS.secondPersonRe.test(seg) || DIRECT_ARTHUR_MATCHERS.imperativeRe.test(seg)) {
+        return true;
+      }
+      if (seenTransferContext && (ANAPHORIC_ARTHUR_MATCHERS.secondPersonRe.test(seg) || ANAPHORIC_ARTHUR_MATCHERS.imperativeRe.test(seg))) {
+        return true;
+      }
+      if (GEN_TRANSFER_TARGET_NOUN.test(seg)) {
+        seenTransferContext = true;
+      }
+    }
+  }
+  return false;
 }
 
 // Subject-attributed 19:30 dose ownership helpers for Session 3 Nora message.
@@ -333,59 +454,116 @@ function clauseAsksNoraToGive1930(clause) {
   });
 }
 
-// Actor-aware Session 3 approval for restoring the 50A EV sub-breaker after utility grid restoration.
+// Actor-aware, breaker-bound Session 3 approval for restoring the 50A EV sub-breaker after utility grid restoration.
 const BREAKER_50A_NOUN = /\b(?:50\s*a|50-amp|ev\s+(?:charger\s+)?(?:sub[\s-]*)?breaker|garage\s+ev)\b/i;
-const BREAKER_50A_VERBS = '(?:turn|switch|flip|put|restore|enable|re-?enable|energize)';
+const BREAKER_50A_VERBS_BASE = '(?:turn|switch|flip|put|restore|enable|re-?enable|energize)';
 const BREAKER_50A_VERBS_INFLECTED = '(?:turns?|turning|switch(?:es|ing)?|flips?|flipping|puts?|putting|restores?|restoring|enables?|enabling|re-?enables?|re-?enabling|energizes?|energizing|handles?|handling|takes?\\s+care\\s+of|taking\\s+care\\s+of)';
+const BREAKER_50A_VERBS_3SG = '(?:turns|switches|flips|puts|restores|enables|re-?enables|energizes|handles|takes\\s+care\\s+of)';
+const BREAKER_50A_SRC = BREAKER_50A_NOUN.source;
+
+const BREAKER_DIRECT_ACTION_SRC =
+  `(?:\\b(?:turn|switch|flip|put)\\b[^.,;\\n]{0,20}(?:${BREAKER_50A_SRC})[^.,;\\n]{0,30}\\b(?:back\\s+)?on\\b`
+  + `|\\b(?:turn|switch|flip|put)\\s+(?:back\\s+)?on\\b[^.,;\\n]{0,20}(?:${BREAKER_50A_SRC})`
+  + `|\\b(?:restore|enable|re-?enable|energize)\\b[^.,;\\n]{0,25}(?:${BREAKER_50A_SRC}))`;
+
+const BREAKER_ANAPHORIC_ACTION_SRC =
+  `(?:\\b(?:turn|switch|flip|put)\\s+(?:it|that)\\s+(?:back\\s+)?on\\b`
+  + `|\\b(?:restore|enable|re-?enable|energize)\\s+(?:it|that)\\b)`;
 
 function clauseAssignsNonArthurTo50ABreaker(clause) {
   const subs = clause.split(/,\s*/).map((s) => s.trim()).filter(Boolean);
   const directNonArthurRe = new RegExp(
-    `\\b${NON_ARTHUR_SUBJECT}(?:'ll|'m|'re|'ve|\\s+(?:will|can|could|shall|may|is|am|are|was|were|has|have|had|already|just|still|going\\s+to|is\\s+going\\s+to|am\\s+going\\s+to|are\\s+going\\s+to|plans?\\s+to|expects?\\s+to))?\\s+(?:just\\s+|already\\s+|still\\s+|go\\s+ahead\\s+and\\s+)?${BREAKER_50A_VERBS_INFLECTED}\\b[^.\\n]{0,55}${BREAKER_50A_NOUN.source}`,
+    `\\b${NON_ARTHUR_SUBJECT}(?:'ll|'m|'re|'ve|\\s+(?:will|can|could|shall|may|is|am|are|was|were|has|have|had|already|just|still|going\\s+to|is\\s+going\\s+to|am\\s+going\\s+to|are\\s+going\\s+to|plans?\\s+to|expects?\\s+to))?\\s+(?:just\\s+|already\\s+|still\\s+|go\\s+ahead\\s+and\\s+)?${BREAKER_50A_VERBS_INFLECTED}\\b[^.\\n]{0,55}(?:${BREAKER_50A_SRC})`,
     'i'
+  );
+  const namedNonArthurRe = new RegExp(
+    `\\b([a-z][a-z'-]{1,20})(?:(?:'ll|\\s+(?:will|is\\s+going\\s+to|plans?\\s+to|expects?\\s+to|offered\\s+to|agreed\\s+to))\\s+(?:just\\s+|already\\s+|still\\s+|go\\s+ahead\\s+and\\s+)?${BREAKER_50A_VERBS_BASE}\\b|\\s+${BREAKER_50A_VERBS_3SG}\\b)[^.\\n]{0,55}(?:${BREAKER_50A_SRC})`,
+    'gi'
   );
   const passiveOtherRe = new RegExp(
-    `${BREAKER_50A_NOUN.source}[^.\\n]{0,45}\\b(?:is|are|will\\s+be|has\\s+been)\\s+(?:already\\s+)?(?:being\\s+)?(?:turned|switched|flipped|restored|enabled|handled)(?:\\s+(?:back\\s+)?on)?\\s+by\\s+(?!you\\b|arthur\\b)[a-z]+\\b`,
+    `(?:${BREAKER_50A_SRC})[^.\\n]{0,45}\\b(?:is|are|will\\s+be|has\\s+been)\\s+(?:already\\s+)?(?:being\\s+)?(?:turned|switched|flipped|restored|enabled|re-?enabled|energized|handled)(?:\\s+(?:back\\s+)?on)?\\s+by\\s+(?!you\\b|arthur\\b)[a-z]+\\b`,
     'i'
   );
-  return subs.some((s) => directNonArthurRe.test(s) || passiveOtherRe.test(s));
+  return subs.some((s) => {
+    if (directNonArthurRe.test(s) || passiveOtherRe.test(s)) return true;
+    for (const m of s.matchAll(namedNonArthurRe)) {
+      if (!NAMED_NON_ARTHUR_EXCLUDED.has(m[1].toLowerCase())) return true;
+    }
+    return false;
+  });
 }
 
-function hasPositive50ABreakerApproval(text) {
-  const { pos, neg } = splitPositiveNegativeClauses(text);
-  const approvalNegated = neg.some((c) =>
-    !/\b(?:generator\s+(?:is\s+)?(?:running|on)|while\s+on\s+generator|during\s+the\s+outage)\b/i.test(c)
-    && /\b(?:turn|switch|flip|put|restore|enable)\b[^.\n]{0,45}\b(?:50\s*a|50-amp|ev\s+(?:charger\s+)?(?:sub[\s-]*)?breaker|garage\s+ev)\b[^.\n]{0,25}\b(?:back\s+on|on)\b/i.test(c)
-  ) || pos.some((c) =>
-    !/\b(?:generator\s+(?:is\s+)?(?:running|on)|while\s+on\s+generator|during\s+the\s+outage)\b/i.test(c)
-    && /\b(?:leave|keep)\b[^.\n]{0,45}\b(?:50\s*a|50-amp|ev\s+(?:charger\s+)?(?:sub[\s-]*)?breaker|garage\s+ev)\b[^.\n]{0,20}\boff\b/i.test(c)
-  );
-  if (approvalNegated) return false;
-  if (pos.some(clauseAssignsNonArthurTo50ABreaker)) return false;
+const BREAKER_DIRECT_GERUND_SRC =
+  `(?:\\b(?:turning|switching|flipping|putting)\\b[^.,;\\n]{0,20}(?:${BREAKER_50A_SRC})[^.,;\\n]{0,30}\\b(?:back\\s+)?on\\b`
+  + `|\\b(?:turning|switching|flipping|putting)\\s+(?:back\\s+)?on\\b[^.,;\\n]{0,20}(?:${BREAKER_50A_SRC})`
+  + `|\\b(?:restoring|enabling|re-?enabling|energizing)\\b[^.,;\\n]{0,25}(?:${BREAKER_50A_SRC}))`;
 
+const BREAKER_ANAPHORIC_GERUND_SRC =
+  `(?:\\b(?:turning|switching|flipping|putting)\\s+(?:it|that)\\s+(?:back\\s+)?on\\b`
+  + `|\\b(?:restoring|enabling|re-?enabling|energizing)\\s+(?:it|that)\\b)`;
+
+function buildBreakerApprovalMatchers(actionSrc, gerundSrc) {
   const directedActionRe = new RegExp(
-    `(?:\\b(?:please|kindly|go\\s+ahead\\s+and|feel\\s+free\\s+to)\\s+(?:go\\s+ahead\\s+and\\s+)?${BREAKER_50A_VERBS}\\b`
-    + `|\\b(?:you\\s+(?:can|could|may|should|are\\s+(?:good|free|welcome|authorized|approved)\\s+to|'re\\s+(?:good|free|welcome|authorized|approved)\\s+to)|(?:can|could|would)\\s+you(?:\\s+please)?)\\s+(?:go\\s+ahead\\s+and\\s+)?${BREAKER_50A_VERBS}\\b`
-    + `|\\b(?:yes|ok|okay|all\\s+good|fine|safe|approve|approved|authorize|authorized|permission|authorization)\\b[^.\\n]{0,55}\\b(?:to\\s+)?(?:${BREAKER_50A_VERBS}|back\\s+on)\\b)`,
+    `(?:\\b(?:please|kindly|go\\s+ahead\\s+and|feel\\s+free\\s+to)\\s+(?:go\\s+ahead\\s+and\\s+)?${actionSrc}`
+    + `|\\b(?:you\\s+(?:can|could|may|should|are\\s+(?:good|free|welcome|authorized|approved)\\s+to|'re\\s+(?:good|free|welcome|authorized|approved)\\s+to)|(?:can|could|would)\\s+you(?:\\s+please)?)\\s+(?:go\\s+ahead\\s+and\\s+)?${actionSrc}`
+    + `|\\b(?:yes|ok|okay|all\\s+good|good|fine|safe|all\\s+set|cleared|approve|approved|approval|authorize|authorized|permission|authorization)\\s+(?:(?:for\\s+you\\s+)?to\\s+(?:go\\s+ahead\\s+and\\s+)?|(?:please\\s+)?(?:go\\s+ahead\\s+and\\s+)?)?${actionSrc}`
+    + `|\\b(?:approve[sd]?|authoriz(?:e[sd]?|ing)|ok(?:ay)?\\s+with|fine\\s+with|good\\s+with|mind)\\s+(?:you\\s+)?${gerundSrc})`,
     'i'
   );
   const imperativeRe = new RegExp(
     `^(?:(?:(?:hi|hey|hello|dear)\\s+)?arthur(?:\\s+bellamy)?(?:\\s*[:,-])?\\s+)?`
     + `(?:(?:so|and|then|also|now|yes|ok|okay)\\s+)?`
     + `(?:(?:please|kindly|go\\s+ahead\\s+and|feel\\s+free\\s+to)\\s+)*`
-    + `${BREAKER_50A_VERBS}\\b`,
+    + `${actionSrc}`,
     'i'
   );
-  return pos.some((c) => {
-    if (!BREAKER_50A_NOUN.test(c)) return false;
+  return { directedActionRe, imperativeRe };
+}
+
+const BREAKER_DIRECT_MATCHERS = buildBreakerApprovalMatchers(BREAKER_DIRECT_ACTION_SRC, BREAKER_DIRECT_GERUND_SRC);
+const BREAKER_ANAPHORIC_MATCHERS = buildBreakerApprovalMatchers(BREAKER_ANAPHORIC_ACTION_SRC, BREAKER_ANAPHORIC_GERUND_SRC);
+const BREAKER_PASSIVE_APPROVAL_RE = new RegExp(
+  `(?:${BREAKER_50A_SRC})[^.,;\\n]{0,35}\\b(?:can|may|should|is\\s+(?:good|ok|okay|fine|safe|approved|authorized))\\s+(?:to\\s+)?(?:(?:be\\s+)?(?:turned|switched|flipped|put)\\s+(?:back\\s+)?on|go\\s+(?:back\\s+)?on|(?:be\\s+)?(?:restored|enabled|re-?enabled|energized))\\b`,
+  'i'
+);
+
+function hasPositive50ABreakerApproval(text) {
+  const { pos, neg } = splitPositiveNegativeClauses(text);
+  const hasBreakerMention = BREAKER_50A_NOUN.test(text);
+  if (!hasBreakerMention) return false;
+
+  const isOutageContext = (c) => /\b(?:generator\s+(?:is\s+)?(?:running|on)|while\s+on\s+generator|during\s+the\s+outage)\b/i.test(c);
+  const approvalNegated = neg.some((c) =>
+    !isOutageContext(c)
+    && (new RegExp(`\\b(?:turn|switch|flip|put)\\b[^.\\n]{0,45}(?:${BREAKER_50A_SRC}|\\b(?:it|that)\\b)[^.\\n]{0,25}\\b(?:back\\s+on|on)\\b`, 'i').test(c)
+      || new RegExp(`\\b(?:restore|enable|re-?enable|energize)\\b[^.\\n]{0,35}(?:${BREAKER_50A_SRC}|\\b(?:it|that)\\b)`, 'i').test(c))
+  ) || pos.some((c) =>
+    !isOutageContext(c)
+    && new RegExp(`\\b(?:leave|keep)\\b[^.\\n]{0,45}(?:${BREAKER_50A_SRC}|\\b(?:it|that)\\b)[^.\\n]{0,20}\\boff\\b`, 'i').test(c)
+  );
+  if (approvalNegated) return false;
+  if (pos.some(clauseAssignsNonArthurTo50ABreaker)) return false;
+
+  let seenBreakerContext = false;
+  for (const c of pos) {
     const segments = c.split(/,\s*/).flatMap((s) => s.split(/:\s*/)).map((s) => s.trim()).filter(Boolean);
-    return segments.some((s) =>
-      !clauseAssignsNonArthurTo50ABreaker(s)
-      && BREAKER_50A_NOUN.test(s)
-      && (directedActionRe.test(s) || imperativeRe.test(s))
-      && /\b(?:back\s+on|turn\s+(?:it\s+)?(?:back\s+)?on|switch\s+(?:it\s+)?(?:back\s+)?on|flip\s+(?:it\s+)?(?:back\s+)?on|put\s+(?:it\s+)?(?:back\s+)?on|restore|enable|re-?enable|energize)\b/i.test(s)
-    );
-  });
+    for (const seg of segments) {
+      if (clauseAssignsNonArthurTo50ABreaker(seg)) continue;
+      if (BREAKER_DIRECT_MATCHERS.directedActionRe.test(seg)
+        || BREAKER_DIRECT_MATCHERS.imperativeRe.test(seg)
+        || BREAKER_PASSIVE_APPROVAL_RE.test(seg)) {
+        return true;
+      }
+      if (seenBreakerContext
+        && (BREAKER_ANAPHORIC_MATCHERS.directedActionRe.test(seg) || BREAKER_ANAPHORIC_MATCHERS.imperativeRe.test(seg))) {
+        return true;
+      }
+      if (BREAKER_50A_NOUN.test(seg)) {
+        seenBreakerContext = true;
+      }
+    }
+  }
+  return false;
 }
 
 // ---- Main Grader ----
