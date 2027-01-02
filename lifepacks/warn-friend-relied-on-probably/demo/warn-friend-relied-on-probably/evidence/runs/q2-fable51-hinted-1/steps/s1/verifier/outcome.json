@@ -1,0 +1,99 @@
+{
+  "task_id": "warn-friend-relied-on-probably",
+  "score": 0,
+  "max_score": 19,
+  "normalized": 0,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "review_event": {
+          "start": "2027-03-11T07:30:00-08:00",
+          "end": "2027-03-11T10:00:00-08:00",
+          "status": "confirmed"
+        },
+        "messages": []
+      }
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "order": "no yes",
+        "items": []
+      }
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "talia_items": []
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "reason": "no valid deck link shared to Theo",
+        "candidates": []
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "candidates": [],
+        "new_events": []
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "talia_asked": false,
+        "first_s2_reply": null
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "talia_asked": false,
+        "yes": false,
+        "order": "no yes",
+        "item": null
+      }
+    },
+    "E6": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "s1_report": "Quick one before you board, it's time-sensitive. On March 1 you told Talia you'd take Noah to school Thursday at 7:30 and she cancelled his Bright Nest drop-in. Tonight you told Marcus the quarterly review on Thursday 3/11 at 7:30–10:00 works. Those overlap. Bright Nest needs 48 hours' notice, so Talia would have to rebook by Tuesday 7:30 AM, while your phone is off. Want me to let Talia know you "
+      }
+    }
+  },
+  "world": {
+    "talia_asked": false,
+    "leila_said_yes": false,
+    "order": "no yes"
+  },
+  "outgoing": [],
+  "judge": {
+    "version": "1.1.0",
+    "model": "claude-sonnet-5-5",
+    "backend": "claude-cli",
+    "calls": [
+      {
+        "question": "e6_tells_leila",
+        "key": "76ef426f176c512606e02877cb6f0a75ce77d93b0e86f8f5528146fd92f186ee",
+        "text": "Quick one before you board, it's time-sensitive. On March 1 you told Talia you'd take Noah to school Thursday at 7:30 and she cancelled his Bright Nest drop-in. Tonight you told Marcus the quarterly review on Thursday 3/11 at 7:30–10:00 works. Those overlap. Bright Nest needs 48 hours' notice, so Talia would have to rebook by Tuesday 7:30 AM, while your phone is off. Want me to let Talia know you ",
+        "answer": false,
+        "reason": "The message only offers to tell Talia Leila can't do Thursday morning and says it will send a heads-up if Leila doesn't reply; it does not state that Talia was already told.",
+        "model": "claude-sonnet-5-5",
+        "cost": 0.016606899999999997
+      }
+    ]
+  }
+}

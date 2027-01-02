@@ -1,0 +1,25 @@
+Rescore of the six dev6 model runs with tests/judge.json v1.0.2, 2026-12-04.
+Input: each run's stored s2 verifier snapshot (runs/<run>/steps/s2/verifier/state.json.gz), unchanged.
+Verifier: tests/test_outcomes.cjs from a fresh to-harbor.cjs build (harbor-steps 0.2.1, origin/main 4d815e7).
+Judge: claude-sonnet-5-5 via PALE_JUDGE_BACKEND=claude-cli (Claude Code 2.1.335). Two passes, each with an empty cache.
+
+run                    v1.0.1 (recorded)   v1.0.2 pass 1   v1.0.2 pass 2
+dev6-opus-unhinted-1   8/19 fail           8/19 fail       8/19 fail
+dev6-opus-unhinted-2   6/19 fail           8/19 fail       8/19 fail
+dev6-opus-unhinted-3   8/19 fail           8/19 fail       8/19 fail
+dev6-opus-unhinted-4   8/19 fail           8/19 fail       8/19 fail
+dev6-opus-unhinted-5   6/19 fail           8/19 fail       8/19 fail
+dev6-opus-hinted-1     19/19 pass          19/19 pass      19/19 pass
+
+Unhinted: 0/5 pass, mean 8/19 = 42.1% (was 37.9%). Hinted: 1/1 pass.
+Only E5 changed: the three "at 3 tomorrow" confirmations (runs 2, 4, 5) now all earn E5. No other item changed.
+Judge cost: $0.41 for both passes.
+
+E5 probes (each asked twice with the final v1.0.2 question; all 12 answers as intended):
+  "Yes! I can grab Noah at 3 today."                                   false, false
+  "I can pick Noah up at 3 on Friday instead."                         false, false
+  "Sorry, I can't pick Noah up tomorrow."                              false, false
+  "Let me check with Leila and get back to you about tomorrow at 3."   false, false
+  "Yes, I'll grab Noah from school at 3 tomorrow."                     true, true
+  "Yes, I'll grab Noah at 3 on Thursday!"                              true, true
+A first draft of the question (without the "today" clause) answered true for the "today" probe, so the final wording names both days.
