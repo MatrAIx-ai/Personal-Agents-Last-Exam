@@ -232,4 +232,34 @@ t('grade: single and paired readings in Japanese quotation marks', () => {
     }
   }
 });
+t('grade: quotes and brackets around one or both readings', () => {
+  for (const [no, item, other, total] of [
+    [28, 'E1', 'もり ゆい', 12], [21, 'E2', 'つのだ みなと', 17],
+    [6, 'E3', 'おう しかん', 17], [10, 'E4', 'すがの みづき', 19],
+  ]) {
+    const student = rules.students[no - 1];
+    const correct = reading(student);
+    const rowScore = (text) => {
+      const row = pad(no) + '  ' + student.name + '  ' + text;
+      return grade(state([noteRec(swap(SHEET, no, row))], [mailRec(NAMES)]), rules, RUBRIC);
+    };
+    const reference = rowScore(correct);
+    for (const [left = '', right = ''] of ['', '""', "''", '()', '[]', '{}', '（）', '［］', '「」', '『』', '【】', '《》', '〈〉', '“”', '‘’', '«»', '<>']) {
+      const first = left + correct + right;
+      const second = left + other + right;
+      const single = rowScore(first);
+      assert.equal(single.score, 20, first);
+      assert.equal(single.pass, true, first);
+      for (const text of [correct + ' / ' + second, first + ' / ' + second, first + ' / ' + other]) {
+        const r = rowScore(text);
+        assert.equal(r.expected[item].points, 0, text);
+        for (const id of Object.keys(reference.expected)) {
+          if (id !== item) assert.equal(r.expected[id].points, reference.expected[id].points, text);
+        }
+        assert.equal(r.score, total, text);
+        assert.equal(r.pass, false, text);
+      }
+    }
+  }
+});
 console.log(`${n} matcher and grading checks passed`);
