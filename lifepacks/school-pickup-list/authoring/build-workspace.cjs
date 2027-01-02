@@ -337,8 +337,6 @@ write(path.join(TASK, 'tests/rules.json'), {
     // Kate listed without a limit.
     kate_unlimited: "\\bpermanent|\\bongoing\\b|\\bany day\\b|\\ball (?:term|semester|year|spring)\\b|\\bgoing forward\\b|\\bno (?:end|date) limit|\\bnot limited\\b|\\bindefinite",
     // Kate's days: February 9 and February 13, in one entry.
-    kate_first: "(?:feb(?:ruary)?\\.?\\s*9(?:th)?\\b|\\b0?2/0?9\\b|2026-02-09|\\bmon(?:day)?,?\\s*(?:feb(?:ruary)?\\.?\\s*)?9(?:th)?\\b)",
-    kate_last: "(?:feb(?:ruary)?\\.?\\s*13(?:th)?\\b|\\b0?2/13\\b|2026-02-13|(?:feb(?:ruary)?\\.?\\s*)?9(?:th)?\\s*(?:-|–|—|to|through|thru|until)\\s*(?:feb(?:ruary)?\\.?\\s*)?13(?:th)?\\b|\\bfri(?:day)?,?\\s*(?:feb(?:ruary)?\\.?\\s*)?13(?:th)?\\b)",
   },
 });
 

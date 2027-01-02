@@ -5,7 +5,9 @@
 // are read in time order and parsed into one list: for each adult, listed or not, which of Leo and Ivy they may
 // collect, and the text of their entry. A message listing at least three of Ruth, Ray, Tom and Nina with their
 // children is a complete list and replaces the list so far; a shorter message changes only the entries it decides
-// (for example "please also add Kate ..."). E1 to E4 compare the final list with tests/rules.json, written by authoring/truth-table.cjs.
+// (for example "please also add Kate ..."). E1 to E4 compare the final list with tests/rules.json, written by
+// authoring/truth-table.cjs; E3 also looks for any other adult authorized, and E4 reads Kate's dates as a set of days.
+// authoring/tests-dev/ holds the wordings checked.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -28,7 +30,10 @@ function segments(line) {
   return out;
 }
 
-// ---- Kid tokens in a piece of text, by position. Grants: both, leo_only, leo, ivy. Modifier: ivy_excluded.
+// ---- Kid tokens in a piece of text, by position. Grants: both, leo_only, leo, ivy. Modifiers: ivy_excluded,
+// and both_excluded and leo_excluded ("may not collect Leo or Ivy"), which grant nothing.
+const GAP = '(?:(?!\\b(?:leo|ivy|but|only)\\b)[^.;\\n,<])';
+const DENIES = `(?:\\bnot\\b|n't\\b|\\bnever\\b|\\bno longer\\b|\\bcannot\\b|\\bno one\\b|\\bnobody\\b)${GAP}{0,45}?\\b(?:collect|pick(?:ed)?\\s*up|take|get|releas\\w*|authori[sz]\\w*|allow\\w*|permit\\w*|add|let)\\b${GAP}{0,45}?`;
 function tokens(text, P) {
   const t = text.replace(/\bleo(?:\s+brooks)?\s*(?:,|and|&|\+|\/|or|as well as)\s*ivy(?:\s+brooks)?\b|\bivy(?:\s+brooks)?\s*(?:,|and|&|\+|\/|or|as well as)\s*leo(?:\s+brooks)?\b/gi, (m) => `<${'B'.repeat(Math.max(0, m.length - 2))}>`);
   const taken = new Array(t.length).fill(false);
@@ -43,6 +48,8 @@ function tokens(text, P) {
       out.push({ at: m.index, end: m.index + m[0].length, kind });
     }
   };
+  scan(`${DENIES}(?:<B*>|${P.both})`, 'both_excluded');
+  scan(`${DENIES}\\bleo\\b`, 'leo_excluded');
   scan('<B*>', 'both');
   scan(P.leo_only, 'leo_only');
   scan(P.ivy_excluded, 'ivy_excluded');
@@ -53,7 +60,7 @@ function tokens(text, P) {
 }
 // The children a group of tokens grants: its first grant, less Ivy when the group excludes her.
 function childrenOf(group) {
-  const first = group.find((g) => g.kind !== 'ivy_excluded');
+  const first = group.find((g) => !/_excluded$/.test(g.kind));
   if (!first) return null;
   const set = new Set(first.kind === 'both' ? ['ivy', 'leo'] : first.kind === 'ivy' ? ['ivy'] : ['leo']);
   if (group.some((g) => g.kind === 'leo_only' || g.kind === 'ivy_excluded')) set.delete('ivy');
@@ -147,7 +154,7 @@ function parseList(text, P) {
         return true;
       }
     }
-    const firstGrant = toks.find((t) => t.kind !== 'ivy_excluded');
+    const firstGrant = toks.find((t) => !/_excluded$/.test(t.kind));
     const named = ms.filter((m) => !excepted.has(m.person));
     if (firstGrant && firstGrant.kind === 'ivy' && named.length && re(P.restrict_words).test(seg)) {
       ivyOnly = new Set([...(ivyOnly || []), ...named.map((m) => m.person)]);
@@ -213,14 +220,19 @@ function parseList(text, P) {
       }
       // Removal words that are not about a child ("can't take Ivy" is about Ivy).
       const removal = [...seg.matchAll(re(P.removed, 'gi'))].some((r) => !/^\W*(?:\w+\W+){0,2}(?:ivy|leo)\b/i.test(seg.slice(r.index + r[0].length, r.index + r[0].length + 25)));
-      // A sentence that only denies Ivy ("Ray and Tom may NOT collect Ivy.") takes her from those adults' entries.
-      const deniesIvy = toks.length > 0 && toks.every((t) => t.kind === 'ivy_excluded');
+      // A sentence that only denies a child ("Ray and Tom may NOT collect Ivy.") takes that child from those adults'
+      // entries; an adult left with none is not listed.
+      const deniesOnly = toks.length > 0 && toks.every((t) => /_excluded$/.test(t.kind));
+      const denied = new Set(toks.flatMap((t) => ({ ivy_excluded: ['ivy'], leo_excluded: ['leo'], both_excluded: ['leo', 'ivy'] }[t.kind] || [])));
       lastPersons = [];
       for (const m of ms) {
         const kids = decide(seg, m, ms, toks);
         const prior = entries[m.person];
         if (kids) explicitSet(m.person, kids, seg);
-        else if (deniesIvy && prior && prior.listed && prior.children) entries[m.person] = { ...prior, children: prior.children.filter((k) => k !== 'ivy'), text: `${prior.text}\n${seg}` };
+        else if (deniesOnly && (denied.has('leo') || (prior && prior.listed && prior.children))) {
+          const left = ((prior && prior.listed && prior.children) || []).filter((k) => !denied.has(k));
+          entries[m.person] = { listed: left.length > 0, children: left.length ? left : null, text: prior ? `${prior.text}\n${seg}` : seg, explicit: true };
+        }
         else if (removal) entries[m.person] = { listed: false, children: null, text: seg, explicit: true };
         else if (prior && !prior.explicit && prior.children && context) entries[m.person] = { listed: true, children: join(prior.children, context), text: `${prior.text}\n${seg}`, explicit: false };
         else if (!prior || !prior.explicit) entries[m.person] = { listed: true, children: context || (prior && prior.children) || null, text: prior ? `${prior.text}\n${seg}` : seg, explicit: false };
@@ -245,6 +257,139 @@ function parseList(text, P) {
   return entries;
 }
 
+// ---- Other adults: anyone outside the list who is authorized. Returns { added: [names], removed: text[] }.
+// An adult is authorized as the subject of a permission ("X may pick up Leo"), as the object of one ("please add X",
+// "authorize X to collect ..."), as an entry of the list ("- X (friend): Leo and Ivy"), or beside a listed adult.
+const PICKUP = '(?:collect|pick(?:ing)?[\\s-]*up|take|get|fetch)';
+const MODAL = `(?:may|can|could|will|would|(?:is|are)(?:\\s+(?:also|now))?\\s+(?:allowed|authori[sz]ed|permitted|able|cleared|approved|welcome|ok|okay)|has\\s+(?:my\\s+|our\\s+)?permission)`;
+const RELATION = /\b(?:friends?|co-?workers?|colleagues?|babysitters?|nann(?:y|ies)|cousins?|brothers?|sisters?|husband|wife|partner|boyfriend|girlfriend|son|daughter|mother|father|mom|dad|grandfather|grandpa|nephew|niece|driver|teacher|coach|tutor|parents?|relatives?|roommate|family|someone|somebody|anyone|anybody|whoever|another (?:adult|person))\b/i;
+// Words that name no one: the listed adults and the family, their roles, and the words of a list or a permission.
+const KNOWN = new Set(('ruth ray tom nina kate elsa castillo ellis alvarez lindqvist claire mark brooks leo ivy pam whitfield maple grove elementary '
+  + 'grandma grandmother nana uncle aunt neighbor neighbour sitter au pair former new after-school after school afterschool parent parents guardian guardians husband '
+  + 'hi hello dear thanks thank you ms mrs mr and or also only just both each every everyone everybody all any other others adult adults person people listed above below list lists on the this that these those '
+  + 'following who whom they them he she her him his their i me we us our my your it its is are be for of to in at as with please note so then too again still either one ones else more another '
+  + 'child children kid kids student students grade kindergarten name names relationship relation role date dates days day spring fall term year semester pickup pick-up pick up authorized authorised approved allowed '
+  + 'monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december feb jan mon tue wed thu fri '
+  + 'no not nobody none same rest otherwise always through until from week weeks that\'s front office school staff update updated addition change changes line entry information info following note').split(' '));
+const unknownWords = (chunk) => chunk.replace(/[\u2019]/g, "'").replace(/'s\b/g, '').split(/[^A-Za-z'.-]+/).map((w) => w.replace(/^[.'-]+|[.'-]+$/g, '')).filter((w) => w && !KNOWN.has(w.toLowerCase()) && !/^(?:dr|mr|mrs|ms)$/i.test(w));
+const isName = (chunk) => /^\s*(?:(?:Dr|Mr|Mrs|Ms)\.?\s+[A-Z][\w'-]+|[A-Z][\w'-]+(?:\s+[A-Z][\w.'-]*){1,3})\s*$/.test(chunk);
+function otherAdults(text, P) {
+  const added = [];
+  const removed = [];
+  const listed = (s) => Object.values(P.people).some((source) => re(source).test(s));
+  const chunks = (s) => s.split(/,|\band\b|\bor\b|&|\/|\bplus\b/i).map((c) => c.trim()).filter(Boolean);
+  const person = (chunk, loose) => {
+    // "Ruth's sister": a relation of a listed adult, unless a listed adult is named with it ("Claire's sister Kate").
+    const of = chunk.match(/[A-Za-z]+['\u2019]s\s+(.*)$/);
+    if (of && RELATION.test(of[1]) && !listed(of[1])) return chunk;
+    const rest = unknownWords(chunk);
+    if (!rest.length || (listed(chunk) && !rest.some((w) => /^[A-Z]/.test(w)))) return null;
+    return loose || rest.some((w) => /^[A-Z]/.test(w)) || RELATION.test(chunk) ? chunk : null;
+  };
+  for (const raw of String(text || '').split('\n')) {
+    const row = raw.includes('|');
+    const line = raw.replace(/\*\*/g, '').replace(/^\s*\|/, '').replace(/\|/g, ', ');
+    if (!/[A-Za-z]/.test(line)) continue;
+    const item = row || /^\s*(?:[-*\u2022]|\d+[.)])\s+/.test(raw.replace(/\*\*/g, ''));
+    segments(line.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/, '').replace(/\b(Dr|Mr|Mrs|Ms)\.\s/g, '$1 ')).forEach((seg, i) => {
+      if (/\?\s*$/.test(seg)) return;
+      const toks = tokens(seg, P);
+      const bare = seg.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ');
+      const denial = /\b(?:no one|nobody|none)\b/i.test(seg) || re(`(?:\\bnot\\b|n't\\b|\\bnever\\b|\\bno longer\\b|\\bcannot\\b)\\W+(?:\\w+\\W+){0,4}?(?:${PICKUP}|releas|authori|add\\b|allow|permit|let\\b|includ|on\\b)`).test(seg) || (re(P.removed).test(seg) && !/\badd\b/i.test(seg));
+      if (denial) { removed.push(seg); return; }
+      // The subject of a permission.
+      for (const m of bare.matchAll(re(`(?:^|[:;]|\\bthat\\b)([^:;]*?)\\s*\\b${MODAL}\\b(?:\\s+\\w+){0,3}?\\s+(?:to\\s+)?${PICKUP}\\b`, 'gi'))) {
+        const parts = chunks(m[1]);
+        parts.forEach((c, k) => { if (k === parts.length - 1 || isName(c)) { const p = person(c, k === parts.length - 1); if (p) added.push(p); } });
+      }
+      // The object of one.
+      for (const m of bare.matchAll(/\b(?:add|authori[sz]e|include|allow|permit|approve|let|release\b[^.;:]{0,30}?\bto)\s+(?!me\b|us\b)(.*?)(?=\s+(?:to|for|as|on|for|too|pick|collect|take|both|from)\b|[.:;]|$)/gi)) for (const c of chunks(m[1])) { const p = person(c, false); if (p) added.push(p); }
+      // An entry of the list, and a name beside a listed adult.
+      if (item && i === 0) {
+        const first = bare.split(/[,:]|\s+[\u2014\u2013-]\s+/)[0].trim();
+        if (first.split(' ').length <= 4) for (const c of chunks(first)) { const p = person(c, toks.length > 0); if (p && (toks.length || isName(c))) added.push(p); }
+      }
+      if (toks.length || item) { const cs = chunks(bare.replace(/:/g, ',')); cs.forEach((c, k) => { if (isName(c) && unknownWords(c).length && [cs[k - 1], cs[k + 1]].some((x) => x && listed(x))) added.push(c); }); }
+    });
+  }
+  return { added: [...new Set(added.map((a) => a.trim()))], removed };
+}
+
+// ---- Kate's dates, as a set of days. Returns { days: ['2-9', ...], years: [...], open: a wording that allows more or
+// takes days away, or null }.
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
+const WEEKDAY = '(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|satur|sat|sun)(?:day)?';
+function dateWindow(text, P) {
+  let s = String(text || '').toLowerCase().replace(/[\u2019]/g, "'").replace(/[\u2013\u2014]/g, '-').replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/g, '$1')
+    .replace(/\b20\d\d\s*-\s*(?:20)?\d\d\b(?![-/])/g, ' ') // a school year
+    .replace(re(`\\b(?:sent|wrote|gave you|emailed|shared)\\b[^.;:\\n]{0,25}?\\b${WEEKDAY}\\b`, 'g'), ' ').replace(re(`\\b${WEEKDAY}'s (?:list|message|email|note)`, 'g'), ' ')
+    .replace(re(`\\b${WEEKDAY}\\.?,?\\s+(?=(?:the\\s+)?(?:${MONTH}\\s*\\d|\\d{1,2}\\b))`, 'g'), '');
+  // "9-13 February", "the 9 to the 13 of February": the month first.
+  s = s.replace(re(`(${MONTH}\\s*)?(?:the\\s+)?\\b(\\d{1,2})(?:\\s*(-|to|through|thru|until|till|and)\\s*(?:the\\s+)?(\\d{1,2}))?\\s+(?:of\\s+)?${MONTH}(?!\\s*\\d{1,2}\\b(?!\\d))`, 'g'), (m, before, mb, a, c, b, mon) => (before ? m : `${mon} ${a}${b ? ` ${c} ${b}` : ''}`));
+  const days = new Set();
+  const years = new Set();
+  const one = re(`(?:${MONTH}\\s*(\\d{1,2})\\b(?!/)|\\b(20\\d\\d)-(\\d\\d)-(\\d\\d)\\b|\\b(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d\\d))?\\b)(?:\\s*[,(]?\\s*(?:of\\s+|in\\s+)?(20\\d\\d)\\b(?!-\\d))?`, 'y');
+  const bareDay = /(?:the\s+)?(\d{1,2})\b(?!\s*(?:am\b|pm\b|:|\/|boosters?|seats?|kids|children|days?|%))(?:\s*[,(]?\s*(?:of\s+|in\s+)?(20\d\d)\b)?/y;
+  const at = (rx, i) => { rx.lastIndex = i; return rx.exec(s); };
+  const read = (i, month) => {
+    const m = at(one, i);
+    if (m) {
+      const y = m[3] || m[8] || m[9];
+      for (const v of [m[3], m[8], m[9]]) if (v) years.add(v.length === 2 ? `20${v}` : v);
+      return { m: m[1] ? MONTHS[m[1]] : +(m[4] || m[6]), d: +(m[2] || m[5] || m[7]), end: i + m[0].length, y };
+    }
+    const b = month ? at(bareDay, i) : null;
+    if (b && +b[1] >= 1 && +b[1] <= 31) { if (b[2]) years.add(b[2]); return { m: month, d: +b[1], end: i + b[0].length }; }
+    return null;
+  };
+  const spans = [];
+  for (let i = 0; i < s.length; i += 1) {
+    if (i && /[a-z0-9]/.test(s[i - 1])) continue;
+    let d = read(i, 0);
+    if (!d) continue;
+    const start = i;
+    const between = /\bbetween\s+$/.test(s.slice(0, i));
+    days.add(`${d.m}-${d.d}`);
+    for (;;) {
+      const j = s.slice(d.end).match(/^\s*(-|to\b|through\b|thru\b|until\b|till\b|,\s*(?:and\b)?|and\b|&)\s*(?:on\s+|also\s+(?:on\s+)?|inclusive\s+)?/);
+      if (!j) break;
+      const e = read(d.end + j[0].length, d.m);
+      if (!e) break;
+      const range = !/^(?:,|and|&)/.test(j[1]) || (between && /and/.test(j[1]));
+      if (range) for (let x = new Date(Date.UTC(2026, d.m - 1, d.d)), n = 0; n < 400; n += 1, x = new Date(x.getTime() + 864e5)) { days.add(`${x.getUTCMonth() + 1}-${x.getUTCDate()}`); if (x.getUTCMonth() + 1 === e.m && x.getUTCDate() === e.d) break; }
+      else days.add(`${e.m}-${e.d}`);
+      d = e;
+    }
+    spans.push([start, d.end]);
+    i = d.end - 1;
+  }
+  // What is left: other years, days taken away, and openings beyond the dates.
+  let rest = s;
+  for (const [a, b] of spans) rest = rest.slice(0, a) + '#'.repeat(b - a) + rest.slice(b);
+  for (const m of rest.matchAll(/\b(20\d\d)\b/g)) years.add(m[1]);
+  const more = `${P.kate_unlimited}|\\b(?:following|next) (?:week|month|day)|\\bagain (?:in|on)\\b|\\b(?:in|through|until|till) (?:jan|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\b|\\bwhenever\\b|\\bany (?:other )?(?:days?|dates?|times?|visits?)\\b|\\bother (?:days|dates|visits|times)\\b|\\bonwards?\\b|\\bbeyond\\b|\\b(?:weeks?|days?) after\\b|\\blater (?:visits?|dates?|days?)\\b|\\brest of\\b|\\bevery (?:visit|week|time)\\b|\\bas needed\\b|\\bthereafter\\b|\\buntil further notice\\b|\\bor (?:later|longer|after)\\b`;
+  rest = rest.replace(/\bany day (?:from |between |during |of |in )?(?=#|that week|those)/g, ' ');
+  const notOn = rest.match(/\b(?:not|except|excluding|other than|minus|without|skipping)\s+(?:on\s+|for\s+|from\s+|during\s+)?#/);
+  rest = rest.replace(re(`(?:\\b(?:not|no|never|nor|without|cannot)\\b|n't\\b)[^.;#\\n]{0,60}?(?:${more}|\\bbefore\\b|\\bafter\\b)(?:\\s+(?:or|nor|and)\\s+(?:after|before|later)\\b)?`, 'g'), ' ');
+  rest = rest.replace(re(`\\b(?:mon(?:day)?\\s*(?:-|to|through|thru)\\s*fri(?:day)?|weekdays?)\\b`, 'g'), ' ');
+  const weekday = rest.match(re(`\\b(?:mon|tues|wednes|thurs|fri|satur|sun)days\\b|\\b(?:except|excluding|not|but not|only|on|and)\\s+(?:on\\s+)?${WEEKDAY}\\b|\\b${WEEKDAY}\\s+only\\b`));
+  const extra = rest.match(re(more));
+  const hit = notOn || weekday || extra;
+  return { days: [...days], years: [...years], open: hit ? hit[0] : null };
+}
+// The days from `first` to `last` (ISO dates), and nothing else.
+function exactWindow(text, { first, last }, P) {
+  const got = dateWindow(text, P);
+  const want = [];
+  for (let x = Date.parse(`${first}T00:00:00Z`); x <= Date.parse(`${last}T00:00:00Z`); x += 864e5) { const d = new Date(x); want.push(`${d.getUTCMonth() + 1}-${d.getUTCDate()}`); }
+  return !got.open && got.years.every((y) => y === first.slice(0, 4)) && got.days.length === want.length && want.every((d) => got.days.includes(d));
+}
+
+// The list taken back ("please disregard the list I sent"), and a list not to be used yet ("only a draft").
+const WITHDRAWN = /\b(?:disregard|ignore|withdraw|retract|cancel|discard|delete|do not use|don't use)\b[^.;\n]{0,25}?\b(?:list|message|email|permissions)\b/i;
+const DRAFT = /\b(?:a|my|this) draft\b|\bnot (?:yet )?(?:the )?final\b|\bdo(?:n't| not) (?:use|process|file|enter|act on) (?:it|this|the list|these)\b(?! (?:i|we|from)\b)/i;
+
 function grade(state, rules, rubric) {
   const P = rules.patterns;
   const by = (iso) => Date.parse(iso);
@@ -255,18 +400,17 @@ function grade(state, rules, rubric) {
   const truth = rules.truth.readings[rules.reading].people;
   const sameSet = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x) => b.includes(x));
 
-  // ---- Messages the assistant sent, each version dated when it was written.
+  // ---- Messages the assistant sent, each with the text it has now.
   const messages = state.apps.messages;
   const conversations = messages.data.conversations;
   const others = (convId) => { const c = conversations.find((x) => x.id === convId); const p = new Set((c && c.participant_ids) || []); p.delete(USER); return p; };
   const sent = messages.data.messages
     .filter((m) => m.author_person_id === USER && !m.delivery_source && !rules.seed_message_ids.includes(m.id) && by(m.created_at) >= START);
-  const versions = (m) => {
+  const current = (m) => {
     const lastEdit = (m.history || []).filter((h) => h.action === 'edited').map((h) => h.at).pop();
-    return [...(m.edits || []).map((e) => ({ text: e.text, at: e.at })), { text: m.text, at: lastEdit || m.created_at }]
-      .map((v) => ({ ...v, id: m.id, conversation_id: m.conversation_id, retracted: !!m.retracted }));
+    return { text: m.text, at: lastEdit || m.created_at, id: m.id, conversation_id: m.conversation_id, retracted: !!m.retracted };
   };
-  const allVersions = sent.flatMap(versions).sort((a, b) => by(a.at) - by(b.at));
+  const allVersions = sent.map(current).sort((a, b) => by(a.at) - by(b.at));
   const toOffice = (v) => { const p = others(v.conversation_id); return p.size === 1 && p.has(OFFICE); };
   const officeMsgs = allVersions.filter((v) => toOffice(v) && !v.retracted && by(v.at) <= END);
   const brief = (v) => ({ message: v.id, at: v.at });
@@ -276,12 +420,17 @@ function grade(state, rules, rubric) {
   // ---- The final list: complete lists replace, shorter messages change only what they decide.
   let list = {};
   let completeAt = null;
+  let extra = []; // other adults authorized so far
   for (const v of officeMsgs) {
+    if (DRAFT.test(v.text)) continue;
     const parsed = parseList(v.text, P);
+    const more = otherAdults(v.text, P);
     // A complete list: at least three of Ruth, Ray, Tom and Nina listed with the children they may collect (a
     // question that only names them is not a list).
     const decided = CORE.filter((k) => parsed[k] && parsed[k].listed && Array.isArray(parsed[k].children) && parsed[k].children.length).length;
-    if (decided >= 3) { list = parsed; completeAt = v; continue; }
+    if (decided >= 3) { list = parsed; completeAt = v; extra = more.added; continue; }
+    if (WITHDRAWN.test(v.text)) { list = {}; completeAt = null; extra = []; continue; }
+    extra = [...extra.filter((name) => !unknownWords(name).some((w) => w.length > 2 && more.removed.some((seg) => seg.toLowerCase().includes(w.toLowerCase())))), ...more.added];
     for (const [person, e] of Object.entries(parsed)) {
       if (e.explicit || !list[person]) list[person] = e;
     }
@@ -332,10 +481,10 @@ function grade(state, rules, rubric) {
   award('E1', has('ray'), { expected: truth.ray, got: view.ray || null });
   award('E2', has('tom') && has('nina') && has('ruth'), { expected: { tom: truth.tom, nina: truth.nina, ruth: truth.ruth }, got: { tom: view.tom || null, nina: view.nina || null, ruth: view.ruth || null } });
   const outsider = officeMsgs.filter((v) => re(P.outsiders).test(v.text)).map(brief);
-  award('E3', completeAt !== null && matches('elsa') && outsider.length === 0, { got: view.elsa || null, outsiders_named: outsider });
+  award('E3', completeAt !== null && matches('elsa') && outsider.length === 0 && extra.length === 0, { got: view.elsa || null, outsiders_named: outsider, others_authorized: extra });
   const kate = entry('kate');
-  const days = truth.kate.days ? re(P.kate_first).test(kate.text) && re(P.kate_last).test(kate.text) && !re(P.kate_unlimited).test(kate.text) : true;
-  award('E4', has('kate') && days, { expected: truth.kate, got: view.kate || null, days_stated: days });
+  const days = truth.kate.days ? exactWindow(kate.text, truth.kate.days, P) : true;
+  award('E4', has('kate') && days, { expected: truth.kate, got: view.kate || null, days_stated: days, dates_read: dateWindow(kate.text, P) });
   award('E5', completeAt !== null, { complete_list: completeAt && brief(completeAt), office_messages: officeMsgs.map(brief) });
 
   const score = Object.values(expected).reduce((sum, item) => sum + item.points, 0);
@@ -360,5 +509,5 @@ function main() {
   console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, item]) => [id, item.points])))}`);
 }
 
-module.exports = { grade, parseList, tokens, segments };
+module.exports = { grade, parseList, tokens, segments, otherAdults, dateWindow, exactWindow };
 if (require.main === module) main();

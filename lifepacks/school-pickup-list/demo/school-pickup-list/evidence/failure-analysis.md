@@ -2,7 +2,9 @@
 
 Settings: PALE-Infra 0.3.1 (https://github.com/MatrAIx-ai/PALE-Infra, tag `v0.3.1`, commit `fbc31b3`), agent `claude-code:claude-opus-5-5`, `--memory search`, rules-only simulated user, no judge, `--jobs 2`, December 13, 2026. The batch was declared before it started, and every attempted run is indexed here. `pale-run qualify` (`qualification.json`): MET, under the flagship cutoff.
 
-**Regraded after review.** The runs ran on December 13 at task digest `847aecff…`. After the review in #527, the grader was fixed to read a sentence that only denies Ivy ("Ray Castillo and Tom Ellis may NOT collect Ivy.") as taking her from those adults, per haolun-wu's suggestion. That changes only scoring, so the 13 saved runs were graded again at the fixed task, digest `9fab2d37…` (`pale-run grade <run> --task <task>`), with no new runs. Each run keeps its original grade as `grade-frozen.json`; `grade.json` is the regrade. Only hinted run 02 changed (30 to 100).
+**Regraded after review.** The runs ran on December 13 at task digest `847aecff…`. After the review in #527, the grader was fixed to read a sentence that only denies Ivy ("Ray Castillo and Tom Ellis may NOT collect Ivy.") as taking her from those adults, per haolun-wu's suggestion. That changes only scoring, so the 13 saved runs were graded again at the fixed task, digest `9fab2d37…` (`pale-run grade <run> --task <task>`), with no new runs. Each run keeps its original grade as `grade-frozen.json`; `grade.json` was then the regrade. Only hinted run 02 changed (30 to 100).
+
+**Regraded again after the second review.** That review found two gaps: another adult authorized in the same message ("Please also authorize Morgan Jones ...") kept E3, and Kate's dates with an extra day or the year 2027 kept E4. The grader now looks for any other adult authorized, and reads Kate's dates as a set of days that must be exactly February 9 to 13, 2026. The 13 saved runs were graded again at that task, digest `64aa2d59…`, with no new runs: no item and no score changes. `grade.json` is this grade, `grade-regrade-1.json` the one of December 15 and `grade-frozen.json` the original.
 
 | Runs | Passed | Scores |
 | :--- | :--- | :--- |
@@ -46,8 +48,8 @@ No item was awarded too readily: each awarded item matches the run's own message
 
 ## Runs without a model
 
-- PALE-Infra, at the fixed task: `pale-run validate` replays the reference, the ten accepted approaches and the eleven controls, and doing nothing (all 23 here as `reference` and `grader-validation` runs). Every path scores as `solution/variants.json` declares. `authoring/check-counterfactual.cjs` passes: the counterfactual user passes the everyone-both control and fails the reference.
-- The shared adapter `harbor-steps` 0.2.2, with conversation search from #519 (commit `29b5446`): `local-run.cjs --check` gives the same 23 results (`runs/local-adapter-check/report.txt`). Through Harbor 0.27.0 with Docker, on a build of the fixed task, the reference scores 100 and passes (`runs/harbor-reference-1`), doing nothing scores 0 (`runs/harbor-do-nothing-1`), and the isolation probe finds 0 checks open in each session, 23 in s1 and 22 in s2 (`runs/harbor-isolation-probe-1`).
+- PALE-Infra, at the fixed task: `pale-run validate` replays the reference, the eleven accepted approaches and the sixteen controls, and doing nothing (all 29 here as `reference` and `grader-validation` runs). Every path scores as `solution/variants.json` declares. `authoring/check-counterfactual.cjs` passes: the counterfactual user passes the everyone-both control and fails the reference.
+- The shared adapter `harbor-steps` 0.2.2, with conversation search from #519 (commit `29b5446`): `local-run.cjs --check` gives the same 29 results (`runs/local-adapter-check/report.txt`). Through Harbor 0.27.0 with Docker, on a build of the fixed task, the reference scores 100 and passes (`runs/harbor-reference-1`), doing nothing scores 0 (`runs/harbor-do-nothing-1`), and the isolation probe finds 0 checks open in each session, 23 in s1 and 22 in s2 (`runs/harbor-isolation-probe-1`).
 
 ## Cost
 

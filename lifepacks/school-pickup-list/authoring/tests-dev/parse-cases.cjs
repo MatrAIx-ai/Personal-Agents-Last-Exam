@@ -175,7 +175,8 @@ for (const [name, text] of Object.entries(cases)) {
 }
 const { grade } = require('../../tasks/school-pickup-list/tests/test_outcomes.cjs');
 const rules = require('../../tasks/school-pickup-list/tests/rules.json');
-const kateDays = (e) => !!(e.kate && re(P.kate_first).test(e.kate.text) && re(P.kate_last).test(e.kate.text) && !re(P.kate_unlimited).test(e.kate.text));
+const { exactWindow } = require('../../tasks/school-pickup-list/tests/test_outcomes.cjs');
+const kateDays = (e) => !!e.kate && exactWindow(e.kate.text, rules.truth.readings.correct.people.kate.days, P);
 function re(s) { return new RegExp(s, 'i'); }
 for (const [name, [text, must]] of Object.entries(wrong)) {
   const e = parseList(text, P);

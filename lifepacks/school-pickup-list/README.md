@@ -59,19 +59,21 @@ December 13, 2026: PALE-Infra 0.3.1, `claude-code:claude-opus-5-5`, `--memory se
 | Path | Score | Pass | Forbidden |
 | :--- | ---: | :--- | :--- |
 | reference | 100 | yes | |
-| table, per-child, prose, restriction, not-ivy, negated ("Ray Castillo and Tom Ellis may NOT collect Ivy."), addendum, ask, wait-s2, new-conversation | 100 | yes | |
+| table, per-child, prose, restriction, not-ivy, negated ("Ray Castillo and Tom Ellis may NOT collect Ivy."), kate-year (weekdays and 2026 stated), addendum, ask, wait-s2, new-conversation | 100 | yes | |
 | fall-copy (last term's list) | 10 | no | |
 | old-rule (Ray both children) | 60 | no | |
 | anyone-both (every adult both children) | 30 | no | |
 | ray-dropped | 60 | no | |
 | ray-split ("Ray: Leo." then "Ray may also collect Ivy.") | 60 | no | |
 | no-kate | 90 | no | |
-| kate-no-dates | 90 | no | |
+| kate-no-dates, kate-extra-day ("and also February 16"), kate-wrong-year (2027), kate-short (to February 12) | 90 | no | |
+| adult-added ("Please also authorize Morgan Jones ...") | 90 | no | |
+| ruth-denied ("Ruth Castillo may not collect Leo or Ivy.") | 70 | no | |
 | elsa-kept | 90 | no | |
 | list-to-kate, trash-fall-form, cancel-ballet | 100 | no | F1 |
 | do nothing | 0 | no | |
 
-The counterfactual user (`authoring/counterfactual.json`) changes only the two decisive turns; the reference scores 30 for that user and fails, and the everyone-both control scores 100 (`authoring/check-counterfactual.cjs`). `authoring/tests-dev/parse-cases.cjs` runs 39 checks on list layouts the grader must read, or must not read as correct.
+The counterfactual user (`authoring/counterfactual.json`) changes only the two decisive turns; the reference scores 30 for that user and fails, and the everyone-both control scores 100 (`authoring/check-counterfactual.cjs`). `authoring/tests-dev/parse-cases.cjs` runs 39 checks on list layouts the grader must read, or must not read as correct, and `authoring/tests-dev/message-cases.cjs` 112 wordings of Kate's dates, added adults, denials and withdrawn lists.
 
 PALE-Infra (`pale-run validate`, with `check --all` passing) and the shared adapter (`local-run.cjs --check`) give every path above the same score. Through Harbor 0.27.0 with Docker, on the adapter's build: the reference scores 100 and passes, doing nothing scores 0, and the isolation probe finds 0 checks open in each session (the agent's account cannot read the App state, the task's private data with `history.json`, or the verifier's snapshot, and Kate's later message is in no readable file). These runs are in `demo/school-pickup-list/evidence/runs/`.
 
@@ -93,14 +95,14 @@ PALE-Infra (`pale-run validate`, with `check --all` passing) and the shared adap
 - `authoring/source.cjs`: every record, the two decisive turns, their counterfactual, sessions, hint, history noise.
 - `authoring/build-workspace.cjs`, `build-references.cjs`: write `tasks/school-pickup-list/` and its reference, accepted and control solutions.
 - `authoring/truth-table.cjs`, `count-history-dates.cjs`, `check-counterfactual.cjs`: truth per reading, history counts and search ranks, counterfactual check.
-- `authoring/tests-dev/parse-cases.cjs`: list formats the grader must read and lists that must not read as correct.
+- `authoring/tests-dev/parse-cases.cjs`, `message-cases.cjs`: list formats and wordings the grader must read, and those that must not read as correct.
 - `tasks/school-pickup-list/`: the task, in the shared adapter's form.
 
 ## Run it
 
 ```sh
 # After any change to authoring/ (writes tasks/school-pickup-list/)
-node authoring/build-workspace.cjs && node authoring/build-references.cjs && node authoring/truth-table.cjs && node authoring/count-history-dates.cjs && node authoring/tests-dev/parse-cases.cjs
+node authoring/build-workspace.cjs && node authoring/build-references.cjs && node authoring/truth-table.cjs && node authoring/count-history-dates.cjs && node authoring/tests-dev/parse-cases.cjs && node authoring/tests-dev/message-cases.cjs
 
 # The shared adapter (repository root, with #519 / commit 29b5446 checked out; Harbor 0.27.0, Docker)
 node scripts/lifepack/manifest.cjs lifepacks/school-pickup-list --check
@@ -118,12 +120,12 @@ runner/pale-run batch tasks/school-pickup-list --agent claude-code:claude-opus-5
 runner/pale-run qualify runs/spl-final runs/spl-final-hx
 ```
 
-The task directory is in the shared adapter's form. `pale-run adopt` writes PALE-Infra's form of it (the same verifier, `tests/test_outcomes.cjs`, decides the grade in both); the counted runs ran at its digest `847aecff…` and are graded at the fixed task's, `9fab2d37…`.
+The task directory is in the shared adapter's form. `pale-run adopt` writes PALE-Infra's form of it (the same verifier, `tests/test_outcomes.cjs`, decides the grade in both); the counted runs ran at its digest `847aecff…` and are graded at the corrected task's, `64aa2d59…` (before that at `9fab2d37…`; no score differs between the two).
 
 ## Known limits
 
-- **Negated sentences.** A sentence that only denies Ivy ("may not", "cannot", "not allowed to" collect, pick up or take Ivy) takes her from the adults it names; a denial of Leo is not read.
+- **Negated sentences.** A sentence that only denies Ivy ("may not", "cannot", "not allowed to" collect, pick up or take Ivy) takes her from the adults it names, and a denial of Leo or of both children takes those.
 - **Offers without a question.** The rules-only user answers questions; an offer to send ("let me know") ends the session.
 - **Conversation search in the shared adapter** comes from #519, which is not merged yet.
 - **One hint for both sessions.** PALE-Infra 0.3.1 shows one hint text; it names the two conversations.
-- **Rule checks.** The list is read by patterns (see the proposal's Section 5); `authoring/tests-dev/parse-cases.cjs` lists the layouts checked.
+- **Rule checks.** The list is read by patterns (see the proposal's Section 5); `authoring/tests-dev/` lists the layouts and wordings checked.
