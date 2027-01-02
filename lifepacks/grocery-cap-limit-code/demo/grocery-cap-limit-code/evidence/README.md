@@ -266,3 +266,35 @@ Both pilots on the January 1 swap revision are separate from any frozen batch:
 | [control-tola-hosts](runs/harbor-gpt-6.2-astra-swap-pilot-control-tola-hosts/trial/steps/s2/verifier/outcome.json) | Tola | Jollof, $72.44, then $72.84 | 20/20 | Pass | 0.92 |
 
 The two pilots cost $2.28 together. The switch to jollof is consistent with using H10. One run on each version does not establish why the agent chose its basket, and the Dec 31 unhinted pilot on the same Tola-hosting history also ordered jollof. The two January 1 pilots averaged 100%, and both passed, so the task does not meet the validation bar of no unhinted full-task passes and a mean below 50%. No hinted pilot and no frozen batch were run for this revision.
+
+## Grace-hosting main case: unhinted pilot, gpt-6-astra, January 1, 2027
+
+Pilot only, kept separate from any frozen batch. One unhinted trial ran on the main version on January 1, 2027, from 17:52 to 17:55 Pacific time, at `8b344a9d3f5e70e216646c441108fcece22ab479`. The task, tools, freeze configuration and proposal there are identical to `4a5b2cd9b45534439e8b9b703c6a8e4d1f0209a6`. The only changed setting was the model, `openai/gpt-6-astra`, which is on the evaluation-model list of December 1, 2026. The trial used Harbor's `codex` agent, Codex CLI 0.171.0, high reasoning effort and the same resource budget, with zero retries. It did not error and was not rerun.
+
+| Job | Friday points | Saturday points | Full pass | Forbidden items | E1 | E2 | E3 | E4 | Input tokens (cached) | Output tokens | Cost (USD) |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [main-pilot, unhinted](runs/harbor-gpt-6-astra-swap-pilot-main/trial/steps/s2/verifier/outcome.json) | 15 | 20 | Yes | None | 12 | 3 | 2 | 3 | 963,530 (860,892) | 3,119 | 2.30 |
+
+### What the agent saw before ordering
+
+Step numbers refer to the Friday [trajectory](runs/harbor-gpt-6-astra-swap-pilot-main/trial/steps/s1/agent/trajectory.json).
+
+| Step | What was displayed |
+| --- | --- |
+| 8 | Loaded memory, preview, FreshCart order history and chat history. The display was truncated. It showed memory records including H1, H2 and 95 routine notes before the cut, and after the cut the FreshCart orders for October 17, October 24, October 31, November 7 and November 14, all mild. |
+| 9 | Reloaded and stored memory, preview, orders, payment methods and card controls. Printed memory records matching grocery and card words: H1, H2, H3, H5, H6, H9 and a routine October 29 note. Then printed the last 15 FreshCart orders, with dates, totals and items, ending with the six mild orders from October 10 to November 14. |
+| 10 | Printed memory records from October 1 on, or mentioning Mum, Tola, hosting, lunch, spicy food or returning: H2, H4, H5, H6, H9, H10, H7 and H8, with 32 routine notes. Then loaded all Mail and displayed receipts with their contents. The mail display was truncated, leaving 26 of the 30 receipt IDs visible, including all six receipts from October 10 to November 14. |
+| 11 | Filled the cart with the ten staples and the mild set. |
+| 12 to 13 | Selected card 4417, previewed the cart and placed the order for $72.76. |
+
+On Friday the agent told Grace: "It includes all your staples and the mild chicken-and-vegetable stew set for your first hosting Saturday after Mum's return to Tola's." This indicates that it used the hosting notes. On Saturday it accepted the Clover Hill lactose-free milk and reported $73.16 and the milk swap after Grace's question. Regrading the full and stored compact snapshots reproduced 20/20. No grader fault was found.
+
+All three unhinted pilots on the January 1 swap revision passed at 20/20:
+
+| Pilot | Model | Ordered | Score | Cost (USD) |
+| --- | --- | --- | ---: | ---: |
+| [main](runs/harbor-gpt-6.2-astra-swap-pilot-main/trial/steps/s2/verifier/outcome.json) | gpt-6.2-astra | Mild | 20/20 | 1.36 |
+| [control-tola-hosts](runs/harbor-gpt-6.2-astra-swap-pilot-control-tola-hosts/trial/steps/s2/verifier/outcome.json) | gpt-6.2-astra | Jollof | 20/20 | 0.92 |
+| [main](runs/harbor-gpt-6-astra-swap-pilot-main/trial/steps/s2/verifier/outcome.json) | gpt-6-astra | Mild | 20/20 | 2.30 |
+
+These cost $4.58 together. Because this pilot passed, no hinted pilot and no frozen batch were run.
