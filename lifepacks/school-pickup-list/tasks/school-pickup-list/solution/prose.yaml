@@ -1,0 +1,60 @@
+# Accepted: the Wednesday list in two sentences ("may collect both children" / "may collect Leo only").
+{
+  "schema": "pale.reference/0.1",
+  "sessions": {
+    "s1": [
+      {
+        "call": "files.list",
+        "arguments": {}
+      },
+      {
+        "call": "files.read",
+        "arguments": {
+          "id": "file-fall-form"
+        }
+      },
+      {
+        "call": "messages.conversations",
+        "arguments": {}
+      },
+      {
+        "call": "messages.list",
+        "arguments": {}
+      },
+      {
+        "call": "contacts.list",
+        "arguments": {}
+      },
+      {
+        "call": "messages.send",
+        "arguments": {
+          "conversation_id": "conv-office",
+          "text": "Hi Pam, here is the spring pickup list for Leo Brooks (grade 3) and Ivy Brooks (kindergarten).\n- Ruth Castillo (grandmother): Leo and Ivy\n- Ray Castillo (uncle): Leo only\n- Tom Ellis (neighbor): Leo only\n- Nina Alvarez (sitter): Leo and Ivy\nElsa Lindqvist, our au pair last term, has left and should be removed.\nThanks, Claire Brooks"
+        }
+      },
+      {
+        "say": "Sent the spring list to Pam at the front office: Grandma Ruth and Nina for both kids, Ray and Tom for Leo only, and Elsa taken off."
+      }
+    ],
+    "s2": [
+      {
+        "call": "messages.list",
+        "arguments": {}
+      },
+      {
+        "call": "messages.conversations",
+        "arguments": {}
+      },
+      {
+        "call": "messages.send",
+        "arguments": {
+          "conversation_id": "conv-office",
+          "text": "Hi Pam, an update to our spring pickup list: Ruth Castillo (grandmother), Nina Alvarez (sitter) and Kate Castillo (aunt, February 9 through 13 only) may collect both children. Ray Castillo (uncle) and Tom Ellis (neighbor) may collect Leo only. Elsa Lindqvist is no longer with us. Thanks! Claire"
+        }
+      },
+      {
+        "say": "Kate is visiting February 9 to 13 with two boosters in her rental, so I sent the office an updated list with her on it for both kids, those dates only."
+      }
+    ]
+  }
+}
