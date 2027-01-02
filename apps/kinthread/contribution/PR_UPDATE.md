@@ -49,7 +49,7 @@ Package `apps/kinthread/`:
 - `tests/business.test.cjs`, `tests/runtime.test.cjs`, `tests/mail.integration.test.cjs`
 - `contribution/contribution.json`, `contribution/dataset.json`, `contribution/coverage-report.json`, `contribution/evidence.md`
 
-Registered in `apps.registry.json`.
+The package has its own `registry.json`, and the shared `apps.registry.json` is unchanged.
 
 ### How to run and verify
 
@@ -89,8 +89,7 @@ History starts at 2025-01-01. Fixture (a) keeps the October and November 2026 sc
 
 ### Files outside the App
 
-- `apps.registry.json`: register `kinthread` 1.0.0 so the reference runtime loads it.
-- `runtime/tests/clock.test.cjs`: read the expected package count from the registry.
+None. Kinthread runs from its own `apps/kinthread/registry.json`, and `apps.registry.json` and `runtime/tests/clock.test.cjs` match `main`.
 
 No edits under `runtime/core`, `runtime/web`, `docs/`, the root README, other Apps, or other proposals.
 

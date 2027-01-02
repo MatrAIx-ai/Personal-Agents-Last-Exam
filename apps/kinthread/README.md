@@ -168,6 +168,6 @@ npm run app:verify -- --app apps/kinthread --output .artifacts/kinthread.json
 node --test runtime/tests/clock.test.cjs
 ```
 
-The App’s own `npm test` runs business, runtime and real-router Mail tests. It creates a disposable registry containing Kinthread 1.0.0, Messages 1.0.0 and Mail 1.3.0. The router resolves packages relative to its installation, so its test installation shares that temporary root.
+The package registry is `apps/kinthread/registry.json`. The demo launcher and the package tests build their own registries, so the shared `apps.registry.json` and the runtime stay unchanged. The App’s own `npm test` runs business, runtime and real-router Mail tests. It creates a disposable registry containing Kinthread 1.0.0, Messages 1.0.0 and Mail 1.3.0. The router resolves packages relative to its installation, so its test installation shares that temporary root.
 
 An exported copy can use the repository layout or set the following variables to absolute directory paths before running `npm test` from Kinthread. `PALE_RUNTIME_ROOT` selects the pinned runtime (1.6.0), `PALE_MESSAGES_ROOT` selects Messages and `PALE_MAIL_ROOT` selects Mail. The defaults relative to the App directory are `../../runtime`, `../messages` and `../../examples/apps/mail`.

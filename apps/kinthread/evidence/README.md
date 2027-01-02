@@ -30,3 +30,12 @@ The Kinthread side of every reachable page is measured at 1440 x 900 and 1280 x 
 | Care note | Group description editor | N/A, signed-in page |
 | Checklist | None | N/A, WhatsApp Web has no checklist page |
 | Account settings | Settings, Account | N/A, signed-in page |
+
+## Data evidence (#531 / #633 checker)
+
+The public calendar kinds are real, and the group records are private and synthetic. [record-kinds.md](data/record-kinds.md) lists each kind with its counts, sources and selection. Checked with `check_real_data.py` from `main`: PASS. The calendar is 314 of 314 real, and the groups are synthetic.
+
+- Manifest: [real-data.json](data/real-data.json)
+- Labels: [labels.json](data/labels.json)
+- Report: [real-data-report.html](data/real-data-report.html) · [real-data-report.md](data/real-data-report.md) · [real-data-check.json](data/real-data-check.json)
+- Drawn examples: [data/examples/](data/examples/)

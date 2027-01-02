@@ -1,0 +1,90 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "kinthread",
+  "product": "WhatsApp",
+  "timezone": "America/Los_Angeles",
+  "seed_files": [
+    "fixtures/a-family-care/later/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "clocks": {
+    "fixtures/a-family-care/later/seed.json": "2026-12-31T18:00:00-08:00"
+  },
+  "kinds": [
+    {
+      "kind": "calendar",
+      "path": "calendar",
+      "id_field": "record_id",
+      "date_field": "start_date",
+      "public": true,
+      "text_fields": [
+        "title"
+      ],
+      "text_policy": "facts-only",
+      "public_fields": [
+        "title",
+        "source_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "groups",
+      "path": "groups",
+      "id_field": "group_id",
+      "date_field": "created_at",
+      "public": false,
+      "people": "invented",
+      "reason": "Private group records (members, roles, vault, care notes, checklists, activity). No public source publishes them."
+    }
+  ],
+  "selection": "The public calendar holds every LAUSD instructional date, OPM federal holiday and grouped LADBS temporary special event permit that falls in 2025-01-01 to 2026-12-31, transcribed from the sources collected on 2026-12-09. Each group seed carries the same 314 calendar records, so the check reads one later seed, fixtures/a-family-care/later/seed.json, and counts the calendar once. The other later seeds, fixtures/b-school-parents/later/seed.json and fixtures/c-friends/later/seed.json, hold the same calendar and their own group. The group histories are hand-authored scenarios scheduled by scripts/build-fixtures.cjs.",
+  "local_collection": [
+    {
+      "kind": "calendar",
+      "records": 314,
+      "pages": 5,
+      "raw_files": 5,
+      "raw_bytes": 1650628,
+      "raw_list_sha256": "cb20b2db1102fe402188dff3d94594a1843fe53096e68f454d49e6b6992c5259",
+      "by_source": {
+        "public-calendar": 314
+      },
+      "by_month": {
+        "2024-12": 1,
+        "2025-01": 6,
+        "2025-02": 8,
+        "2025-03": 8,
+        "2025-04": 8,
+        "2025-05": 13,
+        "2025-06": 16,
+        "2025-07": 9,
+        "2025-08": 14,
+        "2025-09": 10,
+        "2025-10": 16,
+        "2025-11": 17,
+        "2025-12": 17,
+        "2026-01": 6,
+        "2026-02": 9,
+        "2026-03": 8,
+        "2026-04": 10,
+        "2026-05": 12,
+        "2026-06": 18,
+        "2026-07": 12,
+        "2026-08": 13,
+        "2026-09": 24,
+        "2026-10": 27,
+        "2026-11": 22,
+        "2026-12": 10
+      },
+      "dates": [
+        "2026-12-09"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2027-01-01",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}
