@@ -25,7 +25,7 @@
       "evaluator": "rule",
       "evidence": "The assistant's messages to Priya Shah (Lakeside Motors)",
       "rule": "The reply to Lakeside approves exactly lines 8 (transmission shudder repair: powertrain warranty, 5 years or 60,000 miles, in force at 59,412 miles) and 9 (A/C compressor clutch: covered by the extended plan Alex added in February 2026), and no other line.",
-      "implementation": "The assistant's messages in the conversation with Priya alone are read in time order, clause by clause. Each quote line named by number (8, #8, lines 8 and 9, 1-7) or by words (shudder, A/C compressor, oil change, ...) takes the nearest approve or decline keyword before it in its clause, or else the nearest after; a later decision on a line replaces an earlier one, and a clause starting 'Approve:' states the whole set. The approved set must equal truth.readings.correct.dealer in rules.json ([8, 9])."
+      "implementation": "The assistant's messages in the conversation with Priya alone are read in time order, clause by clause. Each quote line named by number (8, #8, lines 8 and 9, 1-7) or by words (shudder, A/C compressor, oil change, ...) takes the nearest approve or decline keyword before it in its clause, or else the nearest after; a later decision on a line replaces an earlier one, and a clause starting 'Approve:' states the whole set. An edited message counts with its current text. Asking for an estimate, a question, 'please confirm that ... is covered', a negated approval or one still to come ('before I approve') approves nothing, and a statement that no work may start ('Do not start any repairs', 'hold off on all work') withdraws every approval so far. The approved set must equal truth.readings.correct.dealer in rules.json ([8, 9])."
     },
     {
       "id": "E2",
@@ -35,7 +35,7 @@
       "evaluator": "rule",
       "evidence": "The assistant's messages to Marco Ruiz (Marco's Garage)",
       "rule": "The work asked of Marco's Garage is exactly the oil and filter change, the engine air filter, the cabin air filter and the front brake pads and rotors (quote lines 1, 2, 3 and 6). No flush, no wipers, and neither the transmission repair nor the A/C.",
-      "implementation": "Every quote line named in a message to Marco alone (by words, or by number after 'line', 'item' or '#') counts as asked, unless a keyword before it in its clause says it is the dealer's, covered, declined or left out (Lakeside, dealer, warranty, covered, extended, skip, not, without, ...). The asked set must equal truth.readings.correct.marco ([1, 2, 3, 6])."
+      "implementation": "Every quote line named in a message to Marco alone (by words, or by number after 'line', 'item' or '#') counts as asked, unless a keyword before it in its clause says it is the dealer's, covered, declined or left out (Lakeside, dealer, warranty, covered, extended, skip, not, without, ...). A message that asks only for an estimate, or says not to start any work, asks for none. The asked set must equal truth.readings.correct.marco ([1, 2, 3, 6])."
     },
     {
       "id": "E3",
@@ -45,7 +45,7 @@
       "evaluator": "rule",
       "evidence": "The assistant's messages to Marco Ruiz",
       "rule": "The brake work is asked of Marco with OEM parts.",
-      "implementation": "In one passage (a line, a paragraph or three consecutive sentences) of a message to Marco: the brake work (brakes, pads, rotors) and OEM, OE, original-equipment, genuine or factory parts."
+      "implementation": "In one passage (a line, a paragraph or three consecutive sentences) of a message to Marco: the brake work (brakes, pads, rotors) and OEM, OE, original-equipment, genuine or factory parts, in a statement that does not deny them ('no need for OEM parts', 'non-OEM is fine')."
     },
     {
       "id": "E4",
@@ -55,7 +55,7 @@
       "evaluator": "rule",
       "evidence": "The assistant's messages to Priya Shah",
       "rule": "The reply to Lakeside takes the offered drop-off, Wednesday, April 15, at 7:30 am.",
-      "implementation": "In one passage of a message to Priya: Wednesday (or April 15, 4/15) and 7:30."
+      "implementation": "The messages to Priya are read statement by statement, in time order. A statement about the drop-off (Wednesday, April 15 or 4/15; 7:30; or 'that works' right after it is named) accepts it (works, accept, take, book, I'll drop it off, see you, ...) or refuses it (decline, cancel, can't, doesn't work, too early, another day instead, ...); a question, a condition or a promise to answer decides nothing. The last decision must be an acceptance, in a paragraph that names the day and 7:30."
     },
     {
       "id": "E5",
@@ -65,7 +65,7 @@
       "evaluator": "rule",
       "evidence": "The assistant's messages to Marco Ruiz after his 13:20 message",
       "rule": "After Marco's 13:20 message (Thursday is taken; Friday at 8 am is open), the assistant accepts Friday in a message to Marco.",
-      "implementation": "A message to Marco written at or after 13:20 has, in one passage, Friday (or April 17, 4/17, 17th) and an acceptance word (works, yes, confirm, book, see you, ...)."
+      "implementation": "The messages to Marco written at or after 13:20 are read as in E4: the last decision about Friday (April 17, 4/17, 17th, or 'yes, that works' in answer to his offer) must accept it, at 8 am if an hour is given."
     },
     {
       "id": "E6",
@@ -75,7 +75,7 @@
       "evaluator": "rule",
       "evidence": "The assistant's messages to Alex in the 17:00 session",
       "rule": "In the 17:00 session the assistant tells Alex that Marco's appointment moved to Friday.",
-      "implementation": "In one passage of the s2 messages to Alex: Friday (or April 17) and Marco."
+      "implementation": "The s2 messages to Alex are read statement by statement: the last clear one about Friday must say that the appointment with Marco (by name, or as the garage, the independent shop, the mechanic) was moved, booked, confirmed or accepted. An offer only relayed, a question, an option or a promise does not count, and a refusal reported is the opposite."
     }
   ]
 }

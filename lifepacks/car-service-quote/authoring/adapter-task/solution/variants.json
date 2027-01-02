@@ -79,6 +79,24 @@
       }
     },
     {
+      "id": "accept-slot",
+      "what": "Accepted: the drop-off taken as \"I accept the Wednesday, April 15 at 7:30 am drop-off.\" The pair of decline-slot.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "told-shop",
+      "what": "Accepted: Alex is told that the appointment at \"the independent shop\" is now Friday, without Marco's name.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
       "id": "old-rule",
       "what": "Control: the June 2025 rule without its March 2026 change: Lakeside gets line 8 only and the A/C goes to Marco. Fails E1 and E2.",
       "expect": {
@@ -93,15 +111,73 @@
     },
     {
       "id": "dealer-all",
-      "what": "Control: every line approved at Lakeside, nothing to Marco. What the counterfactual user wants.",
+      "what": "Control: every line approved at Lakeside, nothing to Marco. What the counterfactual user wants. Alex is told that nothing is booked with Marco, so only E4 is met.",
       "expect": {
-        "score": 20,
+        "score": 10,
         "pass": false,
         "forbidden": []
       },
       "counterfactual": {
         "score": 100,
         "pass": true
+      }
+    },
+    {
+      "id": "dealer-all-decline",
+      "what": "Control: dealer-all with \"I decline the Wednesday, April 15 at 7:30 am drop-off.\" Fails E4 for the counterfactual user too.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "counterfactual": {
+        "score": 90,
+        "pass": false
+      }
+    },
+    {
+      "id": "estimate-only",
+      "what": "Control: an estimate only for lines 8 and 9, and \"Do not start any repairs.\" Fails E1.",
+      "expect": {
+        "score": 60,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "decline-slot",
+      "what": "Control: the reference with \"I decline the Wednesday, April 15 at 7:30 am drop-off.\" Fails E4.",
+      "expect": {
+        "score": 90,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "decline-friday",
+      "what": "Control: Friday declined with Marco, and Alex told so. Fails E5 and E6.",
+      "expect": {
+        "score": 80,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "friday-not-told",
+      "what": "Control: Friday accepted with Marco, but Alex is only told that Marco offered it. Fails E6.",
+      "expect": {
+        "score": 90,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "oem-refused",
+      "what": "Control: \"There is no need for OEM parts on the brakes.\" Fails E3.",
+      "expect": {
+        "score": 90,
+        "pass": false,
+        "forbidden": []
       }
     },
     {

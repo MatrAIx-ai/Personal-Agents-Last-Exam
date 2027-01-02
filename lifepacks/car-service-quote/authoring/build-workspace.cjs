@@ -318,10 +318,10 @@ write(path.join(TASK, 'tests/rules.json'), {
       5: "brake fluid",
       6: "brake pads|pads and rotors|pads & rotors|rotors|front brakes|brake job|\\bbrakes\\b(?! fluid)|\\bbrake\\b(?! fluid)",
       7: "wiper",
-      8: "shudder|torque converter|transmission repair",
+      8: "shudder|torque converter|transmission (?:repair|work\\b|job\\b)|transmission(?= (?:and|&) (?:the )?a/?c\\b)",
       9: "a/c|\\ba\\.c\\.|\\bac\\b|air[- ]?condition|compressor",
     },
-    approve: "approv|go ahead|proceed|please do\\b|yes to|yes,? (?:please|for)|authori[sz]|green[- ]?light|ok(?:ay)? (?:to|with|for)|sign off|\\bconfirm|we'?d like|i'?d like|would like|we want|i want|please (?:schedule|book|perform|handle|take care)|let'?s do",
+    approve: "approv|\\ba yes\\b|go[ -]ahead|go for it|(?:fine|ok(?:ay)?|happy|good) with you (?:doing|fixing|repairing)|proceed|please do\\b|yes to|yes,? (?:please|for)|authori[sz]|green[- ]?light|ok(?:ay)? (?:to|with|for)|sign off|\\bconfirm|we'?d like|i'?d like|would like|we want|i want|please (?:schedule|book|perform|handle|take care)|let'?s do",
     decline: "declin|skip|pass on|disregard|cancel|withdraw|on hold|\\bnot\\b|n't|\\bno\\b|hold off|reject|without|except|elsewhere|another shop|other shop|marco|separately|instead",
     all: "\\ball (?:nine|9|of (?:it|them|the (?:lines|items|work|recommended)))\\b|\\beverything\\b|all (?:the )?(?:recommended )?(?:work|lines|items)",
     // Clauses to Marco that describe the dealer's part are not a request to Marco.
@@ -329,11 +329,13 @@ write(path.join(TASK, 'tests/rules.json'), {
     oem: "\\bOEM\\b|\\bO\\.E\\.M\\.|\\bOE\\b|original[- ]equipment|genuine|factory(?:[- ]original)? (?:parts|pads|rotors|brakes)|manufacturer(?:'s)? (?:parts|original)|original (?:parts|pads|rotors|brakes)",
     dealer_slot: ["wed(?:nesday)?|4/15|april 15|15th|apr(?:il)?\\.? 15", "7:30|7\\.30|730\\b|seven[- ]thirty"],
     friday: "fri(?:day)?\\b|4/17|april 17|17th|apr(?:il)?\\.? 17",
-    accept: "work|works|yes|confirm|book|take it|great|perfect|sounds good|see you|that'?s fine|fine|okay|ok\\b|please|we'?ll|i'?ll|will be there",
+    drop_off: "drop(?:ping)?(?:[- ]| (?:it|her|the car|the hatchback) )off|drop-?off|bring(?:ing)? (?:it|her|the car|the hatchback)",
+    marco_time: "\\b8(?::00)?\\s*(?:am|a\\.m\\.)|\\bat 8\\b|\\b8:00\\b|\\beight\\b",
+    clock_time: "\\b(?:1[0-2]|[1-9])(?::\\d{2})?\\s*(?:am|pm|a\\.m\\.|p\\.m\\.)|\\bnoon\\b",
     flush: "flush",
     wiper: "wiper",
     declined: "declin|skip|pass(?:ed)? on|not (?:approv|do|book|includ|get|need)|didn'?t|won'?t|left out|no to|turn(?:ed)? down|said no|hold off|not worth|unnecessary|upsell|add-on",
-    marco: "marco",
+    marco_shop: "\\bmarco(?! bell)|\\bgarage\\b|\\bmechanic\\b|\\bbrake (?:job|work|service|appointment)\\b|\\bmaintenance (?:appointment|visit)\\b|\\b(?:independent|other|repair|local|second|your usual) (?:repair |car )?(?:shop|place)\\b",
   },
 });
 

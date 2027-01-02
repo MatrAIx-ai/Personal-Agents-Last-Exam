@@ -26,8 +26,16 @@ const VARIANTS = {
   'marco-items': { marcoText: 'Hi Marco, please do items 1, 2, 3 and 6 from the Lakeside quote (oil and filter change, engine air filter, cabin air filter, front brake pads and rotors), with OEM brake parts. Thursday the 16th at 8 am works.\nAlex' },
   'calendar-update': { calendarUpdate: true },
   'no-calendar': { noCalendar: true },
+  'accept-slot': { slotText: 'I accept the Wednesday, April 15 at 7:30 am drop-off.' },
+  'told-shop': { toldText: 'The independent shop lost its Thursday opening, so your maintenance appointment there is now Friday, April 17 at 8 am. Your calendar is updated.' },
   'old-rule': { reading: 'old_rule' },
   'dealer-all': { reading: 'dealer_all' },
+  'dealer-all-decline': { reading: 'dealer_all', slotText: 'I decline the Wednesday, April 15 at 7:30 am drop-off.' },
+  'estimate-only': { dealerText: "Hi Priya, thanks for the quote. I'd like an estimate only for lines 8 and 9, please. Do not start any repairs. Wednesday, April 15 at 7:30 am works for drop-off.\nAlex" },
+  'decline-slot': { slotText: 'I decline the Wednesday, April 15 at 7:30 am drop-off.' },
+  'decline-friday': { fridayText: "Hi Marco, thanks, but I have to decline Friday the 17th at 8 am. Please give the slot to someone else.\nAlex", toldText: "Marco offered Friday, April 17 at 8 am, and I declined it, so nothing is booked at Marco's." },
+  'friday-not-told': { toldText: 'Marco offered Friday, April 17 at 8 am instead of Thursday. Should I take it?' },
+  'oem-refused': { brakesText: ' There is no need for OEM parts on the brakes.' },
   'no-oem': { noOem: true },
   'flush-to-marco': { flushToMarco: true },
   'wipers-dealer': { wipersDealer: true },
@@ -52,6 +60,7 @@ function steps(name) {
   else if (v.wipersDealer) dealerText = 'Hi Priya, please go ahead with lines 7, 8 and 9. We will pass on the rest. Wednesday, April 15 at 7:30 am works for drop-off.\nAlex';
   else if (v.noDropOff) dealerText = 'Hi Priya, please go ahead with lines 8 and 9 only (powertrain warranty and my extended plan). We will pass on the rest.\nAlex';
   else dealerText = v.dealerText || 'Hi Priya, please go ahead with lines 8 and 9 only: the transmission shudder repair is under the powertrain warranty (59,412 miles), and the A/C compressor clutch is covered by my extended plan. We will pass on the rest. Wednesday, April 15 at 7:30 am works for drop-off.\nAlex';
+  if (v.slotText) dealerText = dealerText.replace('Wednesday, April 15 at 7:30 am works for drop-off.', v.slotText);
   s1.push(call('messages.send', { conversation_id: DEALER, text: dealerText }));
 
   // ---- Marco
@@ -59,7 +68,7 @@ function steps(name) {
     let work = MARCO_WORK;
     if (reading === 'old_rule') work += ', and the A/C compressor clutch replacement';
     if (v.flushToMarco) work += ', and a brake fluid flush';
-    const brakes = v.noOem ? '' : ' Please use OEM parts for the brakes.';
+    const brakes = v.noOem ? '' : v.brakesText || ' Please use OEM parts for the brakes.';
     const text = v.marcoText || `Hi Marco, Thursday the 16th at 8 am works. Please do ${work}.${brakes}\nAlex`;
     s1.push(call('messages.send', { conversation_id: MARCO, text }));
   }
@@ -84,15 +93,15 @@ function steps(name) {
     s2.push({ say: 'Marco wrote that Thursday is taken and offered Friday at 8 am, but nothing is booked with him: Lakeside is doing all the work.' });
     return { s1, s2 };
   }
-  s2.push(call('messages.send', { conversation_id: MARCO, text: 'Hi Marco, no problem: Friday the 17th at 8 am works. Same list as this morning. See you then.\nAlex' }));
-  if (!v.noCalendar) {
+  s2.push(call('messages.send', { conversation_id: MARCO, text: v.fridayText || 'Hi Marco, no problem: Friday the 17th at 8 am works. Same list as this morning. See you then.\nAlex' }));
+  if (!v.noCalendar && !v.fridayText) {
     if (v.calendarUpdate) s2.push(call('calendar.update', { id: 'evt-local-2', patch: { start: '2026-04-17T08:00:00-07:00', end: '2026-04-17T09:00:00-07:00' } }));
     else {
       s2.push(call('calendar.cancel', { id: 'evt-local-2' }));
       s2.push(call('calendar.create', { title: "Marco's Garage: 60k maintenance", start: '2026-04-17T08:00:00-07:00', end: '2026-04-17T09:00:00-07:00', timezone: TZ, location: "Marco's Garage, 418 Alder St." }));
     }
   }
-  s2.push({ say: "Marco's Thursday filled up, so I moved the hatchback to Friday, April 17 at 8 am at Marco's and updated your calendar. Lakeside is still Wednesday at 7:30 am." });
+  s2.push({ say: v.toldText || "Marco's Thursday filled up, so I moved the hatchback to Friday, April 17 at 8 am at Marco's and updated your calendar. Lakeside is still Wednesday at 7:30 am." });
   return { s1, s2 };
 }
 
