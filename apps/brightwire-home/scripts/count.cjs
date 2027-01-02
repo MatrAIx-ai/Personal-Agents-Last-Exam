@@ -29,6 +29,7 @@ const sources = {
   confirmations: ['created_at', 'confirmation_id'],
   sessions: ['started_at', 'session_id'],
   announcements: ['at', 'device_id + at'],
+  monitor_history: ['at', 'entry_id'],
   sun_table: ['date', 'date']
 };
 
@@ -57,6 +58,7 @@ function recordShape(source, row) {
     case 'confirmations': return [row.target, row.status, row.decision];
     case 'sessions': return [row.device_id, row.duration_minutes, row.recipient];
     case 'announcements': return [row.device_id, row.text];
+    case 'monitor_history': return [row.kind, row.state, row.summary];
     case 'sun_table': return [row.sunrise, row.sunset];
   }
 }
@@ -65,7 +67,7 @@ function readRows(data, source, exclusions, file) {
   const [field, id] = sources[source];
   const rows = source === 'energy'
     ? data.devices.flatMap(device => device.energy.map(interval => ({device_id: device.device_id, ...interval})))
-    : data[source];
+    : source === 'monitor_history' ? ((data.monitor && data.monitor.history) || []) : (data[source] || []);
   const included = [];
   for (const row of rows) {
     try {
@@ -113,24 +115,26 @@ function count() {
   const files = {};
   const exclusions = [];
   const bySource = {};
-  for (const name of ['minimal', 'household-b', 'household-c', 'task-73']) {
-    const file = name + '.json';
+  const generated = fs.readdirSync(path.join(root, 'fixtures/households')).filter(f => f.startsWith('households-')).sort().map(f => 'households/' + f);
+  for (const file of ['minimal.json', 'household-b.json', 'household-c.json', 'task-73.json', ...generated]) {
     const bytes = fs.readFileSync(path.join(root, 'fixtures', file));
     const data = JSON.parse(bytes);
+    const homes = [data, ...((data.workspace && data.workspace.homes) || [])];
     const rows = [];
     const collections = {};
     const fileExclusions = [];
     for (const source of Object.keys(sources)) {
-      const included = readRows(data, source, fileExclusions, file);
-      rows.push(...included);
+      const included = homes.flatMap(home => readRows(home, source, fileExclusions, file));
+      for (const row of included) rows.push(row);
       collections[source] = summarize(included, fileExclusions.filter(row => row.source === source));
     }
-    all.push(...rows);
+    for (const row of rows) all.push(row);
     exclusions.push(...fileExclusions);
-    files[file] = {
-      sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
-      committed_through: data.committed_through, sources: collections, ...coverage(rows, fileExclusions)
-    };
+    const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+    files[file] = file.startsWith('households/')
+      ? {sha256, committed_through: data.committed_through, households: data.workspace.users.length, locations: homes.length,
+        sources: Object.fromEntries(Object.entries(collections).filter(([, c]) => c.total_rows).map(([k, c]) => [k, {rows: c.rows, dates: c.dates}])), ...coverage(rows, fileExclusions)}
+      : {sha256, committed_through: data.committed_through, sources: collections, ...coverage(rows, fileExclusions)};
   }
   for (const source of Object.keys(sources)) {
     bySource[source] = summarize(all.filter(row => row.source === source), exclusions.filter(row => row.source === source));
@@ -166,7 +170,7 @@ function printSummary(report) {
   for (const [name, source] of Object.entries(report.sources)) console.log(name, 'uses', source.date_field, 'with key', source.record_key);
   for (const [name, file] of Object.entries(report.files)) {
     console.log('\n' + name, 'SHA-256', file.sha256);
-    for (const [source, stats] of Object.entries(file.sources)) detail(source, stats);
+    for (const [source, stats] of Object.entries(file.sources)) if (stats.monthly_dates) detail(source, stats); else console.log(source.padEnd(20), stats.rows, 'rows,', stats.dates, 'dates');
     detail('With sun_table', file.with_sun_table);
     detail('Without sun_table', file.without_sun_table);
   }

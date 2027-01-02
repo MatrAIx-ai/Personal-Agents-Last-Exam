@@ -1,6 +1,7 @@
 'use strict';
 const {references, fail} = require('./domain-utils.cjs');
 const {project, codeStatus} = require('./house.cjs');
+const account = require('./account.cjs');
 
 const CLASSES = ['light', 'blind', 'thermostat', 'switch', 'lock', 'garage', 'camera', 'speaker', 'automations', 'modes', 'access_codes'];
 const SENSORS = ['contact', 'motion', 'temperature', 'leak', 'smoke'];
@@ -8,11 +9,33 @@ const CONTROLS = ['light', 'blind', 'thermostat', 'switch', 'lock', 'garage', 'c
 const RANK = {none: 0, view: 1, confirm: 2, operate: 3};
 
 function validateSeed(ctx, data) {
-  references(ctx, data);
-  const account = (ctx.binding.accounts || []).find(item => item.account_id === data.account_id);
-  if (!account || account.owner_person_id !== data.owner_person_id) {
+  const owner = account.rootOwner(data);
+  references(ctx, {account_id: data.account_id, owner_person_id: owner});
+  const bound = (ctx.binding.accounts || []).find(item => item.account_id === data.account_id);
+  if (!bound || bound.owner_person_id !== owner) {
     fail('invalid_seed', 'The household owner does not match the account binding.');
   }
+  validateHome(ctx, data);
+  const w = data.workspace;
+  if (!w) return;
+  const ids = new Set([w.active_home_id]);
+  for (const home of w.homes) {
+    if (ids.has(home.home_id)) fail('invalid_seed', 'Home ids must be unique.');
+    ids.add(home.home_id);
+    validateHome(ctx, home);
+  }
+  const emails = new Set();
+  for (const user of w.users) {
+    const email = account.fold(user.email);
+    if (emails.has(email)) fail('invalid_seed', 'Account email addresses must be unique.');
+    emails.add(email);
+    if (!user.home_ids.length || user.home_ids.some(id => !ids.has(id))) fail('invalid_seed', 'Every account needs at least one known home.');
+  }
+  if (w.session && !w.users.some(u => u.user_id === w.session.user_id && u.home_ids.includes(w.active_home_id))) fail('invalid_seed', 'The session does not match the active home.');
+}
+
+function validateHome(ctx, data) {
+  if (Array.isArray(data.modes) && data.modes.length && !data.modes.some(m => m.mode_id === data.home_mode)) fail('invalid_seed', 'The current mode is not in the list of modes.');
   const rooms = new Set(data.rooms.map(room => room.room_id));
   if (rooms.size !== data.rooms.length) fail('invalid_seed', 'Room ids must be unique.');
   const devices = new Map();
@@ -28,7 +51,7 @@ function validateSeed(ctx, data) {
   if (!data.members.some(member => member.role === 'assistant')) fail('invalid_seed', 'The household needs an assistant member.');
   const people = new Set(ctx.binding.people.map(person => person.person_id));
   for (const member of data.members) {
-    if (member.role !== 'assistant' && !people.has(member.person_id)) fail('invalid_seed', 'A member is missing from the binding.');
+    if (member.role !== 'assistant' && !member.invited && !data.created_in_app && !people.has(member.person_id)) fail('invalid_seed', 'A member is missing from the binding.');
   }
   for (const className of CLASSES) {
     if (!['operate', 'confirm', 'view', 'none'].includes(data.scopes[className])) fail('invalid_seed', 'Every scope class needs a scope.');
@@ -38,13 +61,13 @@ function validateSeed(ctx, data) {
   }
   for (const routine of data.routines) {
     for (const action of routine.actions) {
-      if (action.kind === 'set_mode') continue;
+      if (action.kind && action.kind !== 'device') continue;
       if (!devices.has(action.device_id)) fail('invalid_seed', 'A routine action names an unknown device.');
     }
   }
   for (const scene of data.scenes) {
     for (const action of scene.actions) {
-      if (action.kind === 'set_mode') continue;
+      if (action.kind && action.kind !== 'device') continue;
       if (!devices.has(action.device_id)) fail('invalid_seed', 'A scene action names an unknown device.');
     }
   }
@@ -66,8 +89,14 @@ function validateSeed(ctx, data) {
       }
     }
   }
+  const byDevice = new Map();
+  for (const entry of data.activity) {
+    if (!entry.device_id || !entry.before || !entry.after) continue;
+    if (!byDevice.has(entry.device_id)) byDevice.set(entry.device_id, []);
+    byDevice.get(entry.device_id).push(entry);
+  }
   for (const device of data.devices) {
-    const rows = data.activity.filter(entry => entry.device_id === device.device_id && entry.before && entry.after);
+    const rows = byDevice.get(device.device_id) || [];
     for (let index = 1; index < rows.length; index += 1) {
       if (JSON.stringify(rows[index].before) !== JSON.stringify(rows[index - 1].after)) {
         fail('invalid_seed', 'Activity for ' + device.device_id + ' does not replay.');
@@ -78,7 +107,7 @@ function validateSeed(ctx, data) {
     }
     if (device.type === 'switch') {
       checkEnergy(device);
-      checkEnergyHistory(device, data.activity);
+      checkEnergyHistory(device, rows);
     } else if (device.energy.length) fail('invalid_seed', 'Only switches carry energy intervals.');
   }
 }
@@ -113,7 +142,7 @@ function checkDevice(device) {
   if (type === 'camera' && !['privacy_on', 'privacy_off'].includes(device.privacy)) fail('invalid_seed', 'Camera privacy is invalid.');
   if (type === 'speaker' && (!Number.isInteger(device.volume) || device.volume < 0 || device.volume > 100)) fail('invalid_seed', 'Speaker volume is out of range.');
   if (SENSORS.includes(type) && typeof device.sensor !== 'string') fail('invalid_seed', 'A sensor needs a state.');
-  if (!CONTROLS.includes(type) && !SENSORS.includes(type)) fail('invalid_seed', 'Unknown device type.');
+  if (!CONTROLS.includes(type) && !SENSORS.includes(type) && type !== 'appliance' && type !== 'monitor') fail('invalid_seed', 'Unknown device type.');
 }
 
 function intervalsFromActivity(device, activity) {
@@ -165,7 +194,8 @@ function checkEnergy(device) {
 }
 
 function records(data) {
-  return [{id: data.account_id, account_id: data.account_id, name: data.household_name}];
+  const primary = data.workspace && data.workspace.primary_home_id ? account.homeById(data, data.workspace.primary_home_id) || data : data;
+  return [{id: data.account_id, account_id: data.account_id, name: primary.household_name}];
 }
 
 function objects(data) {

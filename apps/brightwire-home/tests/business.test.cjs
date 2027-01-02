@@ -1910,3 +1910,5 @@ test('the reviewer page uses a placeholder when a snapshot is not ready', () => 
   assert.match(absent, /data-asset-id="snap-nursery"[^>]*data-placeholder="missing"/);
   assert.equal(absent.includes('assets/snapshots/nursery.jpg'), false);
 });
+
+require('./home-cases.cjs');

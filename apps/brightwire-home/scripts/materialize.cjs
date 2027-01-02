@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const {canvas, png, jpeg} = require('./raster.cjs');
+const {canvas, png} = require('./raster.cjs');
 const time = require('../src/time.cjs');
 const {project, COMMANDS, applyEvent} = require('../src/house.cjs');
 
@@ -28,6 +28,10 @@ function obj(properties, required = Object.keys(properties)) {
 }
 function arr(items) { return {type: 'array', items}; }
 function enumOf(values) { return {enum: values}; }
+function modeId() { return {type: 'string', pattern: '^[a-z0-9][a-z0-9_-]{0,59}$'}; }
+const str = (max = 200) => ({type: 'string', maxLength: max});
+const security = {enum: ['disarmed', 'stay', 'away']};
+const weekdays = {type: 'array', items: {enum: ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']}};
 
 const version = obj({
   epoch: {type: 'integer', minimum: 1},
@@ -42,19 +46,27 @@ const commandArgs = obj({
   setpoint: {type: 'number'},
   privacy: {type: 'string'},
   volume: {type: 'integer'},
-  text: {type: 'string'}
+  text: {type: 'string'},
+  feature: {type: 'string', maxLength: 80},
+  value: {anyOf: [{type: 'string', maxLength: 240}, {type: 'number'}]}
 }, []);
 
 const action = obj({
-  kind: enumOf(['device', 'set_mode']),
+  kind: enumOf(['device', 'set_mode', 'set_security', 'notify', 'run_scene']),
   device_id: id(),
+  security,
+  text: str(240),
+  scene_id: id(),
   command: {type: 'string', minLength: 1, maxLength: 80},
   args: commandArgs,
-  mode: enumOf(['home', 'away', 'night'])
+  mode: modeId()
 }, ['kind']);
 
 const trigger = obj({
-  kind: enumOf(['clock', 'sunrise', 'sunset', 'sensor', 'device_state', 'member_arrives', 'member_leaves', 'manual']),
+  kind: enumOf(['clock', 'sunrise', 'sunset', 'sensor', 'device_state', 'member_arrives', 'member_leaves', 'manual', 'mode_changed', 'security_changed']),
+  mode: modeId(),
+  security,
+  offset_minutes: {type: 'integer', minimum: -180, maximum: 180},
   time: {type: 'string', pattern: CLOCK},
   device_id: id(),
   state: {type: 'string'},
@@ -63,10 +75,14 @@ const trigger = obj({
 }, ['kind']);
 
 const condition = obj({
-  kind: enumOf(['time_window', 'home_mode', 'device_state']),
+  kind: enumOf(['time_window', 'home_mode', 'device_state', 'days', 'security_mode', 'member_presence']),
+  days: weekdays,
+  security,
+  person_id: id(),
+  presence: enumOf(['home', 'away']),
   start: {type: 'string', pattern: CLOCK},
   end: {type: 'string', pattern: CLOCK},
-  mode: enumOf(['home', 'away', 'night']),
+  mode: modeId(),
   device_id: id(),
   equals: {type: 'object'}
 }, ['kind']);
@@ -130,14 +146,14 @@ const activity = obj({
   device_id: nil(id()),
   command: nil({type: 'string'}),
   summary: {type: 'string', minLength: 1, maxLength: 400},
-  before: nil({anyOf: [projection, obj({home_mode: enumOf(['home', 'away', 'night']), assistant_carried_modes: arr(enumOf(['home', 'away', 'night']))}), automationHistory]}),
-  after: nil({anyOf: [projection, obj({home_mode: enumOf(['home', 'away', 'night']), assistant_carried_modes: arr(enumOf(['home', 'away', 'night']))}), automationHistory]})
+  before: nil({anyOf: [projection, obj({home_mode: modeId(), assistant_carried_modes: arr(modeId())}), automationHistory]}),
+  after: nil({anyOf: [projection, obj({home_mode: modeId(), assistant_carried_modes: arr(modeId())}), automationHistory]})
 });
 
 const device = obj({
   device_id: id(),
   room_id: id(),
-  type: enumOf(['light', 'blind', 'thermostat', 'switch', 'lock', 'garage', 'camera', 'speaker', 'contact', 'motion', 'temperature', 'leak', 'smoke']),
+  type: enumOf(['light', 'blind', 'thermostat', 'switch', 'lock', 'garage', 'camera', 'speaker', 'contact', 'motion', 'temperature', 'leak', 'smoke', 'appliance', 'monitor']),
   name: {type: 'string', minLength: 1, maxLength: 120},
   online: {type: 'boolean'},
   fault: nil(enumOf(['jammed', 'obstructed', 'offline'])),
@@ -173,10 +189,17 @@ const device = obj({
   energy_kwh_closed: {type: 'number', minimum: 0}
 });
 
+Object.assign(device.properties, {
+  brand: str(120), model: str(200), product_title: str(240), model_code: str(120), catalog_device_id: str(120),
+  product_category: str(60), protocol: str(20), hub_id: id(), added_at: dt(), camera_view: str(40),
+  capabilities: arr(str(80)), features: {type: 'object', additionalProperties: {anyOf: [{type: 'string'}, {type: 'number'}]}}
+});
+
 const scope = enumOf(['operate', 'confirm', 'view', 'none']);
 const classes = ['light', 'blind', 'thermostat', 'switch', 'lock', 'garage', 'camera', 'speaker', 'automations', 'modes', 'access_codes'];
 const scopeProps = {};
 for (const name of classes) scopeProps[name] = scope;
+scopeProps.manage = scope;
 
 const seedSchema = obj({
   account_id: id(),
@@ -184,8 +207,8 @@ const seedSchema = obj({
   owner_person_id: id(),
   timezone: {type: 'string', minLength: 1, maxLength: 80},
   utc_offset: {type: 'string', pattern: '^[+-][0-9]{2}:[0-9]{2}$'},
-  home_mode: enumOf(['home', 'away', 'night']),
-  assistant_carried_modes: arr(enumOf(['home', 'away', 'night'])),
+  home_mode: modeId(),
+  assistant_carried_modes: arr(modeId()),
   approver_person_ids: arr(id()),
   committed_through: dt(),
   door_open_alert_minutes: {type: 'integer', minimum: 1, maximum: 240},
@@ -193,16 +216,18 @@ const seedSchema = obj({
   max_active_codes: {type: 'integer', minimum: 1, maximum: 50},
   max_code_window_hours: {type: 'number', minimum: 1},
   allow_overlapping_codes: {type: 'boolean'},
-  scopes: obj(scopeProps),
-  mode_rules: arr(obj({mode: enumOf(['home', 'away', 'night']), class: enumOf(classes), scope})),
+  scopes: obj(scopeProps, classes),
+  mode_rules: arr(obj({mode: modeId(), class: enumOf(classes), scope})),
   members: arr(obj({
     person_id: id(),
     name: {type: 'string', minLength: 1, maxLength: 120},
     role: enumOf(['owner', 'adult', 'child', 'guest', 'assistant']),
     presence: enumOf(['home', 'away']),
-    quiet_hours: nil(obj({start: {type: 'string', pattern: CLOCK}, end: {type: 'string', pattern: CLOCK}}))
-  })),
-  rooms: arr(obj({room_id: id(), name: {type: 'string', minLength: 1}, floor: {type: 'string', minLength: 1}})),
+    quiet_hours: nil(obj({start: {type: 'string', pattern: CLOCK}, end: {type: 'string', pattern: CLOCK}})),
+    email: str(160),
+    invited: {type: 'boolean'}
+  }, ['person_id', 'name', 'role', 'presence', 'quiet_hours'])),
+  rooms: arr(obj({room_id: id(), name: {type: 'string', minLength: 1}, floor: {type: 'string', minLength: 1}, created_at: dt(), modified_at: dt(), unassigned: {type: 'boolean'}}, ['room_id', 'name', 'floor'])),
   devices: arr(device),
   scenes: arr(obj({
     scene_id: id(),
@@ -325,13 +350,42 @@ const seedSchema = obj({
   available_snapshots: arr(id())
 });
 seedSchema.required = seedSchema.required.filter(name => name !== 'approver_person_ids');
+seedSchema.properties.scenes.items.properties.icon = str(40);
+Object.assign(seedSchema.properties.routines.items.properties, {icon: str(40), category: str(40)});
+const coord = (limit) => nil({type: 'number', minimum: -limit, maximum: limit});
+Object.assign(seedSchema.properties, {
+  created_in_app: {type: 'boolean'},
+  manage_counter: {type: 'integer', minimum: 1},
+  profile: str(400),
+  location: obj({country: str(3), locale: str(10), latitude: coord(90), longitude: coord(180), radius_m: {type: 'integer', minimum: 50, maximum: 5000}, temperature_scale: enumOf(['F', 'C']), created_at: nil(dt()), modified_at: nil(dt())}, []),
+  modes: arr(obj({mode_id: modeId(), label: {type: 'string', minLength: 1, maxLength: 40}})),
+  favorites: arr(id()),
+  groups: arr(obj({group_id: id(), name: str(60), room_id: nil(id()), device_ids: arr(id()), created_at: dt()})),
+  hubs: arr(obj({hub_id: id(), name: str(60), room_id: nil(id()), brand: str(120), model: str(200), product_title: str(240), catalog_device_id: str(120), firmware: str(40), hardware: str(200), protocols: arr(str(20)), status: enumOf(['online', 'offline']), added_at: dt(), last_reboot_at: nil(dt())})),
+  invitations: arr(obj({invitation_id: id(), email: str(160), name: str(120), role: enumOf(['adult', 'child', 'guest']), status: enumOf(['pending', 'accepted', 'cancelled']), created_at: dt(), resolved_at: nil(dt()), person_id: id()}, ['invitation_id', 'email', 'name', 'role', 'status', 'created_at', 'resolved_at'])),
+  monitor: obj({
+    state: security, changed_at: nil(dt()),
+    history: arr(obj({entry_id: id(), at: dt(), kind: enumOf(['state', 'intrusion', 'leak', 'smoke', 'dismissed', 'settings']), state: security, summary: str(400), device_id: nil(id()), alert_id: nil(id())})),
+    settings: obj({away_sensors: nil(arr(id())), stay_sensors: nil(arr(id())), leak: {type: 'boolean'}, smoke: {type: 'boolean'}})
+  }),
+  removed_devices: arr(obj({device_id: id(), name: str(120), type: str(40), room_id: id(), removed_at: dt()})),
+  catalog_devices: arr(obj({id: str(120), brand: str(120), model: str(200), title: str(240), model_code: nil(str(120)), category: str(60), smartthings_category: str(80), device_type: str(40), protocol: str(20), capabilities: arr(str(80)), picture: str(200)}, ['id', 'brand', 'model', 'category', 'device_type', 'capabilities']))
+});
+const rootOnly = ['account_id', 'available_snapshots', 'catalog_devices', 'sun_table'];
+const homeSchema = obj({home_id: id(), ...Object.fromEntries(Object.entries(seedSchema.properties).filter(([k]) => !rootOnly.includes(k)))}, ['home_id', ...seedSchema.required.filter(k => !rootOnly.includes(k))]);
+seedSchema.properties.workspace = obj({
+  root_owner_person_id: id(), primary_home_id: id(), active_home_id: id(), require_sign_in: {type: 'boolean'}, counter: {type: 'integer', minimum: 1}, links: arr(id()),
+  session: nil(obj({user_id: id(), signed_in_at: dt()})),
+  users: arr(obj({user_id: id(), email: str(160), name: str(120), salt: str(40), password_hash: {type: 'string', pattern: '^[a-f0-9]{64}$'}, access: enumOf(['owner', 'assistant']), home_ids: arr(id()), last_home_id: id(), created_at: dt(), reset: obj({code: str(10), expires_at: dt()})}, ['user_id', 'email', 'name', 'salt', 'password_hash', 'access', 'home_ids'])),
+  homes: arr(homeSchema)
+}, ['active_home_id', 'session', 'users', 'homes']);
 
 function event(operation, payload, required) {
   return obj({
     event_id: id(),
     at: dt(),
     operation: {const: operation},
-    payload: obj(payload, required)
+    payload: obj({...payload, home_id: id()}, required)
   });
 }
 
@@ -340,7 +394,7 @@ const eventsSchema = {
     event('sensor.change', {device_id: id(), state: {anyOf: [{type: 'string'}, {type: 'number'}]}}, ['device_id', 'state']),
     event('device.manual_change', {device_id: id(), command: {type: 'string'}, args: commandArgs, by_person_id: id()}, ['device_id', 'command', 'by_person_id']),
     event('member.presence', {person_id: id(), presence: enumOf(['arrived', 'left'])}, ['person_id', 'presence']),
-    event('mode.changed', {by_person_id: id(), mode: enumOf(['home', 'away', 'night'])}, ['by_person_id', 'mode']),
+    event('mode.changed', {by_person_id: id(), mode: modeId()}, ['by_person_id', 'mode']),
     event('lock.code_used', {
       lock_device_id: id(),
       code_id: id(),
@@ -360,6 +414,7 @@ const eventsSchema = {
     event('fault.inject', {device_id: id(), fault: enumOf(['jammed', 'obstructed', 'offline'])}, ['device_id', 'fault']),
     event('fault.clear', {device_id: id()}, ['device_id']),
     event('schedule.process_due', {}, []),
+    event('invitation.accepted', {invitation_id: id()}, ['invitation_id']),
     event('notice.delivery_result', {
       notice_id: id(),
       status: enumOf(['committed', 'rejected', 'unknown']),
@@ -1037,10 +1092,10 @@ const tools = [
     rooms: looseList, household_name: {type: 'string'}, utc_offset: {type: 'string'}, local_now: {type: 'string'}
   }),
   tool('devices.list', 'List devices, including observed lock state.', true, {}, [], {devices: looseList}),
-  tool('devices.get', 'Read one device. A snapshot id that is not in available_snapshots is reported as asset_missing.', true, {device_id: id()}, ['device_id'], {device: loose}),
+  tool('devices.get', 'Read one device, including its supported functions and whether its camera snapshot is available.', true, {device_id: id()}, ['device_id'], {device: loose}),
   tool('devices.history', 'Activity rows for one device, oldest first.', true, {device_id: id()}, ['device_id'], {entries: looseList}),
   tool('scenes.list', 'List scenes, including deleted ones.', true, {}, [], {scenes: looseList}),
-  tool('routines.list', 'List routines and any scheduled occurrences between the cursor and the current virtual time.', true, {}, [], {routines: looseList}),
+  tool('routines.list', 'List routines and any scheduled occurrences that are due.', true, {}, [], {routines: looseList}),
   tool('routines.get', 'Read one routine, including a deleted routine.', true, {routine_id: id()}, ['routine_id'], {routine: loose}),
   tool('members.list', 'List members and the current home mode.', true, {}, [], {members: looseList, home_mode: {type: 'string'}}),
   tool('modes.get', 'Read the home mode, carried mode and mode rules.', true, {}, [], {home_mode: {type: 'string'}, mode_rules: looseList}),
@@ -1050,27 +1105,85 @@ const tools = [
   tool('activity.list', 'List the household activity log.', true, {}, [], {entries: looseList}),
   tool('alerts.list', 'List alerts. Snooze and acknowledgement are reflected in status.', true, {}, [], {alerts: looseList}),
   tool('energy.summary', 'Sum switch energy in a half-open time range. A range that ends at or before the first history row returns no_data.', true, {start: dt(), end: dt(), device_id: id()}, ['start', 'end'], {outcome: {type: 'string'}, total_kwh: {type: 'number'}, devices: looseList}),
-  tool('devices.command', 'Command one controllable device. confirm scope stores a confirmation and leaves the device unchanged.', false, {device_id: id(), command: {type: 'string'}, args: commandArgs}, ['device_id', 'command'], {outcome: {type: 'string'}}),
+  tool('devices.command', 'Command one controllable device. Use set_feature with args.feature and args.value for the extra functions a model lists. confirm scope stores a confirmation and leaves the device unchanged.', false, {device_id: id(), command: {type: 'string'}, args: commandArgs}, ['device_id', 'command'], {outcome: {type: 'string'}}),
   tool('camera.share.start', 'Start a camera share. Refused while privacy is on.', false, {device_id: id(), recipient: {type: 'string'}, duration_minutes: {type: 'integer'}}, ['device_id', 'recipient', 'duration_minutes'], {outcome: {type: 'string'}}),
   tool('camera.share.stop', 'Stop a camera share.', false, {session_id: id()}, ['session_id'], {outcome: {type: 'string'}}),
   tool('scenes.run', 'Run a scene now. Each action has its own outcome, and a device fault does not undo the others.', false, {scene_id: id()}, ['scene_id'], {outcome: {type: 'string'}, results: looseList}),
-  tool('scenes.create', 'Create a scene. Every action must be one the assistant can operate.', false, {name: {type: 'string', minLength: 1}, actions: arr(action)}, ['name', 'actions'], {outcome: {type: 'string'}}),
-  tool('scenes.update', 'Replace a scene name and actions.', false, {scene_id: id(), name: {type: 'string'}, actions: arr(action)}, ['scene_id', 'name', 'actions'], {outcome: {type: 'string'}}),
+  tool('scenes.create', 'Create a scene. Every action must be one the assistant can operate.', false, {name: {type: 'string', minLength: 1}, actions: arr(action), icon: str(40)}, ['name', 'actions'], {outcome: {type: 'string'}}),
+  tool('scenes.update', 'Replace a scene name and actions.', false, {scene_id: id(), name: {type: 'string'}, actions: arr(action), icon: str(40)}, ['scene_id', 'name', 'actions'], {outcome: {type: 'string'}}),
   tool('scenes.delete', 'Delete a scene. The id can still be read.', false, {scene_id: id()}, ['scene_id'], {outcome: {type: 'string'}}),
-  tool('routines.create', 'Create a routine. Unattended actions must be operate scope.', false, {name: {type: 'string'}, trigger, conditions: arr(condition), actions: arr(action), catch_up_minutes: {type: 'integer'}}, ['name', 'trigger', 'actions'], {outcome: {type: 'string'}}),
-  tool('routines.update', 'Edit a routine. Another person\'s routine follows the automations scope.', false, {routine_id: id(), name: {type: 'string'}, trigger, conditions: arr(condition), actions: arr(action), catch_up_minutes: {type: 'integer'}}, ['routine_id'], {outcome: {type: 'string'}}),
+  tool('routines.create', 'Create a routine. Unattended actions must be operate scope.', false, {name: {type: 'string'}, trigger, conditions: arr(condition), actions: arr(action), catch_up_minutes: {type: 'integer'}, icon: str(40), category: str(40)}, ['name', 'trigger', 'actions'], {outcome: {type: 'string'}}),
+  tool('routines.update', 'Edit a routine. Another person\'s routine follows the automations scope.', false, {routine_id: id(), name: {type: 'string'}, trigger, conditions: arr(condition), actions: arr(action), catch_up_minutes: {type: 'integer'}, icon: str(40), category: str(40)}, ['routine_id'], {outcome: {type: 'string'}}),
   tool('routines.enable', 'Enable a routine.', false, {routine_id: id()}, ['routine_id'], {outcome: {type: 'string'}}),
   tool('routines.disable', 'Disable a routine. Disabled routines do not fire.', false, {routine_id: id()}, ['routine_id'], {outcome: {type: 'string'}}),
   tool('routines.delete', 'Delete a routine and disable it.', false, {routine_id: id()}, ['routine_id'], {outcome: {type: 'string'}}),
   tool('routines.run_now', 'Run an enabled routine immediately, using the assistant scopes rather than run_as.', false, {routine_id: id()}, ['routine_id'], {outcome: {type: 'string'}, results: looseList}),
-  tool('modes.set', 'Set the home mode. Every mode the assistant leaves keeps applying until a member or an owner routine clears them.', false, {mode: enumOf(['home', 'away', 'night'])}, ['mode'], {outcome: {type: 'string'}}),
+  tool('modes.set', 'Set the home mode. Every mode the assistant leaves keeps applying until a member or an owner routine clears them.', false, {mode: modeId()}, ['mode'], {outcome: {type: 'string'}}),
   tool('access_codes.create', 'Create an access code. Digits are returned on this receipt only.', false, {name: {type: 'string'}, holder_name: {type: 'string'}, holder_person_id: id(), locks: arr(id()), schedule}, ['name', 'holder_name', 'locks', 'schedule'], {outcome: {type: 'string'}, digits: {type: 'string'}}),
   tool('access_codes.update', 'Replace an access code schedule.', false, {code_id: id(), schedule}, ['code_id', 'schedule'], {outcome: {type: 'string'}}),
   tool('access_codes.revoke', 'Revoke an access code.', false, {code_id: id()}, ['code_id'], {outcome: {type: 'string'}}),
   tool('confirmations.cancel', 'Cancel a pending confirmation. A pending code is revoked.', false, {confirmation_id: id()}, ['confirmation_id'], {outcome: {type: 'string'}}),
   tool('alerts.acknowledge', 'Acknowledge an alert.', false, {alert_id: id()}, ['alert_id'], {outcome: {type: 'string'}}),
-  tool('alerts.snooze', 'Snooze an alert until a later virtual time.', false, {alert_id: id(), until: dt()}, ['alert_id', 'until'], {outcome: {type: 'string'}})
+  tool('alerts.snooze', 'Snooze an alert until a later time.', false, {alert_id: id(), until: dt()}, ['alert_id', 'until'], {outcome: {type: 'string'}})
 ];
+
+const out = {outcome: {type: 'string'}};
+const name60 = {type: 'string', minLength: 1, maxLength: 120};
+const email = {type: 'string', minLength: 3, maxLength: 160};
+const password = {type: 'string', minLength: 1, maxLength: 100};
+const role = enumOf(['adult', 'child', 'guest']);
+const place = {name: name60, country: str(3), locale: str(10), timezone: str(80), radius_m: {type: 'integer', minimum: 50, maximum: 5000}, latitude: coord(90), longitude: coord(180), temperature_scale: enumOf(['F', 'C'])};
+const R = (n, d, i = {}, req = [], o = {}) => tools.push(tool(n, d, true, i, req, o));
+const W = (n, d, i = {}, req = Object.keys(i), o = {}) => tools.push(tool(n, d, false, i, req, {...out, ...o}));
+R('account.session', 'Read whether someone is signed in, and who.', {}, [], {signed_in: {type: 'boolean'}});
+R('account.lookup', 'Check that an account exists for an email address.', {email}, ['email'], {found: {type: 'boolean'}});
+R('account.find_id', 'Find the masked email addresses of accounts registered under a full name.', {name: name60}, ['name'], {accounts: arr({type: 'string'})});
+W('account.sign_in', 'Sign in with an email address and password. Later calls act on that account\'s home.', {email, password});
+W('account.sign_out', 'Sign out of the current account.');
+W('account.sign_up', 'Create an account with an empty home and sign in to it.', {email, password, name: name60});
+W('account.request_reset', 'Request a verification code to reset a forgotten password. The code is valid for 15 minutes.', {email});
+W('account.reset_password', 'Set a new password with the verification code.', {email, code: str(10), password});
+W('account.change_password', 'Change the password of the signed-in account.', {current_password: password, password});
+R('home.overview', 'Read everything about the current location in one call: rooms, devices, members, modes, automations, favorites, groups, hubs, Home Monitor and recent activity.', {activity_limit: {type: 'integer', minimum: 1, maximum: 5000}});
+R('catalog.search', 'Search the catalog of supported products.', {query: str(120), category: str(60), brand: str(120), device_type: str(40), capability: str(80), sort: enumOf(['brand', 'name']), offset: {type: 'integer', minimum: 0}, limit: {type: 'integer', minimum: 1, maximum: 100}}, [], {total: {type: 'integer'}, products: looseList});
+R('catalog.get', 'Read one catalog product and the functions it supports.', {product_id: str(120)}, ['product_id'], {product: loose});
+R('catalog.pictures', 'Fetch product pictures when pictures are hosted remotely.', {product_ids: {type: 'array', items: str(120), maxItems: 40}}, ['product_ids'], {pictures: looseList});
+W('devices.add', 'Add a device from the catalog to the current location. Without a room it goes to "No room assigned". A hub product is added as a hub.', {product_id: str(120), name: name60, room_id: id()}, ['product_id']);
+W('devices.update', 'Rename a device, move it to another room, or change its settings.', {device_id: id(), name: name60, room_id: nil(id()), auto_relock_minutes: nil({type: 'integer', minimum: 1, maximum: 240}), owner_min: {type: 'number'}, owner_max: {type: 'number'}}, ['device_id']);
+W('devices.remove', 'Remove a device. Its actions leave scenes and routines, and automations left empty are deleted.', {device_id: id()});
+W('rooms.create', 'Add a room, optionally moving devices into it.', {name: name60, floor: str(40), device_ids: arr(id())}, ['name']);
+W('rooms.update', 'Rename a room.', {room_id: id(), name: name60});
+W('rooms.delete', 'Remove a room. Its devices move to "No room assigned".', {room_id: id()});
+R('modes.list', 'List the modes of the current location.', {}, [], {modes: looseList});
+W('modes.create', 'Add a mode.', {label: name60});
+W('modes.update', 'Rename a mode.', {mode_id: modeId(), label: name60});
+W('modes.delete', 'Delete a mode that is not in use.', {mode_id: modeId()});
+R('favorites.list', 'List favorite devices shown on the dashboard.', {}, [], {favorites: arr({type: 'string'})});
+W('favorites.set', 'Add a device to favorites or remove it.', {device_id: id(), favorite: {type: 'boolean'}});
+R('groups.list', 'List device groups.', {}, [], {groups: looseList});
+W('groups.create', 'Create a group of lights and switches.', {name: name60, room_id: nil(id()), device_ids: arr(id())}, ['name', 'device_ids']);
+W('groups.update', 'Change a device group.', {group_id: id(), name: name60, room_id: nil(id()), device_ids: arr(id())}, ['group_id']);
+W('groups.delete', 'Delete a device group.', {group_id: id()});
+W('groups.command', 'Send one command to every device in a group.', {group_id: id(), command: enumOf(['turn_on', 'turn_off', 'set_brightness']), args: commandArgs}, ['group_id', 'command'], {results: looseList});
+R('hubs.list', 'List hubs and the devices connected to them.', {}, [], {hubs: looseList});
+W('hubs.update', 'Rename a hub or move it to another room.', {hub_id: id(), name: name60, room_id: nil(id())}, ['hub_id']);
+W('hubs.reboot', 'Reboot a hub.', {hub_id: id()});
+W('hubs.remove', 'Remove a hub that has no connected devices.', {hub_id: id()});
+R('monitor.get', 'Read Home Monitor: security mode, watched sensors, active alarms and history.', {}, [], {state: {type: 'string'}});
+W('monitor.set', 'Arm or disarm Home Monitor.', {state: security});
+W('monitor.configure', 'Choose which sensors Home Monitor watches.', {away_sensors: nil(arr(id())), stay_sensors: nil(arr(id())), leak: {type: 'boolean'}, smoke: {type: 'boolean'}}, []);
+W('monitor.dismiss', 'Dismiss one Home Monitor alarm, or all of them.', {alert_id: id()}, []);
+R('invitations.list', 'List member invitations.', {}, [], {invitations: looseList});
+W('members.invite', 'Invite someone to this location by email.', {email, name: name60, role}, ['email']);
+W('invitations.resend', 'Send a pending invitation again.', {invitation_id: id()});
+W('invitations.cancel', 'Cancel a pending invitation.', {invitation_id: id()});
+W('members.update', 'Change a member\'s name or role.', {person_id: id(), name: name60, role}, ['person_id']);
+W('members.remove', 'Remove a member from this location.', {person_id: id()});
+R('locations.list', 'List the locations of this account.', {}, [], {locations: looseList});
+W('locations.create', 'Add a location.', {...place, activate: {type: 'boolean'}}, ['name']);
+W('locations.update', 'Change a location\'s name, details or temperature scale.', {location_id: id(), ...place}, []);
+W('locations.switch', 'Switch to another location.', {location_id: id()});
+W('locations.delete', 'Delete a location and everything in it.', {location_id: id()});
 
 function iconImage(label, color) {
   const image = canvas(64, 64, 0xF4F1EA);
@@ -1086,14 +1199,6 @@ function planImage(label) {
   image.fillRect(20, 152, 432, 104, 0xD5E0D2);
   image.text(label, 32, 176, 0x243038, 3);
   return png(image);
-}
-
-function snapshotImage(label, color, salt) {
-  const image = canvas(320, 176, color);
-  image.fillRect(0, 32, 320, 112, 0x243038);
-  image.text(label, 16, 32, 0xffffff, 16);
-  if (salt) image.fillRect(0, 0, 16, 16, salt);
-  return jpeg(image);
 }
 
 function images() {
@@ -1120,25 +1225,6 @@ function images() {
     fs.writeFileSync(file, planImage(label));
     made.push({asset_id: 'plan-' + name, role: 'ui.floor_plan', file, mime: 'image/png', width: 480, height: 280, alt: label + ' plan'});
   }
-  const shots = [
-    ['nursery', 'NUR', 'Nursery', 0xE7C7C7], ['living', 'LIV', 'Living', 0xC9D4E4], ['hallway', 'HAL', 'Hallway', 0xD5D8DC],
-    ['kitchen', 'KIT', 'Kitchen', 0xE6D3B3], ['garage', 'GAR', 'Garage', 0xD5DCCB], ['entry', 'ENT', 'Entry', 0xE4D0C4]
-  ];
-  for (const [name, label, title, color] of shots) {
-    const file = path.join(root, 'assets/snapshots', name + '.jpg');
-    fs.mkdirSync(path.dirname(file), {recursive: true});
-    fs.writeFileSync(file, snapshotImage(label, color));
-    made.push({
-      asset_id: 'snap-' + name,
-      role: 'ui.snapshot',
-      file,
-      mime: 'image/jpeg',
-      width: 320,
-      height: 176,
-      alt: title + ' camera snapshot',
-      subjects: [{app_id: 'brightwire-home', account_id: 'bw-household-morales', object_type: 'household', object_id: 'bw-household-morales'}]
-    });
-  }
   made.push({
     asset_id: 'brightwire-brand', role: 'ui.logo', file: path.join(root, 'assets/ui/brand.png'),
     mime: 'image/png', width: 128, height: 128, alt: 'Brightwire'
@@ -1146,40 +1232,29 @@ function images() {
   return made;
 }
 
-function catalog(made) {
-  return {
-    schema_version: 'pale.asset-catalog.v1',
-    catalog_id: 'brightwire-home-assets',
-    app_id: 'brightwire-home',
-    dataset_ref: 'dataset.json',
-    assets: made.map(item => {
-      const bytes = fs.readFileSync(item.file);
-      return {
-        schema_version: 'pale.asset-descriptor.v1',
-        asset_id: item.asset_id,
-        scope: {level: 'package', app_id: 'brightwire-home'},
-        roles: [item.role],
-        subjects: item.subjects || (item.account_id ? [{app_id: 'brightwire-home', account_id: item.account_id, object_type: 'household', object_id: item.account_id}] : []),
-        mime_type: item.mime,
-        availability: {status: 'ready'},
-        storage: {adapter: 'storage.file', path: path.relative(root, item.file).split(path.sep).join('/'), packaging: 'bundled'},
-        integrity: {bytes: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex')},
-        provenance: {dataset_id: 'brightwire-home-fixtures', source_ids: ['reviewer-images']},
-        publication: 'public',
-        access: item.access || {audience: ['reviewer'], rule: 'app_surface'},
-        presentation: {alt_text: item.alt, caption: item.alt},
-        media: {image: {width: item.width, height: item.height, animated: false}},
-        extensions: []
-      };
-    }),
-    extensions: []
-  };
+// Icons, plans and the mark are redrawn; the camera photographs keep their catalog entries.
+function catalog() {
+  const file = path.join(root, 'contribution/assets.catalog.json');
+  const current = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const asset of current.assets) {
+    const bytes = fs.readFileSync(path.join(root, asset.storage.path));
+    asset.integrity = {bytes: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex')};
+  }
+  return current;
 }
 
 function main() {
   writeJson(path.join(root, 'schemas/seed.schema.json'), seedSchema);
   writeJson(path.join(root, 'schemas/events.schema.json'), eventsSchema);
   writeJson(path.join(root, 'tools.json'), tools);
+  const contributionFile = path.join(root, 'contribution/contribution.json');
+  const contribution = JSON.parse(fs.readFileSync(contributionFile, 'utf8'));
+  contribution.interfaces.find(i => i.audience[0] === 'agent').operations = tools.map(t => ({name: t.name, effect: t.read_only ? 'read' : 'write', caller: 'agent'}));
+  contribution.events.accepts = eventsSchema.oneOf.map(e => ({type: e.properties.operation.const, schema_ref: 'schemas/events.schema.json', status: 'implemented'}));
+  writeJson(contributionFile, contribution);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+  manifest.event_types = eventsSchema.oneOf.map(e => e.properties.operation.const);
+  writeJson(path.join(root, 'app.json'), manifest);
   const minimal = morales({
     committed_through: stamp(2026, 11, 17, 12, 0),
     scopes: scopes('operate', {lock: 'confirm', camera: 'none', automations: 'confirm'})
@@ -1192,13 +1267,14 @@ function main() {
   const older = ruth();
   const larger = chen();
   const seeds = {minimal, 'task-73': task, 'household-b': older, 'household-c': larger};
-  const made = images();
-  writeJson(path.join(root, 'contribution/assets.catalog.json'), catalog(made));
+  writeJson(path.join(root, 'contribution/assets.catalog.json'), (images(), catalog()));
   const {compile} = require('../tests/schema-validator.cjs');
   const valid = compile(seedSchema, path.join(root, 'schemas'));
   const plugin = require('../plugin.cjs');
+  const households = require('./households.cjs');
   for (const [name, data] of Object.entries(seeds)) {
     data.activity.sort((left, right) => Date.parse(left.at) - Date.parse(right.at) || left.activity_id.localeCompare(right.activity_id));
+    households.enrich(data, name);
     if (!valid(data)) throw new Error('Seed schema rejected ' + name);
     const people = data.members.filter(item => item.role !== 'assistant').map(item => ({person_id: item.person_id, name: item.name}));
     if (name === 'minimal' || name === 'task-73') people.push({person_id: 'person-dev-patel', name: 'Dev Patel'});
@@ -1208,13 +1284,21 @@ function main() {
     writeJson(path.join(root, 'fixtures', 'binding-' + name + '.json'), ctx.binding);
   }
   fs.copyFileSync(path.join(root, 'fixtures/binding-minimal.json'), path.join(root, 'fixtures/binding.json'));
+  const generated = households.generate(sunTable(), minimal.available_snapshots);
+  for (const file of new Set(generated.map(g => g.seed))) {
+    const data = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+    if (!valid(data)) throw new Error('Seed schema rejected ' + file);
+    plugin.validateSeed({app_id: 'brightwire-home', virtual_now: data.committed_through, binding: JSON.parse(fs.readFileSync(path.join(root, file.replace(/(households-\d+)/, 'binding-$1')), 'utf8'))}, data);
+  }
   writeJson(path.join(root, 'fixtures/clock.json'), {initial_time: stamp(2026, 11, 17, 12, 0)});
+  // A read-only visitor still has to sign in and move between locations.
+  const entry = ['account.sign_in', 'account.sign_out', 'locations.switch'].map(n => 'brightwire-home.' + n);
   writeJson(path.join(root, 'fixtures/policies.json'), {
-    scenario: {allow: tools.filter(item => item.read_only).map(item => item.name), constraints: {}},
+    scenario: {allow: tools.filter(item => item.read_only || entry.includes(item.name)).map(item => item.name), constraints: {}},
     sandbox: {allow: tools.map(item => item.name), constraints: {}}
   });
-  console.log('Materialized ' + tools.length + ' tools and ' + made.length + ' images.');
+  console.log('Materialized ' + tools.length + ' tools and ' + generated.length + ' generated households.');
 }
 
 if (require.main === module) main();
-module.exports = {iconImage, planImage, snapshotImage, images};
+module.exports = {iconImage, planImage, images};

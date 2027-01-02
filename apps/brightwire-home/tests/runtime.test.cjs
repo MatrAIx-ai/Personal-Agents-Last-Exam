@@ -454,3 +454,59 @@ test('an approved confirmation joins the infra event and keeps the assistant act
     fs.rmSync(dir, {recursive: true, force: true});
   }
 });
+
+test('home management state lives in the App and env.reset clears it', () => {
+  const {credentials} = require('../scripts/accounts.cjs');
+  const {model, state: start0} = start();
+  let state = start0, n = 0;
+  const w = (name, args) => { const out = write(model, state, 'brightwire-home.' + name, args, 'm-' + (++n)); assert.equal(out.result.status, 'committed', name + ' ' + JSON.stringify(out.result)); state = out.state; return out.result; };
+  const r = (name, args = {}) => model.execute(state, 'agent', 'brightwire-home.' + name, args).result;
+  w('account.sign_in', credentials('morales', 'Hana Morales'));
+  const product = r('catalog.search', {device_type: 'light', limit: 1}).products[0];
+  const {room_id} = w('rooms.create', {name: 'Den'});
+  const {device_id} = w('devices.add', {product_id: product.id, room_id, name: 'Den lamp'});
+  w('favorites.set', {device_id, favorite: true});
+  w('monitor.set', {state: 'stay'});
+  w('groups.create', {name: 'Lamps', device_ids: [device_id, 'light-living']});
+  w('modes.create', {label: 'Guests'});
+  w('locations.create', {name: 'Cabin'});
+  w('devices.remove', {device_id: 'garage-main'});
+  assert.equal(r('devices.get', {device_id}).device.room_id, room_id);
+  assert.equal(r('home.overview').monitor.state, 'stay');
+  const reset = model.execute(state, 'infra', 'env.reset', {expected_version: model.version(state)});
+  state = reset.state;
+  assert.deepEqual(state.data, start0.data);
+  assert.equal(r('account.session').signed_in, false);
+  assert.equal(r('groups.list').groups.length, 0);
+  assert.equal(r('monitor.get').state, 'disarmed');
+  assert.equal(r('locations.list').locations.length, 1);
+  assert.equal(r('modes.list').modes.length, 3);
+  assert.equal(r('devices.list').devices.length, 13);
+});
+
+test('each generated household seed fits one load request and loads', () => {
+  const fs = require('node:fs');
+  const model = createRuntime({registryFile: registry});
+  let state = model.create('brightwire-home', 'generated', 'sandbox');
+  const dir = path.resolve(__dirname, '../fixtures/households');
+  for (const file of fs.readdirSync(dir).filter(f => f.startsWith('households-'))) {
+    const data = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    const args = {expected_version: model.version(state), request_id: file, virtual_now: data.committed_through, data,
+      binding: JSON.parse(fs.readFileSync(path.join(dir, 'binding-' + file), 'utf8')), policies: state.policies, bundle: state.resources.bundle};
+    assert.ok(Buffer.byteLength(JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'env.load_seed', arguments: args}})) < 2 * 1024 * 1024, file);
+    if (file === 'households-01.json' || file === 'households-06.json') {
+      const out = model.execute(state, 'infra', 'env.load_seed', args);
+      assert.equal(out.result.status, 'ready', JSON.stringify(out.result).slice(0, 300));
+      state = out.state;
+    }
+  }
+});
+
+test('a read-only visitor can sign in but cannot change the home', () => {
+  const {credentials} = require('../scripts/accounts.cjs');
+  const model = createRuntime({registryFile: registry});
+  const state = model.create('brightwire-home', 'viewer', 'scenario');
+  const out = write(model, state, 'brightwire-home.account.sign_in', credentials('morales', 'Hana Morales'), 'in');
+  assert.equal(out.result.status, 'committed');
+  assert.equal(write(model, out.state, 'brightwire-home.rooms.create', {name: 'Den'}, 'x').result.status, 'permission_denied');
+});

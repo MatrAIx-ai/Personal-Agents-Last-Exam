@@ -8,6 +8,7 @@
 const {fail, copy} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const time = require('./time.cjs');
+const features = require('./features.cjs');
 
 const APP = 'brightwire-home';
 const PREFIX = APP + '.';
@@ -96,7 +97,15 @@ function carriedModes(data) {
   return Array.isArray(data.assistant_carried_modes) ? data.assistant_carried_modes.slice() : [];
 }
 
+// Set only while a signed-in account holder with owner access is acting.
+let ownerSession = false;
+
+function knownModes(data) {
+  return Array.isArray(data.modes) && data.modes.length ? data.modes.map(mode => mode.mode_id) : ['home', 'away', 'night'];
+}
+
 function effectiveScope(data, className) {
+  if (ownerSession) return 'operate';
   let scope = data.scopes[className] || 'none';
   const modes = [data.home_mode, ...carriedModes(data)];
   for (const mode of modes) {
@@ -107,6 +116,7 @@ function effectiveScope(data, className) {
 }
 
 function deviceClass(device) {
+  if (device.type === 'appliance') return 'switch';
   return DEVICE_CLASSES.includes(device.type) ? device.type : null;
 }
 
@@ -116,6 +126,16 @@ function ownedByAssistant(record) {
 
 function assertOperateActions(data, actions) {
   for (const action of actions) {
+    if (action.kind === 'notify') continue;
+    if (action.kind === 'set_security') {
+      if (effectiveScope(data, 'modes') !== 'operate') fail('scope_insufficient', 'An unattended security change needs operate scope.');
+      continue;
+    }
+    if (action.kind === 'run_scene') {
+      const scene = requireScene(data, action.scene_id);
+      assertOperateActions(data, scene.actions.filter(a => a.kind !== 'run_scene'));
+      continue;
+    }
     if (action.kind === 'set_mode') {
       if (effectiveScope(data, 'modes') !== 'operate') fail('scope_insufficient', 'An unattended mode change needs operate scope.');
       continue;
@@ -123,7 +143,7 @@ function assertOperateActions(data, actions) {
     const device = requireDevice(data, action.device_id);
     const className = deviceClass(device);
     if (!className) fail('unknown_device_in_action', 'A sensor cannot be an action target.');
-    if (!Object.prototype.hasOwnProperty.call(COMMANDS, className) || !COMMANDS[className][action.command]) {
+    if (!Object.prototype.hasOwnProperty.call(COMMANDS, device.type) || !COMMANDS[device.type][action.command]) {
       fail('unknown_device_in_action', 'The action command is not valid for that device.');
     }
     if (effectiveScope(data, className) !== 'operate') fail('scope_insufficient', 'Unattended actions must be on a class the assistant can operate.');
@@ -131,8 +151,11 @@ function assertOperateActions(data, actions) {
 }
 
 function checkTrigger(data, trigger) {
-  const kinds = ['clock', 'sunrise', 'sunset', 'sensor', 'device_state', 'member_arrives', 'member_leaves', 'manual'];
+  const kinds = ['clock', 'sunrise', 'sunset', 'sensor', 'device_state', 'member_arrives', 'member_leaves', 'manual', 'mode_changed', 'security_changed'];
   if (!trigger || !kinds.includes(trigger.kind)) fail('invalid_trigger', 'The trigger kind is not supported.');
+  if (trigger.kind === 'mode_changed' && !knownModes(data).includes(trigger.mode)) fail('invalid_trigger', 'The trigger mode is not a home mode.');
+  if (trigger.kind === 'security_changed' && !['disarmed', 'stay', 'away'].includes(trigger.security)) fail('invalid_trigger', 'The security mode is not supported.');
+  if (trigger.offset_minutes != null && (!Number.isInteger(trigger.offset_minutes) || Math.abs(trigger.offset_minutes) > 180)) fail('invalid_trigger', 'The offset must be within 180 minutes.');
   if (trigger.kind === 'clock' && time.clockMinutes(trigger.time) === null) fail('invalid_trigger', 'A clock trigger needs a HH:MM time.');
   if (trigger.kind === 'sensor' || trigger.kind === 'device_state') {
     const device = requireDevice(data, trigger.device_id);
@@ -145,11 +168,14 @@ function checkTrigger(data, trigger) {
 
 function checkConditions(data, conditions) {
   for (const condition of conditions || []) {
-    if (!['time_window', 'home_mode', 'device_state'].includes(condition.kind)) fail('invalid_trigger', 'The condition kind is not supported.');
+    if (!['time_window', 'home_mode', 'device_state', 'days', 'security_mode', 'member_presence'].includes(condition.kind)) fail('invalid_trigger', 'The condition kind is not supported.');
+    if (condition.kind === 'days' && (!Array.isArray(condition.days) || !condition.days.length)) fail('invalid_trigger', 'Choose at least one day.');
+    if (condition.kind === 'security_mode' && !['disarmed', 'stay', 'away'].includes(condition.security)) fail('invalid_trigger', 'The security mode is not supported.');
+    if (condition.kind === 'member_presence' && (!data.members.some(m => m.person_id === condition.person_id) || !['home', 'away'].includes(condition.presence))) fail('invalid_trigger', 'The member condition needs a member and a presence.');
     if (condition.kind === 'time_window' && (time.clockMinutes(condition.start) === null || time.clockMinutes(condition.end) === null)) {
       fail('invalid_trigger', 'A time window needs HH:MM bounds.');
     }
-    if (condition.kind === 'home_mode' && !['home', 'away', 'night'].includes(condition.mode)) fail('invalid_trigger', 'The mode condition is not a home mode.');
+    if (condition.kind === 'home_mode' && !knownModes(data).includes(condition.mode)) fail('invalid_trigger', 'The mode condition is not a home mode.');
     if (condition.kind === 'device_state') requireDevice(data, condition.device_id);
   }
 }
@@ -161,6 +187,13 @@ function conditionsMet(data, routine, atMs) {
       if (!time.inSpan(local.hour * 60 + local.minute, condition.start, condition.end)) return false;
     } else if (condition.kind === 'home_mode') {
       if (data.home_mode !== condition.mode) return false;
+    } else if (condition.kind === 'days') {
+      if (!condition.days.includes(time.weekday(data.utc_offset, atMs))) return false;
+    } else if (condition.kind === 'security_mode') {
+      if (((data.monitor && data.monitor.state) || 'disarmed') !== condition.security) return false;
+    } else if (condition.kind === 'member_presence') {
+      const member = data.members.find(m => m.person_id === condition.person_id);
+      if (!member || member.presence !== condition.presence) return false;
     } else if (condition.kind === 'device_state') {
       const device = findDevice(data, condition.device_id);
       if (!device || !matchesState(device, condition.equals || {})) return false;
@@ -175,7 +208,7 @@ function matchesState(device, equals) {
 }
 
 function operable(device, command) {
-  if (SENSOR_TYPES.includes(device.type)) fail('unsupported_command', 'Sensors change through events.');
+  if (SENSOR_TYPES.includes(device.type) || device.type === 'monitor') fail('unsupported_command', 'Sensors are read-only.');
   if (!device.online || device.fault === 'offline') fail('device_offline', 'The device is offline.');
   if (device.fault === 'jammed') fail('jammed', 'The lock is jammed.');
   if (device.type === 'garage' && device.fault === 'obstructed' && command === 'close') fail('obstructed', 'The garage door is obstructed.');
@@ -263,6 +296,17 @@ const COMMANDS = {
   }
 };
 
+function setFeature(device, args) {
+  const name = args.feature;
+  if (!features.extras(device.type, device.capabilities).includes(name) || !features.controllable(device.type, name)) {
+    fail('unsupported_command', 'This device does not have that function.');
+  }
+  const value = features.coerce(name, args.value, fail);
+  device.features = {...(device.features || {}), [name]: value};
+}
+COMMANDS.appliance = {};
+for (const table of Object.values(COMMANDS)) table.set_feature = setFeature;
+
 function refreshClosedEnergy(device) {
   if (device.type !== 'switch') return;
   let wattHours = 0;
@@ -275,8 +319,10 @@ function refreshClosedEnergy(device) {
 
 function applyCommand(data, device, command, args, at) {
   const table = COMMANDS[device.type];
-  if (!table || !table[command]) fail('unsupported_command', 'That command is not valid for this device.');
+  if (!table || !Object.prototype.hasOwnProperty.call(table, command)) fail('unsupported_command', 'That command is not valid for this device.');
   operable(device, command);
+  const lacking = features.missing(device, command, args || {});
+  if (lacking) fail('unsupported_command', 'This model does not support ' + lacking + '.');
   const before = project(device);
   table[command](device, args || {}, at, data);
   refreshClosedEnergy(device);
@@ -370,6 +416,11 @@ function presentDevice(data, device, nowMs) {
   if (device.brand) view.brand = device.brand;
   if (device.model) view.model = device.model;
   if (device.catalog_device_id) view.catalog_device_id = device.catalog_device_id;
+  if (device.brand || device.model) view.product_title = device.product_title || require('./catalog.cjs').title(device.brand, device.model);
+  for (const key of ['model_code', 'product_category', 'protocol', 'hub_id', 'added_at', 'camera_view', 'capabilities']) if (device[key] != null) view[key] = device[key];
+  if (device.capabilities) view.features = features.describe(device);
+  if (device.type === 'lock') view.auto_relock_minutes = device.auto_relock_minutes;
+  if (Array.isArray(data.favorites)) view.favorite = data.favorites.includes(device.device_id);
   if (device.type === 'thermostat') {
     view.current_temperature = device.current_temperature;
     view.owner_min = device.owner_min;
@@ -413,6 +464,8 @@ function presentRoutine(data, routine, nowMs) {
     conditions: copy(routine.conditions),
     actions: copy(routine.actions),
     catch_up_minutes: routine.catch_up_minutes,
+    ...(routine.icon ? {icon: routine.icon} : {}),
+    ...(routine.category ? {category: routine.category} : {}),
     due_since: routine.enabled && !routine.deleted ? due : []
   };
 }
@@ -497,7 +550,10 @@ function recordChange(ctx, data, device, change, meta) {
 
 function applyDirect(ctx, data, device, command, args, meta) {
   const change = applyCommand(data, device, command, args, meta.at || stamp(ctx));
-  recordChange(ctx, data, device, change, {...meta, command});
+  if (command === 'set_feature') {
+    const spec = features.spec(args.feature);
+    recordChange(ctx, data, device, change, {...meta, command, summary: (device.name + ': ' + spec.label + ' ' + device.features[args.feature]).slice(0, 400)});
+  } else recordChange(ctx, data, device, change, {...meta, command});
   considerDeviceTriggers(ctx, data, device, meta, meta.depth || 0);
   return change;
 }
@@ -563,6 +619,22 @@ function runRoutine(ctx, data, routine, atMs, meta) {
 }
 
 function runAction(ctx, data, action, meta) {
+  if (action.kind === 'notify') {
+    const alert = raiseAlert(ctx, data, {kind: 'notification', at: meta.at, title: 'Brightwire: ' + (action.text || 'Notification').slice(0, 80), summary: action.text || 'A routine ran.'});
+    return {kind: 'notify', outcome: 'applied', alert_id: alert.alert_id, text: action.text};
+  }
+  if (action.kind === 'set_security') {
+    const scope = effectiveScope(data, 'modes');
+    if ((meta.interactive || meta.run_as === 'assistant') && scope !== 'operate') return {kind: 'set_security', outcome: 'scope_insufficient', security: action.security};
+    require('./home.cjs').setSecurity(ctx, data, action.security, meta);
+    return {kind: 'set_security', outcome: 'applied', security: action.security};
+  }
+  if (action.kind === 'run_scene') {
+    const scene = findScene(data, action.scene_id);
+    if (!scene || scene.deleted) return {kind: 'run_scene', scene_id: action.scene_id, outcome: 'scene_not_found'};
+    const results = scene.actions.filter(a => a.kind !== 'run_scene').map(a => runAction(ctx, data, a, meta));
+    return {kind: 'run_scene', scene_id: action.scene_id, outcome: results.every(r => r.outcome === 'applied') ? 'applied' : 'partial', results};
+  }
   if (action.kind === 'set_mode') {
     if (meta.interactive) {
       const scope = effectiveScope(data, 'modes');
@@ -633,6 +705,16 @@ function setMode(ctx, data, mode, clearCarry, meta) {
     before: {home_mode: previous, assistant_carried_modes: previousCarry},
     after: {home_mode: data.home_mode, assistant_carried_modes: carriedModes(data)}
   });
+  if (previous !== mode) fireTriggered(ctx, data, t => t.kind === 'mode_changed' && t.mode === mode, meta || {});
+}
+
+function fireTriggered(ctx, data, matches, meta) {
+  const depth = meta.depth || 0;
+  if (depth >= 4) return;
+  for (const routine of data.routines) {
+    if (!routine.enabled || routine.deleted || !matches(routine.trigger)) continue;
+    runRoutine(ctx, data, routine, Date.parse(meta.at || stamp(ctx)), {...meta, cause: 'routine', depth: depth + 1, chained: true});
+  }
 }
 
 function openConfirmation(ctx, data, fields) {
@@ -763,8 +845,9 @@ function scheduledOccurrences(data, routine, fromMs, nowMs) {
       }
       continue;
     }
-    const minute = time.clockMinutes(text);
+    let minute = time.clockMinutes(text);
     if (minute === null) continue;
+    if (routine.trigger.offset_minutes) minute = Math.max(0, Math.min(1439, minute + routine.trigger.offset_minutes));
     const at = clockOn(offset, day, minute);
     if (at <= fromMs || at > nowMs) continue;
     const late = nowMs - at;
@@ -922,6 +1005,8 @@ function applyDue(ctx, data, effect, nowMs, pending, fromMs) {
 
 function assertActionArguments(device, command, args) {
   const table = COMMANDS[device.type];
+  const lacking = features.missing(device, command, args || {});
+  if (lacking) fail('unsupported_command', 'This model does not support ' + lacking + '.');
   const trial = structuredClone(device);
   table[command](trial, args || {}, '2026-01-01T12:00:00-06:00', {announcements: []});
 }
@@ -969,8 +1054,20 @@ function normalizedActions(data, actions) {
   if (!Array.isArray(actions) || !actions.length) fail('invalid_trigger', 'A routine or scene needs at least one action.');
   return actions.map(action => {
     if (action.kind === 'set_mode') {
-      if (!['home', 'away', 'night'].includes(action.mode)) fail('invalid_trigger', 'The mode action is not a home mode.');
+      if (!knownModes(data).includes(action.mode)) fail('invalid_trigger', 'The mode action is not a home mode.');
       return {kind: 'set_mode', mode: action.mode};
+    }
+    if (action.kind === 'set_security') {
+      if (!['disarmed', 'stay', 'away'].includes(action.security)) fail('invalid_trigger', 'The security mode is not supported.');
+      return {kind: 'set_security', security: action.security};
+    }
+    if (action.kind === 'notify') {
+      if (typeof action.text !== 'string' || !action.text.trim() || action.text.length > 240) fail('invalid_trigger', 'A notification needs 1 to 240 characters.');
+      return {kind: 'notify', text: action.text.trim()};
+    }
+    if (action.kind === 'run_scene') {
+      requireScene(data, action.scene_id);
+      return {kind: 'run_scene', scene_id: action.scene_id};
     }
     const device = requireDevice(data, action.device_id);
     if (!COMMANDS[device.type] || !COMMANDS[device.type][action.command]) fail('unknown_device_in_action', 'The action does not match the device.');
@@ -1066,6 +1163,9 @@ function createCode(ctx, data, fields) {
   const locks = fields.locks || [];
   if (!locks.length || locks.some(lock => !findDevice(data, lock) || findDevice(data, lock).type !== 'lock')) {
     fail('unknown_device_in_action', 'Codes apply only to locks in this household.');
+  }
+  if (locks.some(lock => { const caps = findDevice(data, lock).capabilities; return Array.isArray(caps) && caps.length && !caps.includes('lockCodes'); })) {
+    fail('unsupported_command', 'This lock model does not support access codes.');
   }
   const schedule = copy(fields.schedule);
   assertCodeSchedule(data, {...schedule, locks}, nowMs, null);
@@ -1194,6 +1294,8 @@ function applyStored(ctx, data, confirmation) {
     const code = data.access_codes.find(item => item.code_id === stored.code_id);
     if (!code) fail('invalid_arguments', 'That code does not exist.');
     code.revoked = true;
+  } else if (stored.kind === 'manage') {
+    require('./home.cjs').apply(ctx, data, stored.op, stored.args);
   } else if (stored.kind === 'code_activate') {
     const code = data.access_codes.find(item => item.code_id === stored.code_id);
     if (!code) fail('invalid_arguments', 'That code does not exist.');
@@ -1409,6 +1511,7 @@ function applySensor(ctx, data, payload) {
   if (device.type === 'contact' && device.sensor === 'open' && quietAt(data, Date.parse(ctx.virtual_now))) {
     raiseAlert(ctx, data, {kind: 'quiet_hours', device_id: device.device_id, title: 'Brightwire: door opened during quiet hours', summary: device.name + ' opened during quiet hours.'});
   }
+  if (data.monitor) require('./home.cjs').watch(ctx, data, device);
   for (const routine of data.routines) {
     if (!routine.enabled || routine.deleted || routine.trigger.kind !== 'sensor') continue;
     if (routine.trigger.device_id !== device.device_id) continue;
@@ -1546,7 +1649,7 @@ function writes(ctx, data, name, args) {
   if (name === 'devices.command') {
     const device = requireDevice(data, args.device_id);
     const className = deviceClass(device);
-    if (!className) fail('unsupported_command', 'Sensors change through events.');
+    if (!className) fail('unsupported_command', 'Sensors are read-only.');
     const held = scopeOrConfirm(ctx, data, className, {
       kind: 'device_command', device_id: device.device_id, command: args.command, args: args.args || {}
     }, {kind: 'device', id: device.device_id}, args.command + ' ' + device.name, () => assertApplicable(device, args.command, args.args || {}, stamp(ctx)));
@@ -1582,6 +1685,7 @@ function writes(ctx, data, name, args) {
   }
   if (name === 'scenes.create' || name === 'scenes.update') {
     const actions = normalizedActions(data, args.actions);
+    if (actions.some(a => a.kind === 'run_scene')) fail('invalid_trigger', 'A scene cannot run another scene.');
     if (name === 'scenes.create') {
       assertOperateActions(data, actions);
       const scene = {
@@ -1594,6 +1698,7 @@ function writes(ctx, data, name, args) {
         deleted: false,
         actions
       };
+      if (args.icon) scene.icon = args.icon;
       data.scenes.push(scene);
       recordAutomation(ctx, data, 'scene_create', null, automationSnap(scene, 'scene'), 'Created scene ' + scene.name);
       return {outcome: 'applied', scene_id: scene.scene_id};
@@ -1604,7 +1709,7 @@ function writes(ctx, data, name, args) {
     if (gate === 'confirm') {
       const confirmation = openConfirmation(ctx, data, {
         target: {kind: 'scene', id: scene.scene_id},
-        stored: {kind: 'scene_update', scene_id: scene.scene_id, patch: {name: args.name, actions, last_edited_by: 'assistant'}},
+        stored: {kind: 'scene_update', scene_id: scene.scene_id, patch: {name: args.name, actions, last_edited_by: 'assistant', ...(args.icon ? {icon: args.icon} : {})}},
         summary: 'Edit scene ' + scene.name
       });
       return {outcome: 'confirmation_required', confirmation_id: confirmation.confirmation_id, scene_id: scene.scene_id};
@@ -1615,6 +1720,7 @@ function writes(ctx, data, name, args) {
     } else if (gate === 'own') assertOperateActions(data, actions);
     scene.name = args.name;
     scene.actions = actions;
+    if (args.icon) scene.icon = args.icon;
     scene.last_edited_by = 'assistant';
     recordAutomation(ctx, data, 'scene_update', beforeScene, automationSnap(scene, 'scene'), 'Updated scene ' + scene.name);
     return {outcome: 'applied', scene_id: scene.scene_id, run_as: scene.run_as};
@@ -1657,6 +1763,8 @@ function writes(ctx, data, name, args) {
     if (!Number.isInteger(routine.catch_up_minutes) || routine.catch_up_minutes < 0 || routine.catch_up_minutes > 180) {
       fail('invalid_trigger', 'catch_up_minutes must be an integer from 0 to 180.');
     }
+    if (args.icon) routine.icon = args.icon;
+    if (args.category) routine.category = args.category;
     data.routines.push(routine);
     recordAutomation(ctx, data, 'routine_create', null, automationSnap(routine, 'routine'), 'Created routine ' + routine.name);
     return {outcome: 'applied', routine_id: routine.routine_id};
@@ -1675,6 +1783,8 @@ function writes(ctx, data, name, args) {
       if (args.conditions) patch.conditions = copy(args.conditions);
       if (actions) patch.actions = actions;
       if (args.catch_up_minutes != null) patch.catch_up_minutes = args.catch_up_minutes;
+      if (args.icon) patch.icon = args.icon;
+      if (args.category != null) patch.category = args.category;
       if (gate === 'confirm') {
         const confirmation = openConfirmation(ctx, data, {
           target: {kind: 'routine', id: routine.routine_id},
@@ -1719,7 +1829,7 @@ function writes(ctx, data, name, args) {
     return {outcome: results.every(item => item.outcome === 'applied') ? 'applied' : 'partial', routine_id: routine.routine_id, results};
   }
   if (name === 'modes.set') {
-    if (!['home', 'away', 'night'].includes(args.mode)) fail('invalid_arguments', 'Mode must be home, away or night.');
+    if (!knownModes(data).includes(args.mode)) fail('invalid_arguments', 'Mode must be one of ' + knownModes(data).join(', ') + '.');
     const held = scopeOrConfirm(ctx, data, 'modes', {kind: 'set_mode', mode: args.mode}, {kind: 'mode', id: args.mode}, 'Set mode to ' + args.mode);
     if (held) return held;
     const previous = data.home_mode;
@@ -1731,7 +1841,7 @@ function writes(ctx, data, name, args) {
     if (scope === 'none' || scope === 'view') fail('scope_insufficient', 'The assistant cannot create access codes.');
     if (!args.holder_name || typeof args.holder_name !== 'string') fail('invalid_arguments', 'A code needs a holder name.');
     if (args.holder_person_id && ctx.binding && !ctx.binding.people.some(person => person.person_id === args.holder_person_id)) {
-      fail('invalid_arguments', 'holder_person_id is not in the task binding.');
+      fail('invalid_arguments', 'That person is not known to this household.');
     }
     if (scope === 'confirm') {
       const code = createCode(ctx, data, {...args, approval: 'pending'});
@@ -1801,11 +1911,13 @@ function writes(ctx, data, name, args) {
       alert.snooze_until = null;
       return {outcome: 'applied', alert_id: alert.alert_id, status: 'acknowledged'};
     }
-    if (Date.parse(args.until) <= Date.parse(ctx.virtual_now)) fail('value_out_of_range', 'Snooze until must be after the current virtual time.');
+    if (Date.parse(args.until) <= Date.parse(ctx.virtual_now)) fail('value_out_of_range', 'Snooze until must be later than now.');
     alert.snooze_until = args.until;
     alert.acknowledged_at = null;
     return {outcome: 'applied', alert_id: alert.alert_id, status: 'snoozed'};
   }
+  const managed = require('./home.cjs').write(ctx, data, name, args);
+  if (managed) return managed;
   fail('unknown_tool', 'Unknown Brightwire operation.');
 }
 
@@ -1813,16 +1925,37 @@ function handleTool(ctx, data, name, args) {
   ctx = {...ctx};
   if (!name.startsWith(PREFIX)) fail('unknown_tool', 'Unknown Brightwire operation.');
   const local = name.slice(PREFIX.length);
-  const read = reads(ctx, data, local, args);
-  if (read) return {data, result: read};
-  ctx.request_id = args.request_id || ctx.request_id || null;
-  commitDue(ctx, data);
-  const result = writes(ctx, data, local, args);
-  delete data.runtime_seen;
-  return {data, result};
+  const account = require('./account.cjs');
+  if (local.startsWith('account.')) {
+    ctx.request_id = args.request_id || null;
+    const result = account.handle(ctx, data, local, args);
+    delete data.runtime_seen;
+    return {data, result};
+  }
+  account.gate(data, local);
+  ownerSession = account.ownerAccess(data);
+  try {
+    const read = reads(ctx, data, local, args) || require('./home.cjs').read(ctx, data, local, args);
+    if (read) return {data, result: read};
+    ctx.request_id = args.request_id || ctx.request_id || null;
+    commitDue(ctx, data);
+    const result = writes(ctx, data, local, args);
+    delete data.runtime_seen;
+    return {data, result};
+  } finally {
+    ownerSession = false;
+  }
 }
 
 function applyEvent(ctx, data, event) {
+  if (event.payload && event.payload.home_id) {
+    const {home_id: homeId, ...payload} = event.payload;
+    return require('./account.cjs').inHome(data, homeId, () => applyHomeEvent(ctx, data, {...event, payload}));
+  }
+  return applyHomeEvent(ctx, data, event);
+}
+
+function applyHomeEvent(ctx, data, event) {
   ctx = {...ctx, event_id: event.event_id};
   commitDue(ctx, data);
   const payload = event.payload || {};
@@ -1849,7 +1982,7 @@ function applyEvent(ctx, data, event) {
   } else if (event.operation === 'mode.changed') {
     const member = memberById(data, payload.by_person_id);
     if (!member || member.role === 'guest' || member.role === 'assistant' || member.role === 'child') fail('invalid_event', 'That person cannot change the home mode.');
-    if (!['home', 'away', 'night'].includes(payload.mode)) fail('invalid_event', 'The mode is not supported.');
+    if (!knownModes(data).includes(payload.mode)) fail('invalid_event', 'The mode is not supported.');
     ctx.actor_id = member.person_id;
     ctx.cause = 'event';
     ctx.event_id = event.event_id;
@@ -1895,6 +2028,8 @@ function applyEvent(ctx, data, event) {
       notice.publish_request_id = payload.publish_request_id;
       notice.messaging_event_id = payload.messaging_event_id || null;
     }
+  } else if (event.operation === 'invitation.accepted') {
+    require('./home.cjs').acceptInvitation(ctx, data, payload.invitation_id);
   } else fail('invalid_event', 'Unsupported event.');
   delete data.runtime_seen;
   return data;
@@ -1903,5 +2038,6 @@ function applyEvent(ctx, data, event) {
 module.exports = {
   APP, PREFIX, DEVICE_CLASSES, SENSOR_TYPES, COMMANDS, PROJECT_KEYS,
   project, presentDevice, effectiveScope, codeStatus, confirmationStatus, shareStatus, shareEnd,
-  handleTool, applyEvent, commitDue, energyKwh, earliestHistory, maskCode, findDevice
+  handleTool, applyEvent, commitDue, energyKwh, earliestHistory, maskCode, findDevice,
+  internals: {activity, raiseAlert, requireDevice, requireRoutine, requireScene, scopeOrConfirm, runAction, deviceClass, knownModes, fireTriggered, emailAddress, alertStatus, reads, nextId}
 };

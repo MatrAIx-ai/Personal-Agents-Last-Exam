@@ -30,6 +30,10 @@
                   "type": "number"
                 }
               ]
+            },
+            "home_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
@@ -97,12 +101,31 @@
                 },
                 "text": {
                   "type": "string"
+                },
+                "feature": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 240
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
                 }
               },
               "required": [],
               "additionalProperties": false
             },
             "by_person_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "home_id": {
               "type": "string",
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
@@ -149,6 +172,10 @@
                 "arrived",
                 "left"
               ]
+            },
+            "home_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
@@ -188,11 +215,12 @@
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             },
             "mode": {
-              "enum": [
-                "home",
-                "away",
-                "night"
-              ]
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$"
+            },
+            "home_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
@@ -244,6 +272,10 @@
             },
             "digits": {
               "type": "string"
+            },
+            "home_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
@@ -305,6 +337,10 @@
             "by_person_id": {
               "type": "string",
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "home_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
@@ -349,6 +385,10 @@
                 "obstructed",
                 "offline"
               ]
+            },
+            "home_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
@@ -386,6 +426,10 @@
             "device_id": {
               "type": "string",
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "home_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
@@ -418,8 +462,53 @@
         },
         "payload": {
           "type": "object",
-          "properties": {},
+          "properties": {
+            "home_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
           "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "invitation.accepted"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "invitation_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "home_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "invitation_id"
+          ],
           "additionalProperties": false
         }
       },
@@ -471,6 +560,10 @@
                   "type": "null"
                 }
               ]
+            },
+            "home_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
