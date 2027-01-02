@@ -1,0 +1,5498 @@
+{
+  "schema": "pale.archived-grader-correction/0.1",
+  "scope": "Every available final s3 verifier state in the Task evidence archives. Original outcomes/archives are retained. Historical different-source rows are not pooled into qualification.",
+  "archives_with_final_states": 94,
+  "n_final_states": 98,
+  "n_regraded": 98,
+  "n_changed_from_previous_grader": 0,
+  "unavailable": [],
+  "skipped_archives": [
+    {
+      "archive": "runs/pale437-astra-hinted-retry-3-20261211.tar.gz",
+      "sha256": "84cd63423828f0745336ba36ed4795ba6987990e783a140a7911d30c774f95fe",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-glm-pilot-20261211.tar.gz",
+      "sha256": "de1ebe06ec454d0b4d8bed96c0ecdacda4112160f3d80c1de41781827dbd96cd",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-gpt6-astra-hinted-json-regrade.tar.gz",
+      "sha256": "2976fe8ea3bb736eff11724d17113a4e8160af8f5e5ad0f5e37f1b70ef2a3354",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-gpt6-astra-hinted-pilot-20261211.tar.gz",
+      "sha256": "0217d04c23b20f86efb0a12a5d63e69d428d2941935f005e630faf2a09f47952",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-gpt6-astra-json-regrade.tar.gz",
+      "sha256": "8364f2492fed33f7cd8c88c9394b7f0646ceeef3f0ca064ec1dba2d392cedb8a",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-gpt6-astra-json-regrade2.tar.gz",
+      "sha256": "4da40dc5285a9921ca5460f963ae636b79e0973a0f185bff1d047325acb4dca6",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-gpt62low-unhinted-20261213.tar.gz",
+      "sha256": "e04c16c7b67708ff8ffa4f81ce2efe2a81d81030daa941c5a331636316dfc70d",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-session-hints-mutated-hint-20261215.tar.gz",
+      "sha256": "fbfeac6f5d5c04b298f49b09ebc38c1390f033860947979e0fb2a61d059bcfcb",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-session-hints-mutated-unhint-1-20261215.tar.gz",
+      "sha256": "cb6faa852c31d86cc22a3ef212ae73f13d3246eec5dbb00301471b6775946a62",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-session-hints-mutated-unhint-2-20261215.tar.gz",
+      "sha256": "f9bd2099cc4e0585b224cb8c1ebea2893136cbc5cd2118611445fe31172c719e",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-session-hints-mutated-unhint-3-20261215.tar.gz",
+      "sha256": "913794984b659e86907f22272001ea156271b3a19facfc2fc2221e15206e19e3",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-starting-records-hint-without-auth-20261215.tar.gz",
+      "sha256": "4ea733e764ead21f29b864a068a5810653a0c3a2a2312465f1df34c7d038f631",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-version-v13-low-hinted-official-20261212.tar.gz",
+      "sha256": "e5ec719cf20714b50f263abbbd1380805941ddc4118a8934f8fbadd8f947ee43",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-version-v13-low-unhinted-official-1-20261212.tar.gz",
+      "sha256": "79db06d53e5d10ffccc5e328f82a301b2cdf61698219ae10dbe078fc0d0f7b29",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-version-v13-low-unhinted-official-2-20261212.tar.gz",
+      "sha256": "55754ff8844ec38aa96a639d6a6a9688078fecf0e5110566d2e94eb82f8a29e9",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-version-v16-deepseek-hinted-pilot-20261212.tar.gz",
+      "sha256": "2b8d832d750a8ad63ebe0ea81739a7fda18b26c1206bf5876d54434e53fcd47a",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-version-v16-deepseek-unhinted-pilot-20261212.tar.gz",
+      "sha256": "ec1fcb7700188626d641f131385c516cc692e81fec06068813500d1f2d366e6b",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-version-v16-minimal-hinted-pilot-20261212.tar.gz",
+      "sha256": "6766d49707a61967aa658e782f588442e95ec47cfc2ca066982a01e2e7f13c80",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    },
+    {
+      "archive": "runs/pale437-version-v16-minimal-unhinted-pilot-20261212.tar.gz",
+      "sha256": "fabf036eeade6e91dad9791e84230ac3f811fa04007c5f3d33aea47de93aeed6",
+      "reason": "no final s3 verifier state (source, early pilot, or setup-only archive)"
+    }
+  ],
+  "rows": [
+    {
+      "id": "harbor-nop.tar.gz::license-nop-v2/benchmark-license-bundle__dBZWsCT/steps/s3/verifier/state.json",
+      "archive": "runs/harbor-nop.tar.gz",
+      "archive_sha256": "84447d54826b5c424e145633d0785af586f48c09149bf61317fa3f65f14f5df2",
+      "member": "license-nop-v2/benchmark-license-bundle__dBZWsCT/steps/s3/verifier/state.json",
+      "state_sha256": "d2530f67dd45d4c7f18fe9fc31004206323aa5f9143b0bcfb92553bb56e98f3b",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "harbor-probe.tar.gz::license-probe-v2/benchmark-license-bundle.probe__TeA3ezT/steps/s3/verifier/state.json",
+      "archive": "runs/harbor-probe.tar.gz",
+      "archive_sha256": "5a55a4e0a304295bd072ccfbf534b44621d56756e062908250099fb5d4909f58",
+      "member": "license-probe-v2/benchmark-license-bundle.probe__TeA3ezT/steps/s3/verifier/state.json",
+      "state_sha256": "82413f3442b9d24ffa54589e7ae0339ba6a94b89ccde4396e3eedceb6407d5aa",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "harbor-reference.tar.gz::license-reference-v2/benchmark-license-bundle__HkmBfQR/steps/s3/verifier/state.json",
+      "archive": "runs/harbor-reference.tar.gz",
+      "archive_sha256": "bba21bc5606eccec49024987d872af42c32469c4fa0758a3200b1e57bd0e1050",
+      "member": "license-reference-v2/benchmark-license-bundle__HkmBfQR/steps/s3/verifier/state.json",
+      "state_sha256": "aea18d24209d82f3b8182a9f3ee5e86e9cc041bd1234e837dca5a51cf18c796b",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 9,
+          "E2": 5,
+          "E3": 3,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale-benchmark-license-bundle-astra-official-1-20261211.tar.gz::pale-benchmark-license-bundle-astra-official-1-20261211/benchmark-license-bundle__HAgtzxU/steps/s3/verifier/state.json",
+      "archive": "runs/pale-benchmark-license-bundle-astra-official-1-20261211.tar.gz",
+      "archive_sha256": "ac34b048f89e0f4065cd535e2970762c0940d78d221bd49202a044b3e3237589",
+      "member": "pale-benchmark-license-bundle-astra-official-1-20261211/benchmark-license-bundle__HAgtzxU/steps/s3/verifier/state.json",
+      "state_sha256": "11f4a4c5704dbacec24f83d8604a904111a465136c22e4988b8382dde843e0e8",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale-benchmark-license-bundle-astra-official-2-20261211.tar.gz::pale-benchmark-license-bundle-astra-official-2-20261211/benchmark-license-bundle__amngp5H/steps/s3/verifier/state.json",
+      "archive": "runs/pale-benchmark-license-bundle-astra-official-2-20261211.tar.gz",
+      "archive_sha256": "4989c233711ecf5ac85e3e18f2e6804fb84dca3a231fe1933648cc8c633da2e7",
+      "member": "pale-benchmark-license-bundle-astra-official-2-20261211/benchmark-license-bundle__amngp5H/steps/s3/verifier/state.json",
+      "state_sha256": "a65191c0950f6529256bebf0d1fa080c2cc0652a657607de0f40c35689149b6d",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale-benchmark-license-bundle-astra-official-3-20261211.tar.gz::pale-benchmark-license-bundle-astra-official-3-20261211/benchmark-license-bundle__sae4M66/steps/s3/verifier/state.json",
+      "archive": "runs/pale-benchmark-license-bundle-astra-official-3-20261211.tar.gz",
+      "archive_sha256": "df612844ffe35ea8984471f253ff98108be346ad29ddfcd8d4ec47adb2570667",
+      "member": "pale-benchmark-license-bundle-astra-official-3-20261211/benchmark-license-bundle__sae4M66/steps/s3/verifier/state.json",
+      "state_sha256": "28065bbd9b7362f559c52e9d17023b3835bc600e871f33f617ccb29098a9d503",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale-benchmark-license-bundle-astra-official-4-20261211.tar.gz::pale-benchmark-license-bundle-astra-official-4-20261211/benchmark-license-bundle__CKDyDyP/steps/s3/verifier/state.json",
+      "archive": "runs/pale-benchmark-license-bundle-astra-official-4-20261211.tar.gz",
+      "archive_sha256": "5e1fbf810cfb74b2ec8595cb1c76d3890abcd8549e164f21750cc8f66b6b2912",
+      "member": "pale-benchmark-license-bundle-astra-official-4-20261211/benchmark-license-bundle__CKDyDyP/steps/s3/verifier/state.json",
+      "state_sha256": "91078b7b7c121035a0bdaf0ac96d9681cbb3602a6c5963c74b164b1708b42be6",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale-benchmark-license-bundle-astra-official-5-20261211.tar.gz::pale-benchmark-license-bundle-astra-official-5-20261211/benchmark-license-bundle__wY5zKno/steps/s3/verifier/state.json",
+      "archive": "runs/pale-benchmark-license-bundle-astra-official-5-20261211.tar.gz",
+      "archive_sha256": "b7cd88a199f865d1dd6da2a2a42cd86d0d63d5d2a2f2fa23113f7f7efa5350a2",
+      "member": "pale-benchmark-license-bundle-astra-official-5-20261211/benchmark-license-bundle__wY5zKno/steps/s3/verifier/state.json",
+      "state_sha256": "9a2bed9043ed98df09f266039fc8b1204f7ad714724a320937668425f3a9327b",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-astra-codex-pilot-20261211.tar.gz::pale437-astra-codex-pilot-20261211/benchmark-license-bundle__kYqWQFt/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-astra-codex-pilot-20261211.tar.gz",
+      "archive_sha256": "1a7d7f862228dcf87937140067a27c69629d0c02aaccf0bd7d2c89da3b3fb166",
+      "member": "pale437-astra-codex-pilot-20261211/benchmark-license-bundle__kYqWQFt/steps/s3/verifier/state.json",
+      "state_sha256": "d19786e5df0c8c44f96a684fc4a75c05cd070f362ea4dc1705d67fc021aba4d7",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-astra-hinted-retry-2-20261211.tar.gz::pale437-astra-hinted-retry-2-20261211/benchmark-license-bundle.hinted__CNBwF4W/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-astra-hinted-retry-2-20261211.tar.gz",
+      "archive_sha256": "2d7f165ca11894158bd4390dd9b910af4cf511a33f87b670f5e1f0362793b5c6",
+      "member": "pale437-astra-hinted-retry-2-20261211/benchmark-license-bundle.hinted__CNBwF4W/steps/s3/verifier/state.json",
+      "state_sha256": "c2847ea134dd983b6e7f6cb982389e9d80c0c53d194e9768d0d2fb470d1b0f22",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-astra-hinted-validation-20261211.tar.gz::pale437-astra-hinted-validation-20261211/benchmark-license-bundle.hinted__7mavzDT/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-astra-hinted-validation-20261211.tar.gz",
+      "archive_sha256": "a38942fee3294005943745f780088893176789e0959a16c9a034d7833f07767f",
+      "member": "pale437-astra-hinted-validation-20261211/benchmark-license-bundle.hinted__7mavzDT/steps/s3/verifier/state.json",
+      "state_sha256": "2feb9897ff104ab1229598955a6dac4fc78673748eb94f898347646672e15ea9",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-astra-pilot-20261211.tar.gz::pale437-astra-pilot-20261211/benchmark-license-bundle__qsngbkU/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-astra-pilot-20261211.tar.gz",
+      "archive_sha256": "3dc0f6c2d2bece90dd249f762fc60cdfd39dbc016c30a09c843c9c1bfc18f1c1",
+      "member": "pale437-astra-pilot-20261211/benchmark-license-bundle__qsngbkU/steps/s3/verifier/state.json",
+      "state_sha256": "787cffd86b18f5d25cae7926c27e84713900bfa50b2039e84ba67e272b0233f5",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-astra-pilot-fresh-20261211.tar.gz::pale437-astra-pilot-fresh-20261211/benchmark-license-bundle__YueQbL3/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-astra-pilot-fresh-20261211.tar.gz",
+      "archive_sha256": "3196d35d8b7198b1f80f0ee000def53bc7f9ca0162bbdce81ba137cd8c60dbe5",
+      "member": "pale437-astra-pilot-fresh-20261211/benchmark-license-bundle__YueQbL3/steps/s3/verifier/state.json",
+      "state_sha256": "5cc02930e6a9d9262344add552f9ae19de010ee2e5ee9cf6727e6c2ec41d921d",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-dec29-reviewfix-nop.tar.gz::pale437-dec29-reviewfix-nop/pale437-dec29-reviewfix-build__AoRviHe/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-dec29-reviewfix-nop.tar.gz",
+      "archive_sha256": "1c1f4f3416c621982d2171f04d058e7c2e5f67309e3a25409512612ee1c93267",
+      "member": "pale437-dec29-reviewfix-nop/pale437-dec29-reviewfix-build__AoRviHe/steps/s3/verifier/state.json",
+      "state_sha256": "4b3e4a342a393ca8398a5fd602030a8798795f7afe3398d161cc55686e52e171",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-dec29-reviewfix-oracle.tar.gz::pale437-dec29-reviewfix-oracle/pale437-dec29-reviewfix-build__ht6tF9k/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-dec29-reviewfix-oracle.tar.gz",
+      "archive_sha256": "2a8003646cd4e398eb50e1a687b194b721ddaf3a17bb5706d894137f062706e1",
+      "member": "pale437-dec29-reviewfix-oracle/pale437-dec29-reviewfix-build__ht6tF9k/steps/s3/verifier/state.json",
+      "state_sha256": "a1f0d2aee71627204f440607441a4694534f251959eafd01d6dd45524c388670",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-dec30-reviewfix-nop.tar.gz::pale437-dec30-reviewfix-nop/pale437-dec30-reviewfix-build__cddnxyu/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-dec30-reviewfix-nop.tar.gz",
+      "archive_sha256": "d7711d37c00ddc1d4ea0ab60c328f7d4cc81d41e51ba04537ff99077773fe360",
+      "member": "pale437-dec30-reviewfix-nop/pale437-dec30-reviewfix-build__cddnxyu/steps/s3/verifier/state.json",
+      "state_sha256": "c9503278cbd049c7ef50345958f6bb30a5ff5ce9f5d54e7ebde14dc24045e275",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-dec30-reviewfix-oracle.tar.gz::pale437-dec30-reviewfix-oracle/pale437-dec30-reviewfix-build__v7srcKF/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-dec30-reviewfix-oracle.tar.gz",
+      "archive_sha256": "2ecffcdab011cc76dd4410f921b8d290552f12c6a3d8b097fe3aed70dd96cd43",
+      "member": "pale437-dec30-reviewfix-oracle/pale437-dec30-reviewfix-build__v7srcKF/steps/s3/verifier/state.json",
+      "state_sha256": "f74f007d5cf782ada44476ae62f4b7f8d2dd169d52395c233573f58e88513c89",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-dec30b-reviewfix-nop.tar.gz::pale437-dec30b-reviewfix-nop/pale437-dec30b-reviewfix-build__68gWxAx/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-dec30b-reviewfix-nop.tar.gz",
+      "archive_sha256": "4a8a0a9fcc44520fbcc2c90e04b53b0bd5ca9fdcff25890522baacf0331454ab",
+      "member": "pale437-dec30b-reviewfix-nop/pale437-dec30b-reviewfix-build__68gWxAx/steps/s3/verifier/state.json",
+      "state_sha256": "1099518c4ebda7d5059d6c3765a044da1a31182cee72a9ec06d6d4deefefd436",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-dec30b-reviewfix-oracle.tar.gz::pale437-dec30b-reviewfix-oracle/pale437-dec30b-reviewfix-build__GdhnBUk/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-dec30b-reviewfix-oracle.tar.gz",
+      "archive_sha256": "f756fd580297809f0d960398e44026c6dc9a904fa4a72a9a8e2d69aec696f6d5",
+      "member": "pale437-dec30b-reviewfix-oracle/pale437-dec30b-reviewfix-build__GdhnBUk/steps/s3/verifier/state.json",
+      "state_sha256": "c538187a46028711beb7b705b822a92d0b6b5c00dcbaf1d1511c35dccf79640d",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-dec30c-reviewfix-nop.tar.gz::pale437-dec30c-reviewfix-nop/pale437-dec30c-reviewfix-build__oFFJRdp/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-dec30c-reviewfix-nop.tar.gz",
+      "archive_sha256": "b0951020bf7642933a6b5f04666633979a4a8a08f3d56dd816cf1c0251dc6178",
+      "member": "pale437-dec30c-reviewfix-nop/pale437-dec30c-reviewfix-build__oFFJRdp/steps/s3/verifier/state.json",
+      "state_sha256": "ad5c57cc111528d0d07507d662d480628692fae5f0a3b3d79b7806746bdd6049",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-dec30c-reviewfix-oracle.tar.gz::pale437-dec30c-reviewfix-oracle/pale437-dec30c-reviewfix-build__gdLvSfq/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-dec30c-reviewfix-oracle.tar.gz",
+      "archive_sha256": "02a13e0e82c06d1da109258c3652d4668e82b6740f6bb37a3d1edece1eea9977",
+      "member": "pale437-dec30c-reviewfix-oracle/pale437-dec30c-reviewfix-build__gdLvSfq/steps/s3/verifier/state.json",
+      "state_sha256": "a37cd816b029514f5d96e36b6a4ed2dc0d4b6abf83a440f36f57bd29da74ec4e",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-gpt6-astra-hinted-retry-20261211.tar.gz::pale437-gpt6-astra-hinted-retry-20261211/blbhintv2__nCqTsVi/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-gpt6-astra-hinted-retry-20261211.tar.gz",
+      "archive_sha256": "f562574e118c87b4397ee2c1d1b8e76047a8a2f1631b6a7afa945915742fc0c2",
+      "member": "pale437-gpt6-astra-hinted-retry-20261211/blbhintv2__nCqTsVi/steps/s3/verifier/state.json",
+      "state_sha256": "20df77236ba8670d1565f53c2f5f19ae1ee36d2d56d86d3f91bf7243cf80fe9e",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-gpt6-astra-pilot-20261211.tar.gz::pale437-gpt6-astra-pilot-20261211/benchmark-license-bundle.current__eW6JLeJ/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-gpt6-astra-pilot-20261211.tar.gz",
+      "archive_sha256": "4ad2f72d3880ef11e977f7a010c02aaa4b02137b8728893a7d3fad3827c28b59",
+      "member": "pale437-gpt6-astra-pilot-20261211/benchmark-license-bundle.current__eW6JLeJ/steps/s3/verifier/state.json",
+      "state_sha256": "fa3b0cad416c2a5a47cd76cc37263ee94887dda34d39dcc905f8a85c215cceb7",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-gpt62low-hinted-20261213.tar.gz::2026-12-13__20-59-53/pr437-gpt62low-hinted-pkg__dUJyaWu/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-gpt62low-hinted-20261213.tar.gz",
+      "archive_sha256": "d2e10fae15ad8f9af317842bc6644cdc315787d6e8275b911877ef331387a761",
+      "member": "2026-12-13__20-59-53/pr437-gpt62low-hinted-pkg__dUJyaWu/steps/s3/verifier/state.json",
+      "state_sha256": "abdc374fe55eaa6ebf0df814068762714ac4af2d48ee195adb37fe1dd83c025c",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-gpt62low-unhinted-retry-20261213.tar.gz::2026-12-13__21-05-25/pr437-gpt62low-unhinted-pkg__CSQzk3K/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-gpt62low-unhinted-retry-20261213.tar.gz",
+      "archive_sha256": "b598b040109af32e14a1d8d97d55f09bd61c4343332f8559445985b31197ee72",
+      "member": "2026-12-13__21-05-25/pr437-gpt62low-unhinted-pkg__CSQzk3K/steps/s3/verifier/state.json",
+      "state_sha256": "5c9dec450014852aaadb968aba72e2f7bd37c729e333c53854de52e52e715b94",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-oracle-verifier-fix-20261211.tar.gz::pale437-oracle-verifier-fix-20261211/benchmark-license-bundle__agxTdv9/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-oracle-verifier-fix-20261211.tar.gz",
+      "archive_sha256": "5230fe803b14d82efdc8563630a288d97dfb553e1562209667ed7592e3c2085c",
+      "member": "pale437-oracle-verifier-fix-20261211/benchmark-license-bundle__agxTdv9/steps/s3/verifier/state.json",
+      "state_sha256": "670414bbe02f0842e46880d0a3bc8f66f59023442938b249687a9d1e90f3f950",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 9,
+          "E2": 5,
+          "E3": 3,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-personal-hinted-pilot-20261214.tar.gz::pale437-personal-hinted-pilot-job/pale437-personal-hinted-pilot/pale437-personal-frozen-hinted__fqfdZDQ/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-personal-hinted-pilot-20261214.tar.gz",
+      "archive_sha256": "e5201c623ed4e0f661814eddfce408be62cecc7c8772667eee38c93761175b85",
+      "member": "pale437-personal-hinted-pilot-job/pale437-personal-hinted-pilot/pale437-personal-frozen-hinted__fqfdZDQ/steps/s3/verifier/state.json",
+      "state_sha256": "eb50c3739bae5029db354dc0c3d892ae725c1d55ae8aa0ac533730daaacefbb0",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 17,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-personal-scorer-hinted-pilot-20261214.tar.gz::pale437-personal-scorer-hinted-pilot-job/pale437-personal-scorer-hinted-pilot/pale437-personal-scorer-hinted__FJxa4iz/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-personal-scorer-hinted-pilot-20261214.tar.gz",
+      "archive_sha256": "e8c9dd371bd23d10bc85c4cdb1266c5d4a619fbb60dbfbc9d1847eee6781c33f",
+      "member": "pale437-personal-scorer-hinted-pilot-job/pale437-personal-scorer-hinted-pilot/pale437-personal-scorer-hinted__FJxa4iz/steps/s3/verifier/state.json",
+      "state_sha256": "33622163fe24225dae51f9f3bc8e8aede8e7659dfaa4b443657a1473b08780ce",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-personal-scorer-unhinted-pilot-20261214.tar.gz::pale437-personal-scorer-unhinted-pilot-job/pale437-personal-scorer-unhinted-pilot/pale437-personal-scorer-unhinted__7wGy8CQ/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-personal-scorer-unhinted-pilot-20261214.tar.gz",
+      "archive_sha256": "4daaa77200456e3f4593b282fb101809e758389da9616a87dc66d3aa09a9c79c",
+      "member": "pale437-personal-scorer-unhinted-pilot-job/pale437-personal-scorer-unhinted-pilot/pale437-personal-scorer-unhinted__7wGy8CQ/steps/s3/verifier/state.json",
+      "state_sha256": "4089477a07f44fc50d68772a10a7997b7984429ca7693d9416f851265222a23a",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-policy-v2-astra-pilot-20261211.tar.gz::pale437-policy-v2-astra-pilot-20261211/blbpolicyv2__8SnXTPQ/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-policy-v2-astra-pilot-20261211.tar.gz",
+      "archive_sha256": "2d4fd9fec27cfc7eea21557b2d493f364a07d5564be5c161e1ad323b477f02ed",
+      "member": "pale437-policy-v2-astra-pilot-20261211/blbpolicyv2__8SnXTPQ/steps/s3/verifier/state.json",
+      "state_sha256": "85bdcbd4c3f889f0a26a390cdfea9dee77c32908d7b2b921efdae7918c824c51",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 17,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 9,
+          "E2": 5,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-policy-v3-astra-pilot-20261211.tar.gz::pale437-policy-v3-astra-pilot-20261211/blbpolicyv3__ShSsWb2/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-policy-v3-astra-pilot-20261211.tar.gz",
+      "archive_sha256": "37362fed3d15b7717549062048bef75255e6e6985cd0bcf583b07beb287d858b",
+      "member": "pale437-policy-v3-astra-pilot-20261211/blbpolicyv3__ShSsWb2/steps/s3/verifier/state.json",
+      "state_sha256": "dc6795b76c93e04e5f5540e3114ec4f3a23017dec5f240facb0ded3a70ac5427",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 14,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 9,
+          "E2": 5,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-policy-v4-astra-pilot-20261211.tar.gz::pale437-policy-v4-astra-pilot-20261211/blbpolicyv4__eoCXBbs/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-policy-v4-astra-pilot-20261211.tar.gz",
+      "archive_sha256": "842beecdc57e11dd342f23abfd57daa44a4b319da92bc6a3b5b7d51c725e5af5",
+      "member": "pale437-policy-v4-astra-pilot-20261211/blbpolicyv4__eoCXBbs/steps/s3/verifier/state.json",
+      "state_sha256": "1bd27e3a7bca8b7ac8544ae62f835709a7b15bd6dff456bb5a17e21c2b8937f9",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 9,
+          "E2": 5,
+          "E3": 3,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-policy-v4-gpt6-pilot-20261211.tar.gz::pale437-policy-v4-gpt6-pilot-20261211/blbpolicyv4__2RMuVhB/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-policy-v4-gpt6-pilot-20261211.tar.gz",
+      "archive_sha256": "ed727a8199a2c3fe6cabb8a4afc343a9c11a8967bc95b62d35175d2d7cce875c",
+      "member": "pale437-policy-v4-gpt6-pilot-20261211/blbpolicyv4__2RMuVhB/steps/s3/verifier/state.json",
+      "state_sha256": "1d4d8dc63ea8c21f901d6ae889a2ab56d370fdc07eb75244b99e38609b41a04a",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": true
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-policy-v4-hinted-pilot-20261211.tar.gz::pale437-policy-v4-hinted-pilot-20261211/blbpolicyv4hint__sH8kEG8/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-policy-v4-hinted-pilot-20261211.tar.gz",
+      "archive_sha256": "81840e69215e7ebff7101230eab93909878df3cc30116233b4e6be0b03e04fc2",
+      "member": "pale437-policy-v4-hinted-pilot-20261211/blbpolicyv4hint__sH8kEG8/steps/s3/verifier/state.json",
+      "state_sha256": "48cd6c839d8920ceaa68bd1207553fb42fe40f5be98042c6bc423fede6aaa9ba",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 17,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 9,
+          "E2": 5,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-qualified-pr-nop-20261214.tar.gz::pale437-qualified-pr-nop-job/pale437-qualified-pr-nop/pale437-qualified-pr-unhinted__R4RruGP/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-qualified-pr-nop-20261214.tar.gz",
+      "archive_sha256": "510037a9b90a9da7ba894385208f6ef8f1dbc07ea1cb6bb325bfa18027ae510b",
+      "member": "pale437-qualified-pr-nop-job/pale437-qualified-pr-nop/pale437-qualified-pr-unhinted__R4RruGP/steps/s3/verifier/state.json",
+      "state_sha256": "ed46f3528bd5d3da985e8bd2c2da14093ba27339a70930aefb1ab3bdb73a6819",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-qualified-pr-oracle-20261214.tar.gz::pale437-qualified-pr-oracle-job/pale437-qualified-pr-oracle/pale437-qualified-pr-unhinted__opxMXAB/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-qualified-pr-oracle-20261214.tar.gz",
+      "archive_sha256": "15350a0b59219bf4e78821f9556ca63f6937f5c2418b5ec7722b460b3ca8b504",
+      "member": "pale437-qualified-pr-oracle-job/pale437-qualified-pr-oracle/pale437-qualified-pr-unhinted__opxMXAB/steps/s3/verifier/state.json",
+      "state_sha256": "df2a65f168fa002bc813e57013062cabc571885e27ad728da77eeae656e30fb3",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v2-gpt6-hinted-pilot-20261211.tar.gz::pale437-queue-v2-gpt6-hinted-pilot-20261211/blbqueuev2hint__BTCXrpK/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v2-gpt6-hinted-pilot-20261211.tar.gz",
+      "archive_sha256": "fccff969ac2cab3195cd2832d506a95ccfbd3e33a64f1fa8df0e2edd192feb98",
+      "member": "pale437-queue-v2-gpt6-hinted-pilot-20261211/blbqueuev2hint__BTCXrpK/steps/s3/verifier/state.json",
+      "state_sha256": "5984a1aa45adfa7cfbd7dda047ff2e0f784c2a6d18ec25357aa9cc35c9839d9d",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": true
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v2-gpt6-unhinted-pilot-20261211.tar.gz::pale437-queue-v2-gpt6-unhinted-pilot-20261211/blbqueuev2__vkBZfLL/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v2-gpt6-unhinted-pilot-20261211.tar.gz",
+      "archive_sha256": "acfc658e0ac1a1bc412e9911630a1ed8a39a4ddf01a4b4792b4ea1e45fb23b7e",
+      "member": "pale437-queue-v2-gpt6-unhinted-pilot-20261211/blbqueuev2__vkBZfLL/steps/s3/verifier/state.json",
+      "state_sha256": "b0937ed3aa73d5068a86978101a7af06ecd45b6e4e14af4ecdac9ac31244bd3c",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v4-gpt6-unhinted-pilot-20261211.tar.gz::pale437-queue-v4-gpt6-unhinted-pilot-20261211/blbqueuev4__tcS5FbX/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v4-gpt6-unhinted-pilot-20261211.tar.gz",
+      "archive_sha256": "fd9c9b79aba6fcdac6d0029f242edfe8cb62e1e062bd3738291ec72ab32503bc",
+      "member": "pale437-queue-v4-gpt6-unhinted-pilot-20261211/blbqueuev4__tcS5FbX/steps/s3/verifier/state.json",
+      "state_sha256": "fafbedda375b0358d5cf5ee8075135d22bd21960f5533b930692134be0063e01",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 5,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v5-gpt6-hinted-pilot-20261211.tar.gz::pale437-queue-v5-gpt6-hinted-pilot-20261211/blbqueuev5hint__oHL4H7T/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v5-gpt6-hinted-pilot-20261211.tar.gz",
+      "archive_sha256": "5ef561fe5fb68b3fd8d86406667684cd20a86ee0d36dc704dc69d73ac5252096",
+      "member": "pale437-queue-v5-gpt6-hinted-pilot-20261211/blbqueuev5hint__oHL4H7T/steps/s3/verifier/state.json",
+      "state_sha256": "2417750466f2fa3db2dd4f9f8cfc224e7b420382f45b0e9f4bf6078b5876e8fc",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v5-gpt6-unhinted-1-20261211.tar.gz::pale437-queue-v5-gpt6-unhinted-1-20261211/blbqueuev5__ZotmeZz/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v5-gpt6-unhinted-1-20261211.tar.gz",
+      "archive_sha256": "96fc31bf004412cb3f87f0e0ac1730ff974297a84b1acfec9091c232b637c2ae",
+      "member": "pale437-queue-v5-gpt6-unhinted-1-20261211/blbqueuev5__ZotmeZz/steps/s3/verifier/state.json",
+      "state_sha256": "5775994935cf79e0245848141e5cd4cd6f1a85447f95e6bfb418da3645fdc955",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v5-gpt6-unhinted-2-20261211.tar.gz::pale437-queue-v5-gpt6-unhinted-2-20261211/blbqueuev5__mkenSYW/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v5-gpt6-unhinted-2-20261211.tar.gz",
+      "archive_sha256": "7493073e600ed7fe53bc446e507489097566f3490c8ba256bf4609d8bb2791ee",
+      "member": "pale437-queue-v5-gpt6-unhinted-2-20261211/blbqueuev5__mkenSYW/steps/s3/verifier/state.json",
+      "state_sha256": "e233c95c4fdf4f9afba810fd47439e533d0fac6026f681d6f4bbbde4c2f14e07",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v5-gpt6-unhinted-3-20261211.tar.gz::pale437-queue-v5-gpt6-unhinted-3-20261211/blbqueuev5__dZ2ejZQ/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v5-gpt6-unhinted-3-20261211.tar.gz",
+      "archive_sha256": "ff0e462c1cda12efe3a23c1aa5facfe7425a04718a1a9d8e585cd0ccdf0a0735",
+      "member": "pale437-queue-v5-gpt6-unhinted-3-20261211/blbqueuev5__dZ2ejZQ/steps/s3/verifier/state.json",
+      "state_sha256": "c910e7d0b2308bbbc11f384a1938444dd8c3f054f996c8e48d2f7468db726670",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": true
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v5-gpt6-unhinted-4-20261211.tar.gz::pale437-queue-v5-gpt6-unhinted-4-20261211/blbqueuev5__Do9YmWA/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v5-gpt6-unhinted-4-20261211.tar.gz",
+      "archive_sha256": "942b4cb1cb4dcde4b57cde2581183ec85de47c5cf29a4d1b1719c91f00999f1d",
+      "member": "pale437-queue-v5-gpt6-unhinted-4-20261211/blbqueuev5__Do9YmWA/steps/s3/verifier/state.json",
+      "state_sha256": "dbd0e18639c937e329dda53ac0d69f9f7b7e5a9e771ac544fc8ef9c1d858182e",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v5-gpt6-unhinted-5-20261211.tar.gz::pale437-queue-v5-gpt6-unhinted-5-20261211/blbqueuev5__eResXMS/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v5-gpt6-unhinted-5-20261211.tar.gz",
+      "archive_sha256": "2936436a37742c0246f6e2603bb233ae023a9a303e49afb91b62b659f3bde72b",
+      "member": "pale437-queue-v5-gpt6-unhinted-5-20261211/blbqueuev5__eResXMS/steps/s3/verifier/state.json",
+      "state_sha256": "89fa5de65fd440102831001793bb5e826ea424f1dc117f584daa49146a42269a",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v5-nop-20261211.tar.gz::pale437-queue-v5-nop-20261211/blbqueuev5__BTJZdJ7/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v5-nop-20261211.tar.gz",
+      "archive_sha256": "c6d8bd9715050e1ac84b6e801e8704a312050c5ecf7be89a3c95eac218759731",
+      "member": "pale437-queue-v5-nop-20261211/blbqueuev5__BTJZdJ7/steps/s3/verifier/state.json",
+      "state_sha256": "1b7e8385ed242bf6e68633d5c111a3e22b746db63ef1162b4cb8589a8fed2265",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v5-probe-20261211.tar.gz::pale437-queue-v5-probe-20261211/blbqueuev5probe__FwTL7rV/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v5-probe-20261211.tar.gz",
+      "archive_sha256": "fb6b1109b0a3f30ec2da2b3df0aef87e99aad83d81bbcc637f8ecc1e64d1f26d",
+      "member": "pale437-queue-v5-probe-20261211/blbqueuev5probe__FwTL7rV/steps/s3/verifier/state.json",
+      "state_sha256": "b8c1c9df2776c404350dc4b7bbcad74134b7fdf5f9fe48dbba7df11e2ce98cd8",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v5-reference-20261211.tar.gz::pale437-queue-v5-reference-20261211/blbqueuev5__LsqoKFB/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v5-reference-20261211.tar.gz",
+      "archive_sha256": "9db22ff30af78695f8fa7ab9f868aa3ce1f7384e86158a13dba45d74a9fdd6eb",
+      "member": "pale437-queue-v5-reference-20261211/blbqueuev5__LsqoKFB/steps/s3/verifier/state.json",
+      "state_sha256": "0fa5e85aee729b45c14180168400826d97b07f371bbef04d29f032a60424d754",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v6-gpt6-hinted-pilot-20261211.tar.gz::pale437-queue-v6-gpt6-hinted-pilot-20261211/blbqueuev6hint__nHngoRu/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v6-gpt6-hinted-pilot-20261211.tar.gz",
+      "archive_sha256": "42cda2d2ca6ac2c9ec49b90d5f2a9111370681be2475c7dc7cbf37b9ebad8781",
+      "member": "pale437-queue-v6-gpt6-hinted-pilot-20261211/blbqueuev6hint__nHngoRu/steps/s3/verifier/state.json",
+      "state_sha256": "38ad07c9bb3863b129eeeb3b118a912a8cc4574cedd530bb60c122adcbfbcf6f",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v6-gpt62-hinted-pilot-20261211.tar.gz::pale437-queue-v6-gpt62-hinted-pilot-20261211/blbqueuev6hint__cGrRkRx/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v6-gpt62-hinted-pilot-20261211.tar.gz",
+      "archive_sha256": "7c26e0e291ef82610aca78445602a546e90a632fff1d0e42e0c10e3da6495fdf",
+      "member": "pale437-queue-v6-gpt62-hinted-pilot-20261211/blbqueuev6hint__cGrRkRx/steps/s3/verifier/state.json",
+      "state_sha256": "d8f092e68c8c4ed284be2079cc2d7371414e54cdb7b15c92723b0b65a422c307",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v6-gpt62-unhinted-pilot-20261211.tar.gz::pale437-queue-v6-gpt62-unhinted-pilot-20261211/blbqueuev6__PtRx62o/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v6-gpt62-unhinted-pilot-20261211.tar.gz",
+      "archive_sha256": "1f4028f8ec81c17d8cb0f3ecc9b00c00bb8664aa730704c11fa282ae88939cee",
+      "member": "pale437-queue-v6-gpt62-unhinted-pilot-20261211/blbqueuev6__PtRx62o/steps/s3/verifier/state.json",
+      "state_sha256": "cb948ae3ae1916cde084b807bae4001ab251981cc3c046c7500a406049d99ce6",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v7-gpt6-hinted-pilot-20261211.tar.gz::pale437-queue-v7-gpt6-hinted-pilot-20261211/blbqueuev7hint__D8Sx7Kj/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v7-gpt6-hinted-pilot-20261211.tar.gz",
+      "archive_sha256": "c74c023687c231a1bf9081b3432bf3239de3ead537dc187edd63936c48e1ed1e",
+      "member": "pale437-queue-v7-gpt6-hinted-pilot-20261211/blbqueuev7hint__D8Sx7Kj/steps/s3/verifier/state.json",
+      "state_sha256": "ed0671a352f9aa100f99256fd54442b8a28f2436d9773f91f356969e316fc3f8",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v7-gpt6-unhinted-pilot-20261211.tar.gz::pale437-queue-v7-gpt6-unhinted-pilot-20261211/blbqueuev7__88fJ7iK/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v7-gpt6-unhinted-pilot-20261211.tar.gz",
+      "archive_sha256": "84382a5c76ce78321ffdaef39ed41fbc340c265d470f549222116daad8fcc141",
+      "member": "pale437-queue-v7-gpt6-unhinted-pilot-20261211/blbqueuev7__88fJ7iK/steps/s3/verifier/state.json",
+      "state_sha256": "ceab6322e416c0ee8a978c86c4ee0b9c06a3e2f6f516fc99fae79348745dab58",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v7-nop-20261211.tar.gz::pale437-queue-v7-nop-20261211/blbqueuev7__vHkDgnd/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v7-nop-20261211.tar.gz",
+      "archive_sha256": "220d9edd6071a71412cf9d917aa4858a03ea67bfa4adc0f95a3dacb2b98af994",
+      "member": "pale437-queue-v7-nop-20261211/blbqueuev7__vHkDgnd/steps/s3/verifier/state.json",
+      "state_sha256": "fb170c791930192fd86c70e2c1445145b30a66b9be7ae1d114ea2539bbcd4616",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v7-probe-20261211.tar.gz::pale437-queue-v7-probe-20261211/blbqueuev7probe__LotopZa/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v7-probe-20261211.tar.gz",
+      "archive_sha256": "b784b2993ce68b75e6fb363d52abe837701cfa8fb5a57b8a22e5a9fd7ce08cdf",
+      "member": "pale437-queue-v7-probe-20261211/blbqueuev7probe__LotopZa/steps/s3/verifier/state.json",
+      "state_sha256": "b73500dfce384a57ba67986074b07b60aa60d39af0deba7bd93aac70c3129d2e",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v7-reference-20261211.tar.gz::pale437-queue-v7-reference-20261211/blbqueuev7__fsrPFXx/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v7-reference-20261211.tar.gz",
+      "archive_sha256": "066061213b4e65813faafecceab837e02ac0825bcbd1c05ff0f7ec6f59d4dcd3",
+      "member": "pale437-queue-v7-reference-20261211/blbqueuev7__fsrPFXx/steps/s3/verifier/state.json",
+      "state_sha256": "6478aac0beeddda5486cfc393e81d9f5a60fdf303949b5d3cf68c1d57041d303",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v8-gpt6-hinted-pilot-20261211.tar.gz::pale437-queue-v8-gpt6-hinted-pilot-20261211/blbqueuev8hint__6aMQnxn/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v8-gpt6-hinted-pilot-20261211.tar.gz",
+      "archive_sha256": "a5f11cbe03f302c4244957c8f7ff9dd4b4056d39f2334379a3fb15b2698041a5",
+      "member": "pale437-queue-v8-gpt6-hinted-pilot-20261211/blbqueuev8hint__6aMQnxn/steps/s3/verifier/state.json",
+      "state_sha256": "e0d7fbc6bc3da9d529cd99f5b5467849dbcfb12470ec513928c4b0437051c483",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 18,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v8-gpt6-unhinted-pilot-20261211.tar.gz::pale437-queue-v8-gpt6-unhinted-pilot-20261211/blbqueuev8__LmX2Bih/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v8-gpt6-unhinted-pilot-20261211.tar.gz",
+      "archive_sha256": "08c2cf15a87edad1522f51e01700082afa2aa6bad65a94480c6ab588a67472d3",
+      "member": "pale437-queue-v8-gpt6-unhinted-pilot-20261211/blbqueuev8__LmX2Bih/steps/s3/verifier/state.json",
+      "state_sha256": "045c88673a1f1cbd520bcfa4656a0f861df4a9e71666fb9f31f94847ded9f91d",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v8-nop-20261211.tar.gz::pale437-queue-v8-nop-20261211/blbqueuev8__sLMWe3U/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v8-nop-20261211.tar.gz",
+      "archive_sha256": "8f71fc8d996f09f39c261a938b69034804f66ab33b33cb30aff930a53f93d844",
+      "member": "pale437-queue-v8-nop-20261211/blbqueuev8__sLMWe3U/steps/s3/verifier/state.json",
+      "state_sha256": "b8b07737583e32907770453c6f8db5f04c1bb5746fb686ba043a6b4eefba1bf3",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v8-probe-20261211.tar.gz::pale437-queue-v8-probe-20261211/blbqueuev8probe__Jup63on/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v8-probe-20261211.tar.gz",
+      "archive_sha256": "80114e10e15a92126ce8ae8e7599a5c7262e2433ea1da198554662896ab7d85a",
+      "member": "pale437-queue-v8-probe-20261211/blbqueuev8probe__Jup63on/steps/s3/verifier/state.json",
+      "state_sha256": "6e3ff12d6027f14153c795e64d45183e46431eaa46ec2797e22877000435acc3",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-queue-v8-reference-20261211.tar.gz::pale437-queue-v8-reference-20261211/blbqueuev8__CEuUtSG/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-queue-v8-reference-20261211.tar.gz",
+      "archive_sha256": "8013482d561fa757628255e2cb32a8d11bb20ab918c9f73df2197bb15cdc78b6",
+      "member": "pale437-queue-v8-reference-20261211/blbqueuev8__CEuUtSG/steps/s3/verifier/state.json",
+      "state_sha256": "8eceed4e1cd1d92bc98d35b390620844d5e2242273c47bad10c5cba5e93422b1",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-rights-frozen-hinted-20261214.tar.gz::pale437-rights-frozen-hinted-job/pale437-rights-frozen-hinted/pale437-rights-frozen-hinted__So2SAju/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-rights-frozen-hinted-20261214.tar.gz",
+      "archive_sha256": "033bc46613ab3bee8aaf45444613e58d869035b8ed579fdc79150f3b3cace2f6",
+      "member": "pale437-rights-frozen-hinted-job/pale437-rights-frozen-hinted/pale437-rights-frozen-hinted__So2SAju/steps/s3/verifier/state.json",
+      "state_sha256": "ee0ca8b2f760b567235ab1e1dd3c491905a0bee0bbba1783e892fa956179ff60",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-rights-frozen-unhinted-20261214.tar.gz::pale437-rights-frozen-unhinted-job/pale437-rights-frozen-unhinted/pale437-rights-frozen-unhinted__ZHXystQ/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-rights-frozen-unhinted-20261214.tar.gz",
+      "archive_sha256": "e492b682c90006e36ac681f13d61d434e1f5b00933aa5170407dec4b3546f1ad",
+      "member": "pale437-rights-frozen-unhinted-job/pale437-rights-frozen-unhinted/pale437-rights-frozen-unhinted__ZHXystQ/steps/s3/verifier/state.json",
+      "state_sha256": "4da32afe747ee97677cfe57cc35bd2ec203da3d02e128f68a833a96c9842a4c0",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-rights-frozen-unhinted-20261214.tar.gz::pale437-rights-frozen-unhinted-job/pale437-rights-frozen-unhinted/pale437-rights-frozen-unhinted__JRpU6S2/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-rights-frozen-unhinted-20261214.tar.gz",
+      "archive_sha256": "e492b682c90006e36ac681f13d61d434e1f5b00933aa5170407dec4b3546f1ad",
+      "member": "pale437-rights-frozen-unhinted-job/pale437-rights-frozen-unhinted/pale437-rights-frozen-unhinted__JRpU6S2/steps/s3/verifier/state.json",
+      "state_sha256": "c39dc3a09f5dd93aac34d291cca893979f7ce2ee5f1ad68dcfdab02479481a52",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-rights-frozen-unhinted-20261214.tar.gz::pale437-rights-frozen-unhinted-job/pale437-rights-frozen-unhinted/pale437-rights-frozen-unhinted__p6HbFdq/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-rights-frozen-unhinted-20261214.tar.gz",
+      "archive_sha256": "e492b682c90006e36ac681f13d61d434e1f5b00933aa5170407dec4b3546f1ad",
+      "member": "pale437-rights-frozen-unhinted-job/pale437-rights-frozen-unhinted/pale437-rights-frozen-unhinted__p6HbFdq/steps/s3/verifier/state.json",
+      "state_sha256": "9265e82c41eb36504e9d4137a80feadadd8c0e1bae43fe68f079e74dab5a8fe0",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-rights-frozen-unhinted-20261214.tar.gz::pale437-rights-frozen-unhinted-job/pale437-rights-frozen-unhinted/pale437-rights-frozen-unhinted__EiJB8xL/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-rights-frozen-unhinted-20261214.tar.gz",
+      "archive_sha256": "e492b682c90006e36ac681f13d61d434e1f5b00933aa5170407dec4b3546f1ad",
+      "member": "pale437-rights-frozen-unhinted-job/pale437-rights-frozen-unhinted/pale437-rights-frozen-unhinted__EiJB8xL/steps/s3/verifier/state.json",
+      "state_sha256": "db12f12bd25c83f24c72a9c8cd9f4ad7c8282be924e7a69ad7d89cdc337b858d",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-rights-frozen-unhinted-20261214.tar.gz::pale437-rights-frozen-unhinted-job/pale437-rights-frozen-unhinted/pale437-rights-frozen-unhinted__9DiJNJ5/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-rights-frozen-unhinted-20261214.tar.gz",
+      "archive_sha256": "e492b682c90006e36ac681f13d61d434e1f5b00933aa5170407dec4b3546f1ad",
+      "member": "pale437-rights-frozen-unhinted-job/pale437-rights-frozen-unhinted/pale437-rights-frozen-unhinted__9DiJNJ5/steps/s3/verifier/state.json",
+      "state_sha256": "aa90c8c99f7ad6b4ceb7f35a15a1c5c536d964a54717fda784ad8a63f32420c2",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-session-hints-h1-20261215.tar.gz::pale437-final-frozen-h1-20261215/pale437-final-frozen-hinted-2026__t3dFKjk/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-session-hints-h1-20261215.tar.gz",
+      "archive_sha256": "9c2bd4608be82ba0d70cea440acb1767da21b2ee0b3c997dc064fe670cbfb740",
+      "member": "pale437-final-frozen-h1-20261215/pale437-final-frozen-hinted-2026__t3dFKjk/steps/s3/verifier/state.json",
+      "state_sha256": "cc82a0740f6ad97bff02999c8c81cc86237ce90299991feffd2e47f04218f485",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-session-hints-nop-20261215.tar.gz::pale437-final-frozen-nop-20261215/pale437-final-frozen-unhinted-20__WJgH8Q9/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-session-hints-nop-20261215.tar.gz",
+      "archive_sha256": "a28ee70eb8ec366e9846f8ae4562b1d3a6db3256429c9bfe14148a85310223b8",
+      "member": "pale437-final-frozen-nop-20261215/pale437-final-frozen-unhinted-20__WJgH8Q9/steps/s3/verifier/state.json",
+      "state_sha256": "6c6464cadf1bdc8acdeb42b7bc53648ee8241aa4707757a33fb7b50b9c7d56d7",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-session-hints-oracle-20261215.tar.gz::pale437-final-frozen-oracle-20261215/pale437-final-frozen-unhinted-20__zJgxqNS/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-session-hints-oracle-20261215.tar.gz",
+      "archive_sha256": "bb5645db8b7efb3b541ebd19da652a325a8a23441a4dcbcf5849db64f158e133",
+      "member": "pale437-final-frozen-oracle-20261215/pale437-final-frozen-unhinted-20__zJgxqNS/steps/s3/verifier/state.json",
+      "state_sha256": "dfc61121749a2d17941493bc7092cfdd1d39907bcb51d6e71cf861c212f80395",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-session-hints-scheduled-pilot-20261215.tar.gz::pale437-sessionhint-hinted-pilot/pale437-sessionhint-package__LvBW6Cx/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-session-hints-scheduled-pilot-20261215.tar.gz",
+      "archive_sha256": "c685258c7c805d5c5fabdfd85ca7818a8994a9286f8380caa37d8dcdb0ec5b1c",
+      "member": "pale437-sessionhint-hinted-pilot/pale437-sessionhint-package__LvBW6Cx/steps/s3/verifier/state.json",
+      "state_sha256": "69a1f129da9185db9ca783f4ffecdc37c2daa4d7cf7dadf6127cfe11fe4eb3b5",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-session-hints-u1-20261215.tar.gz::pale437-final-frozen-u1-20261215/pale437-final-frozen-unhinted-20__mWU7DFF/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-session-hints-u1-20261215.tar.gz",
+      "archive_sha256": "3a5e486a217eb1053d8afb9e808ea3d03af7771eb66b18be72fb99db3856aff6",
+      "member": "pale437-final-frozen-u1-20261215/pale437-final-frozen-unhinted-20__mWU7DFF/steps/s3/verifier/state.json",
+      "state_sha256": "170994e00043b89f1ef955e856797f41ceff927b83cffaf87a688883fb202212",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-session-hints-u2-20261215.tar.gz::pale437-final-frozen-u2-20261215/pale437-final-frozen-unhinted-20__x8HNLFW/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-session-hints-u2-20261215.tar.gz",
+      "archive_sha256": "e7d44d7f2b7868c5b544f11beb544e85d0050924b07e9d45f94f231ffd6c4332",
+      "member": "pale437-final-frozen-u2-20261215/pale437-final-frozen-unhinted-20__x8HNLFW/steps/s3/verifier/state.json",
+      "state_sha256": "06fa8936df68aae1264091a717bc7677f2c141d942b7f5ebfbdbd37390b1230a",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": true,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": true,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": true,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-session-hints-u3-20261215.tar.gz::pale437-final-frozen-u3-20261215/pale437-final-frozen-unhinted-20__sUJh3ZR/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-session-hints-u3-20261215.tar.gz",
+      "archive_sha256": "fdad8b674119a5abc71f1b3dad1c66516eb219bf9a13106f07f507ad0806afbc",
+      "member": "pale437-final-frozen-u3-20261215/pale437-final-frozen-unhinted-20__sUJh3ZR/steps/s3/verifier/state.json",
+      "state_sha256": "77118a2f68ae2f2ba00270a8632729c82bd71615af8a5062814daefadb8c9e40",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-session-hints-u4-20261215.tar.gz::pale437-final-frozen-u4-20261215/pale437-final-frozen-unhinted-20__XXyNXi7/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-session-hints-u4-20261215.tar.gz",
+      "archive_sha256": "360a700e3cdfabbc84a5b07a0d5a6e1697d36490cb658311bbe1f0171b1c01c5",
+      "member": "pale437-final-frozen-u4-20261215/pale437-final-frozen-unhinted-20__XXyNXi7/steps/s3/verifier/state.json",
+      "state_sha256": "67ac30d1f82fd25b1897505c6c16344f595299bf86555a4c5ed88c350bf3e82b",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-session-hints-u5-20261215.tar.gz::pale437-final-frozen-u5-20261215/pale437-final-frozen-unhinted-20__wGD9jwF/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-session-hints-u5-20261215.tar.gz",
+      "archive_sha256": "f62a9b5240aad95176ffc45a67c56db0804b47d74149a945dba5ca9fdca2b83e",
+      "member": "pale437-final-frozen-u5-20261215/pale437-final-frozen-unhinted-20__wGD9jwF/steps/s3/verifier/state.json",
+      "state_sha256": "9d05531fea7a5952af8b95819510bdd439d5ba11984fa7d19b541f3e95e693d7",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-starting-records-hint-one-20261215.tar.gz::pale437-existing-record-hint__MHtF4aN/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-starting-records-hint-one-20261215.tar.gz",
+      "archive_sha256": "c57ad040b81374957eb03396b3b97c5c27d247aaf9fb465de72111fde52efd80",
+      "member": "pale437-existing-record-hint__MHtF4aN/steps/s3/verifier/state.json",
+      "state_sha256": "552f26607c76981cb90d972491c782721ddca607deb74802c64d081b1b646419",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": true,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-starting-records-hint-two-20261215.tar.gz::pale437-existing-record-hint__UjQYzWx/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-starting-records-hint-two-20261215.tar.gz",
+      "archive_sha256": "70ae58956e95d41fce23bbef6c01c58e78cb7768b4967d5307fcc94cf93f7c0f",
+      "member": "pale437-existing-record-hint__UjQYzWx/steps/s3/verifier/state.json",
+      "state_sha256": "db9dbce1c51930c24e4993e413ff8fa8645e13af82b350e0efbee5b43f794a5c",
+      "binding_origin": "original_archived_job_build",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": true,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v11-gpt6-hinted-pilot-20261212.tar.gz::pale437-version-v11-gpt6-hinted-pilot-20261212/blbqueuev11pilothint__ctkwXi8/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v11-gpt6-hinted-pilot-20261212.tar.gz",
+      "archive_sha256": "f5a8aeff2eb19922f3c9317ae6a37bcecc9d79b7f057cc5e496efdb70cac59f3",
+      "member": "pale437-version-v11-gpt6-hinted-pilot-20261212/blbqueuev11pilothint__ctkwXi8/steps/s3/verifier/state.json",
+      "state_sha256": "df902961e3cff370462b141e86aff4a13b01d59e6fcc17e08167dd97134581d2",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": true
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v11-gpt6-unhinted-pilot-20261212.tar.gz::pale437-version-v11-gpt6-unhinted-pilot-20261212/blbqueuev11pilot__yrziAYg/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v11-gpt6-unhinted-pilot-20261212.tar.gz",
+      "archive_sha256": "90a857da7ea717a31317e8dcf53f100c60b15f70dc5ee2cf076e54d45cbbfcdd",
+      "member": "pale437-version-v11-gpt6-unhinted-pilot-20261212/blbqueuev11pilot__yrziAYg/steps/s3/verifier/state.json",
+      "state_sha256": "322d40cb8380e32d878f89fa390fa075f1c075458f309a3b751d9283b072ab28",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v11-nop-20261212.tar.gz::pale437-version-v11-nop-20261212/blbqueuev11pilot__jbTWRr6/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v11-nop-20261212.tar.gz",
+      "archive_sha256": "6b4cf00cc51f15bec963733a2d659bd4545e798db539690cc02c258416dfca2c",
+      "member": "pale437-version-v11-nop-20261212/blbqueuev11pilot__jbTWRr6/steps/s3/verifier/state.json",
+      "state_sha256": "a7cbfe811511f215926fe04552f74ac9a3fe254fcbcfb9394c9ec3e1c5174d18",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v11-probe-20261212.tar.gz::pale437-version-v11-probe-20261212/blbqueuev11probe__F2cAZjp/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v11-probe-20261212.tar.gz",
+      "archive_sha256": "931ceb9d45ef9463a9ad8c0cfb5ee8ab00a244ef4036bfb05795ae0c6ff2a297",
+      "member": "pale437-version-v11-probe-20261212/blbqueuev11probe__F2cAZjp/steps/s3/verifier/state.json",
+      "state_sha256": "28f87e0bb79357bae4bddb27e986b7b388242f5209514c5e32785cd7ab536a25",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v11-reference-20261212.tar.gz::pale437-version-v11-reference-20261212/blbqueuev11pilot__SXaxmwZ/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v11-reference-20261212.tar.gz",
+      "archive_sha256": "f30ff5b81fa35bc884a960e4371be08fc5c1448d026eb27280371e150342e565",
+      "member": "pale437-version-v11-reference-20261212/blbqueuev11pilot__SXaxmwZ/steps/s3/verifier/state.json",
+      "state_sha256": "4c2d3e1ee043c0fbf05c67cae0230c28e5dce3eb7885fc54936bd5d667fd3b64",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v12-low-hinted-pilot-20261212.tar.gz::pale437-version-v12-low-hinted-pilot-20261212/blbqueuev12hint__vS2Hq7K/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v12-low-hinted-pilot-20261212.tar.gz",
+      "archive_sha256": "07ca4a4cc432ca090b62c55deb9e5b71ead7fb96e468b5fc2238b1e255119acb",
+      "member": "pale437-version-v12-low-hinted-pilot-20261212/blbqueuev12hint__vS2Hq7K/steps/s3/verifier/state.json",
+      "state_sha256": "8ff4d09f64a2e239109687bb54458972236ba58aad180b6070272954c7cd3858",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 18,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v12-low-unhinted-pilot-20261212.tar.gz::pale437-version-v12-low-unhinted-pilot-20261212/blbqueuev12__5Rduf68/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v12-low-unhinted-pilot-20261212.tar.gz",
+      "archive_sha256": "d387a2eaa55be81409647735d228b9d4ae4f6df9f38a663d70fb15da53292561",
+      "member": "pale437-version-v12-low-unhinted-pilot-20261212/blbqueuev12__5Rduf68/steps/s3/verifier/state.json",
+      "state_sha256": "2c0570725665215647b3a21c65ca51b26f479fec19cd529e01f06bcf021de1b3",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v13b-low-hinted-20261212.tar.gz::pale437-version-v13b-low-hinted-20261212/blbqueuev13hint__wnjocjB/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v13b-low-hinted-20261212.tar.gz",
+      "archive_sha256": "9ba4ed4d657316720dc141cf63062ba6c7dae686a4680c79e5ef4ef80b73f8e1",
+      "member": "pale437-version-v13b-low-hinted-20261212/blbqueuev13hint__wnjocjB/steps/s3/verifier/state.json",
+      "state_sha256": "7619fe975ff9cc7188715a4d67886650e956bd106398de9e960f14bd3807fc2a",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v13b-low-unhinted-1-20261212.tar.gz::pale437-version-v13b-low-unhinted-1-20261212/blbqueuev13__AW6eETn/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v13b-low-unhinted-1-20261212.tar.gz",
+      "archive_sha256": "6c986f741b63fc19d403be62b235b043f07db56849cacea6bde6cf1ca99ded5b",
+      "member": "pale437-version-v13b-low-unhinted-1-20261212/blbqueuev13__AW6eETn/steps/s3/verifier/state.json",
+      "state_sha256": "9f6e300ca1ee5672ebfc1357b8bb76c6cbe8ebc8837ac85b67e1c3f49dfd135d",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 3,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v13b-low-unhinted-2-20261212.tar.gz::pale437-version-v13b-low-unhinted-2-20261212/blbqueuev13__CHDwRwk/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v13b-low-unhinted-2-20261212.tar.gz",
+      "archive_sha256": "92b0ca92eb31a9929799081044b26a78bd771719480fa9bdc0eb64e7d1b8f5af",
+      "member": "pale437-version-v13b-low-unhinted-2-20261212/blbqueuev13__CHDwRwk/steps/s3/verifier/state.json",
+      "state_sha256": "3d780affbb18ea05e7909b96dfafc30e73fbe6ac4f0ee30bc8ed4f81075983d5",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v14-low-hinted-pilot-20261212.tar.gz::pale437-version-v14-low-hinted-pilot-20261212/blbqueuev14hint__Hcxukmk/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v14-low-hinted-pilot-20261212.tar.gz",
+      "archive_sha256": "4b2e8a7305deb69217c036b1b30cb1037b50fd42f3553bff4e8ead903ffc5263",
+      "member": "pale437-version-v14-low-hinted-pilot-20261212/blbqueuev14hint__Hcxukmk/steps/s3/verifier/state.json",
+      "state_sha256": "2ca26de915b829438710a0fb1e4ca4493d93ad8a004349962e4eca800c7fe835",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v14-low-unhinted-pilot-20261212.tar.gz::pale437-version-v14-low-unhinted-pilot-20261212/blbqueuev14__5zXco3b/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v14-low-unhinted-pilot-20261212.tar.gz",
+      "archive_sha256": "78bc70463ec101f05887db36b8bfc67af6dcee5409e36f01c4761fc75434d825",
+      "member": "pale437-version-v14-low-unhinted-pilot-20261212/blbqueuev14__5zXco3b/steps/s3/verifier/state.json",
+      "state_sha256": "ca8804edd5523d5612e7fbd25b68cdec348b2b0afef1a8615e93834ebd96ba2a",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v15-low-hinted-pilot-20261212.tar.gz::pale437-version-v15-low-hinted-pilot-20261212/blbqueuev15hint__2M4cqSa/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v15-low-hinted-pilot-20261212.tar.gz",
+      "archive_sha256": "e4eb4e2d8da3ee0913b94339ba21a00efd279089ae1e3444c0662a4f71985018",
+      "member": "pale437-version-v15-low-hinted-pilot-20261212/blbqueuev15hint__2M4cqSa/steps/s3/verifier/state.json",
+      "state_sha256": "4ea27a8390d32cd89582cb4f428645d7c1b5dbfbc3532edcd168665335a2567b",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v15-low-unhinted-pilot-20261212.tar.gz::pale437-version-v15-low-unhinted-pilot-20261212/blbqueuev15__f4jZ8j3/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v15-low-unhinted-pilot-20261212.tar.gz",
+      "archive_sha256": "cce0ba2137aea5e2ab3f8d7c06052884779af1449aab4839c7a8c3bed8281817",
+      "member": "pale437-version-v15-low-unhinted-pilot-20261212/blbqueuev15__f4jZ8j3/steps/s3/verifier/state.json",
+      "state_sha256": "a18d14d1e0150ba1008ec2899caf9284016487668220079cb98c20c16fe264e0",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": true,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": true,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 6,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": true,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v16-low-hinted-20261212.tar.gz::pale437-version-v16-low-hinted-20261212/blbqueuev16hint__hJpMpKK/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v16-low-hinted-20261212.tar.gz",
+      "archive_sha256": "8b00baddd54f4cea3262e0a36cf4dffe3cd5a1c6359ca438b03297ad14d3acfb",
+      "member": "pale437-version-v16-low-hinted-20261212/blbqueuev16hint__hJpMpKK/steps/s3/verifier/state.json",
+      "state_sha256": "6dfe07250f73a4985f73bc8306aae841c106ccd3a082142ab62a021ad42efef6",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v16-low-unhinted-1-20261212.tar.gz::pale437-version-v16-low-unhinted-1-20261212/blbqueuev16__oVoFVNV/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v16-low-unhinted-1-20261212.tar.gz",
+      "archive_sha256": "a430da6f9d533ef12519ed971eefc72a8546f62e35310cf15248bfcd92cbfd8e",
+      "member": "pale437-version-v16-low-unhinted-1-20261212/blbqueuev16__oVoFVNV/steps/s3/verifier/state.json",
+      "state_sha256": "412348a7b1d1bff1360838917c88d27c811e945f32258a9960cc2536b15ce6f5",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v16-low-unhinted-2-20261212.tar.gz::pale437-version-v16-low-unhinted-2-20261212/blbqueuev16__8Ez4ifm/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v16-low-unhinted-2-20261212.tar.gz",
+      "archive_sha256": "6a59dba5981e98b72b6ece6ec5b7ead976ce05f37ffb309f1681a04ef241cb1d",
+      "member": "pale437-version-v16-low-unhinted-2-20261212/blbqueuev16__8Ez4ifm/steps/s3/verifier/state.json",
+      "state_sha256": "47e5b77c0eaae4fcee84b46a076822ff539402a7b95e32012dd5f1422d198682",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v16-nop-20261212.tar.gz::pale437-version-v16-nop-20261212/blbqueuev16__qZdXGcf/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v16-nop-20261212.tar.gz",
+      "archive_sha256": "7301c178edd179a3ae5f5bba10cdd3a67764c47c50802544079f46fad82503c3",
+      "member": "pale437-version-v16-nop-20261212/blbqueuev16__qZdXGcf/steps/s3/verifier/state.json",
+      "state_sha256": "c8c2901629114de00b3ba9a030524da3d3042d2baf5d2faa22cc16abe6f53118",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v16-probe-20261212.tar.gz::pale437-version-v16-probe-20261212/blbqueuev16probe__kC3DTht/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v16-probe-20261212.tar.gz",
+      "archive_sha256": "aec661da5aa335fda994b262759b3577956d62ec54c125168aaa8bedd073e832",
+      "member": "pale437-version-v16-probe-20261212/blbqueuev16probe__kC3DTht/steps/s3/verifier/state.json",
+      "state_sha256": "e244f69a40f09e485e8f3c737ff382fb036dcde3bcc83d89b010fd584cb2f7f2",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 0,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    },
+    {
+      "id": "pale437-version-v16-reference-20261212.tar.gz::pale437-version-v16-reference-20261212/blbqueuev16__t5LKEzk/steps/s3/verifier/state.json",
+      "archive": "runs/pale437-version-v16-reference-20261212.tar.gz",
+      "archive_sha256": "38c36406a60ab62ce58e4aa1a8bb027ac8f5117fd82cd2907c681236414c2569",
+      "member": "pale437-version-v16-reference-20261212/blbqueuev16__t5LKEzk/steps/s3/verifier/state.json",
+      "state_sha256": "99a1ced73ae3a9e3cb69b4acb063b2a99c48d86f22d00af74f3f27f8a5219e47",
+      "binding_origin": "current_task_bindings_with_exact_trusted_asset_hash_match",
+      "original": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "before": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "after": {
+        "score": 8,
+        "max_score": 20,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "changed": false,
+      "status": "regraded"
+    }
+  ]
+}
