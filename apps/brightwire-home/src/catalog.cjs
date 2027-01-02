@@ -19,7 +19,7 @@ const CATEGORY_NAMES = {
 
 function load() {
   if (loaded) return loaded;
-  const products = JSON.parse(fs.readFileSync(path.join(root, 'catalog/catalog.json'), 'utf8')).products;
+  const products = JSON.parse(fs.readFileSync(path.join(root, 'catalog/catalog.json'), 'utf8')).catalog_devices;
   const byId = new Map(products.map(p => [p.id, p]));
   const text = products.map(p => [p.brand, p.model, p.title, p.model_code, p.smartthings_category, CATEGORY_NAMES[p.category] || p.category, ...p.capabilities].join(' ').toLowerCase());
   const categories = new Map();

@@ -371,7 +371,9 @@ Object.assign(seedSchema.properties, {
   removed_devices: arr(obj({device_id: id(), name: str(120), type: str(40), room_id: id(), removed_at: dt()})),
   catalog_devices: arr(obj({id: str(120), brand: str(120), model: str(200), title: str(240), model_code: nil(str(120)), category: str(60), smartthings_category: str(80), device_type: str(40), protocol: str(20), capabilities: arr(str(80)), picture: str(200)}, ['id', 'brand', 'model', 'category', 'device_type', 'capabilities']))
 });
-const rootOnly = ['account_id', 'available_snapshots', 'catalog_devices', 'sun_table'];
+// Index lists used by the data report; seeds leave them empty.
+Object.assign(seedSchema.properties, {product_functions: arr({type: 'object'}), product_pictures: arr({type: 'object'})});
+const rootOnly = ['account_id', 'available_snapshots', 'catalog_devices', 'product_functions', 'product_pictures', 'sun_table'];
 const homeSchema = obj({home_id: id(), ...Object.fromEntries(Object.entries(seedSchema.properties).filter(([k]) => !rootOnly.includes(k)))}, ['home_id', ...seedSchema.required.filter(k => !rootOnly.includes(k))]);
 seedSchema.properties.workspace = obj({
   root_owner_person_id: id(), primary_home_id: id(), active_home_id: id(), require_sign_in: {type: 'boolean'}, counter: {type: 'integer', minimum: 1}, links: arr(id()),

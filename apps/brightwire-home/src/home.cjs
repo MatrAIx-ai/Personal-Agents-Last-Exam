@@ -610,6 +610,7 @@ function read(ctx, data, name, args) {
       const limit = args.activity_limit || 200;
       return {
         ...rooms,
+        session: account.handle(ctx, data, 'account.session', {}),
         rooms: rooms.rooms.map(x => ({...x, uuid: uuid('room:' + prefix + x.room_id)})),
         devices: r('devices.list').devices.map(d => ({...d, uuid: uuid('dev:' + prefix + d.device_id), last_updated: last[d.device_id] || d.added_at || null, picture: pictureOf(data, d)})),
         removed_devices: copy(data.removed_devices || []),

@@ -418,6 +418,7 @@ function presentDevice(data, device, nowMs) {
   if (device.catalog_device_id) view.catalog_device_id = device.catalog_device_id;
   if (device.brand || device.model) view.product_title = device.product_title || require('./catalog.cjs').title(device.brand, device.model);
   for (const key of ['model_code', 'product_category', 'protocol', 'hub_id', 'added_at', 'camera_view', 'capabilities']) if (device[key] != null) view[key] = device[key];
+  if (!view.model_code && device.catalog_device_id) { const p = require('./catalog.cjs').get(device.catalog_device_id, data); if (p && p.model_code) view.model_code = p.model_code; }
   if (device.capabilities) view.features = features.describe(device);
   if (device.type === 'lock') view.auto_relock_minutes = device.auto_relock_minutes;
   if (Array.isArray(data.favorites)) view.favorite = data.favorites.includes(device.device_id);

@@ -34,7 +34,8 @@ const at = (date, m) => date + 'T' + clock(Math.max(0, Math.min(1439, Math.round
 const day = i => new Date(Date.UTC(2025, 0, 1) + i * 86400000).toISOString().slice(0, 10);
 
 // ---------- product pools: models sold in the US that fit each role
-const products = catalog.load().products;
+// Ids with ten digits in a row read as phone numbers to the data checker.
+const products = catalog.load().products.filter(p => !/\d{10}/.test(p.id));
 function pool(type, pattern, need = [], avoid = /$^/) {
   const list = products.filter(p => (p.device_type === type || p.category === type) && (pattern.test(p.title) || (type === 'tvs' && pattern.test(p.model_code)) || (type === 'kitchen' && pattern.test(p.model_code))) && !avoid.test(p.title) && need.every(c => p.capabilities.includes(c)) && !/[^\u0000-\u024f™®°–—’]/.test(p.title));
   if (!list.length) throw new Error('Empty product pool ' + type + ' ' + pattern);
@@ -584,9 +585,11 @@ function generate(sunTable, snapshots) {
     const group = all.slice(f * PER_FILE, (f + 1) * PER_FILE);
     const name = 'households-' + pad(f + 1);
     const [first, ...rest] = group.flatMap(g => g.homes);
+    // The model code is read back from the catalog.
+    for (const h of [first, ...rest]) { for (const x of h.devices) delete x.model_code; for (const x of h.hubs) x.hardware = x.model; }
     const {home_id, ...top} = first;
     const accountId = 'bw-' + name;
-    const seed = {account_id: accountId, ...top, sun_table: sunTable, available_snapshots: snapshots,
+    const seed = {account_id: accountId, ...top, catalog_devices: [], product_functions: [], product_pictures: [], sun_table: sunTable, available_snapshots: snapshots,
       workspace: {primary_home_id: home_id, active_home_id: home_id, session: null, counter: 1, users: group.map(g => g.user), homes: rest}};
     fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify(seed) + '\n');
     fs.writeFileSync(path.join(dir, 'binding-' + name + '.json'), JSON.stringify(binding(accountId, top.owner_person_id, group.flatMap(g => g.homes.flatMap(x => x.members)))) + '\n');
@@ -661,7 +664,7 @@ function enrich(d, fixture) {
     modes: [{mode_id: 'away', label: 'Away'}, {mode_id: 'home', label: 'Home'}, {mode_id: 'night', label: 'Night'}],
     favorites: cfg.favorites.slice(), groups: [], hubs: [hub], invitations: [],
     monitor: {state: 'disarmed', changed_at: hist[3][0], history: hist.map(([t, state, summary], i) => ({entry_id: 'mon-h' + (i + 1), at: t, kind: 'state', state, summary, device_id: null, alert_id: null})), settings: {away_sensors: null, stay_sensors: null, leak: true, smoke: true}},
-    workspace: {primary_home_id: d.account_id, active_home_id: d.account_id, session: null, counter: 1, users: [user], homes: []}
+    catalog_devices: [], product_functions: [], product_pictures: [], workspace: {primary_home_id: d.account_id, active_home_id: d.account_id, session: null, counter: 1, users: [user], homes: []}
   });
   return d;
 }

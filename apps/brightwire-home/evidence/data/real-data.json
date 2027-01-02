@@ -4,11 +4,33 @@
   "timezone": "America/Chicago",
   "product": "SmartThings",
   "seed_files": [
-    "fixtures/minimal.json"
+    "catalog/catalog.json",
+    "fixtures/minimal.json",
+    "fixtures/households/households-01.json",
+    "fixtures/households/households-02.json",
+    "fixtures/households/households-03.json",
+    "fixtures/households/households-04.json",
+    "fixtures/households/households-05.json",
+    "fixtures/households/households-06.json",
+    "fixtures/households/households-07.json",
+    "fixtures/households/households-08.json",
+    "fixtures/households/households-09.json",
+    "fixtures/households/households-10.json"
   ],
   "labels": "evidence/data/labels.json",
   "clocks": {
-    "fixtures/minimal.json": "2026-11-17T12:00:00-06:00"
+    "catalog/catalog.json": "2026-12-31T21:30:00-06:00",
+    "fixtures/minimal.json": "2026-11-17T12:00:00-06:00",
+    "fixtures/households/households-01.json": "2026-12-31T21:30:00-06:00",
+    "fixtures/households/households-02.json": "2026-12-31T21:30:00-06:00",
+    "fixtures/households/households-03.json": "2026-12-31T21:30:00-06:00",
+    "fixtures/households/households-04.json": "2026-12-31T21:30:00-06:00",
+    "fixtures/households/households-05.json": "2026-12-31T21:30:00-06:00",
+    "fixtures/households/households-06.json": "2026-12-31T21:30:00-06:00",
+    "fixtures/households/households-07.json": "2026-12-31T21:30:00-06:00",
+    "fixtures/households/households-08.json": "2026-12-31T21:30:00-06:00",
+    "fixtures/households/households-09.json": "2026-12-31T21:30:00-06:00",
+    "fixtures/households/households-10.json": "2026-12-31T21:30:00-06:00"
   },
   "product_domains": [
     "smartthings.com",
@@ -30,15 +52,47 @@
         "category"
       ],
       "text_fields": [],
+      "text_policy": "facts-only",
       "picture_fields": [
         "picture"
       ],
       "public_fields": [
+        "id",
+        "picture",
         "brand",
         "model",
+        "title",
         "model_code",
         "smartthings_category"
       ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "product_functions",
+      "path": "product_functions",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "distribution_fields": [
+        "category"
+      ],
+      "text_policy": "facts-only",
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "product_pictures",
+      "path": "product_pictures",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "distribution_fields": [
+        "category"
+      ],
+      "picture_fields": [
+        "product"
+      ],
+      "public_fields": [],
       "identifying_fields": []
     },
     {
@@ -47,7 +101,7 @@
       "id_field": "room_id",
       "date_field": null,
       "public": false,
-      "reason": "the household's own room layout; never published publicly",
+      "reason": "the household's own room layout",
       "people": "invented"
     },
     {
@@ -56,12 +110,29 @@
       "id_field": "device_id",
       "date_field": null,
       "public": false,
+      "reason": "the household's own installed devices and their states; each names a real catalog model",
+      "people": "invented",
       "public_references": {
         "brand": "catalog_devices.brand",
-        "model": "catalog_devices.model"
-      },
-      "reason": "the household's own installed devices and live states; each device references a real Works with SmartThings brand and model",
-      "people": "invented"
+        "model": "catalog_devices.model",
+        "product_title": "catalog_devices.title",
+        "model_code": "catalog_devices.model_code"
+      }
+    },
+    {
+      "kind": "hubs",
+      "path": "hubs",
+      "id_field": "hub_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the household's own hubs; each names a real catalog model",
+      "people": "invented",
+      "public_references": {
+        "brand": "catalog_devices.brand",
+        "model": "catalog_devices.model",
+        "product_title": "catalog_devices.title",
+        "hardware": "catalog_devices.model_code"
+      }
     },
     {
       "kind": "scenes",
@@ -69,7 +140,7 @@
       "id_field": "scene_id",
       "date_field": null,
       "public": false,
-      "reason": "the household's own manual scenes; private to the account",
+      "reason": "the household's own scenes",
       "people": "invented"
     },
     {
@@ -78,7 +149,7 @@
       "id_field": "routine_id",
       "date_field": null,
       "public": false,
-      "reason": "the household's own automation routines; private to the account",
+      "reason": "the household's own routines",
       "people": "invented"
     },
     {
@@ -87,11 +158,11 @@
       "id_field": "code_id",
       "date_field": "created_at",
       "public": false,
-      "reason": "the household's own lock guest codes; private to the account",
+      "reason": "the household's own guest lock codes",
+      "people": "invented",
       "people_fields": [
         "holder_name"
-      ],
-      "people": "invented"
+      ]
     },
     {
       "kind": "activity",
@@ -99,7 +170,7 @@
       "id_field": "activity_id",
       "date_field": "at",
       "public": false,
-      "reason": "the household's own device event history; private to the account",
+      "reason": "the household's own device history",
       "people": "invented"
     },
     {
@@ -108,7 +179,7 @@
       "id_field": "alert_id",
       "date_field": "created_at",
       "public": false,
-      "reason": "the household's own sensor and security alerts; private to the account",
+      "reason": "the household's own alarms",
       "people": "invented"
     },
     {
@@ -117,64 +188,544 @@
       "id_field": "person_id",
       "date_field": null,
       "public": false,
-      "reason": "synthetic household members and assistant account",
+      "reason": "invented household members",
+      "people": "invented",
       "people_fields": [
         "name"
-      ],
-      "people": "invented"
+      ]
+    },
+    {
+      "kind": "accounts",
+      "path": "workspace.users",
+      "id_field": "user_id",
+      "date_field": null,
+      "public": false,
+      "reason": "invented sign-in accounts with example addresses",
+      "people": "invented",
+      "people_fields": [
+        "name"
+      ]
     }
   ],
   "local_collection": [
     {
       "kind": "catalog_devices",
-      "records": 2151,
-      "pages": 110,
-      "raw_files": 111,
-      "raw_bytes": 52173672,
-      "raw_list_sha256": "4cc3b0ee9ae64c0c66af9cc901a893a270dac75cb92778ad61288233261db7c7",
+      "records": 11307,
+      "pages": 334,
+      "raw_files": 334,
+      "raw_bytes": 66640983,
+      "raw_list_sha256": "74fcbfcb8ebc543bcf2fb7fb5d9c6c571dd863eb26143c09d9a3a8c82278ed43",
       "by_source": {
-        "smartthings-wwst-catalog": 2151
+        "smartthings-wwst-catalog": 11307
+      },
+      "by_month": {
+        "2027-01": 11307
       },
       "dates": [
-        "2026-12-27"
+        "2027-01-02"
+      ]
+    },
+    {
+      "kind": "product_pictures",
+      "records": 7784,
+      "pages": 6705,
+      "raw_files": 6705,
+      "raw_bytes": 415802088,
+      "raw_list_sha256": "01e098dd584979fa89f8737f1999269d245e5048c868ad18c56c4babe314ba4c",
+      "by_source": {
+        "smartthings-product-pictures": 7774,
+        "wikimedia-product-photos": 10
+      },
+      "by_month": {
+        "2027-01": 7784
+      },
+      "dates": [
+        "2027-01-02"
+      ]
+    },
+    {
+      "kind": "product_functions",
+      "records": 2083,
+      "pages": 114,
+      "raw_files": 114,
+      "raw_bytes": 1249116,
+      "raw_list_sha256": "3b6fd3c3f700151aac4efad79e1f3798ef82729a2233423ecfe88df81e210293",
+      "by_source": {
+        "smartthings-edge-drivers": 1927,
+        "smartthings-public-dth": 156
+      },
+      "by_month": {
+        "2027-01": 2083
+      },
+      "dates": [
+        "2027-01-02"
       ]
     }
   ],
-  "local_distributions": {
-    "catalog_devices": {
-      "category": {
-        "plugs_and_switches": 299,
-        "sensors": 137,
-        "lights": 855,
-        "cameras": 218,
-        "hubs": 22,
-        "blinds": 51,
-        "thermostats": 88,
-        "locks": 134,
-        "garage_door_openers": 15,
-        "speakers": 332
-      }
-    }
-  },
-  "selection": "320 real Works with SmartThings compatible devices selected across 10 smart-home categories (40 lights, 40 plugs_and_switches, 35 locks, 30 thermostats, 35 cameras, 40 sensors, 20 garage_door_openers, 30 blinds, 30 speakers, 20 hubs) from 2151 deduplicated compatible products parsed across 110 public partner pages on partners.smartthings.com (9,662 total products including TVs and large appliances). Within each category, devices were selected round-robin across alphabetically sorted brands to preserve brand diversity and ensure at least 20 real models per category.",
+  "selection": "3,299 of the 11,307 distinct products collected. Regional and color variants of one model were collapsed to one representative (8,681 left), preferring a listing with a picture, a readable name, a published driver profile and US availability. Every representative was kept except in the largest categories, which were capped so that TVs and large appliances do not crowd out the rest: TVs 120, lights 900, kitchen 110, air conditioners 90, laundry 80, speakers 220, with per-brand caps in lights, climate, speakers, air conditioners and kitchen. In the capped appliance categories only listings with a picture were kept, and the pick rotates over sub-category and brand. TVs are therefore 4% of the App's catalog against 41% of the collection.",
   "product_counts": [
     {
       "kind": "catalog_devices",
-      "query": "Works with SmartThings partner catalogue (partners.smartthings.com/supported-devices, 334 listed partners; 110 sampled partner pages)",
-      "count": 9662,
-      "captured": "2026-12-27"
+      "query": "All products on the 334 partner pages of partners.smartthings.com",
+      "count": 11410,
+      "captured": "2027-01-02"
     }
   ],
   "pictures": {
-    "policy": "Bundled MIT-licensed device category icons for catalog rows (no copyrighted third-party manufacturer photos redistributed) and 6 distinct Wikimedia Commons room photographs (CC BY 2.0 / CC BY-SA 4.0 / Public Domain) for camera dialogs, attributed in contribution/assets.catalog.json.",
-    "licence": "MIT / CC BY 2.0 / CC BY-SA 4.0 / Public Domain"
+    "policy": "One picture per product. Of the 3,299 in the App, 3,180 are the picture SmartThings shows, 3 are openly licensed Wikimedia Commons photographs and 116 are synthetic drawings in product-photograph style. Of the 11,307 kept locally, 7,774 are from SmartThings, 10 openly licensed and 3,523 synthetic. Camera views are 15 openly licensed Wikimedia Commons photographs. Details in evidence/data/record-kinds.md.",
+    "licence": "SmartThings product pictures: no open licence stated, used at thumbnail size for non-commercial academic evaluation as the maintainer review of 2027-01-01 on PR #86 requests; CC BY-SA 4.0, CC BY 2.0, CC BY 2.5 and CC0 for Wikimedia Commons; MIT for synthetic pictures"
+  },
+  "by_category": {
+    "air_conditioners": {
+      "collected": 725,
+      "after_collapsing_variants": 575,
+      "in_app": 72,
+      "functions_published": 2,
+      "pictures_in_app": {
+        "smartthings": 72
+      },
+      "pictures_collected": {
+        "smartthings": 309,
+        "synthetic": 416
+      }
+    },
+    "blinds": {
+      "collected": 215,
+      "after_collapsing_variants": 102,
+      "in_app": 102,
+      "functions_published": 53,
+      "pictures_in_app": {
+        "smartthings": 97,
+        "synthetic": 5
+      },
+      "pictures_collected": {
+        "smartthings": 206,
+        "synthetic": 9
+      }
+    },
+    "cameras": {
+      "collected": 267,
+      "after_collapsing_variants": 199,
+      "in_app": 199,
+      "functions_published": 0,
+      "pictures_in_app": {
+        "smartthings": 198,
+        "synthetic": 1
+      },
+      "pictures_collected": {
+        "smartthings": 266,
+        "synthetic": 1
+      }
+    },
+    "cleaning": {
+      "collected": 7,
+      "after_collapsing_variants": 3,
+      "in_app": 3,
+      "functions_published": 0,
+      "pictures_in_app": {
+        "smartthings": 2,
+        "synthetic": 1
+      },
+      "pictures_collected": {
+        "smartthings": 6,
+        "synthetic": 1
+      }
+    },
+    "climate": {
+      "collected": 195,
+      "after_collapsing_variants": 128,
+      "in_app": 116,
+      "functions_published": 8,
+      "pictures_in_app": {
+        "smartthings": 115,
+        "synthetic": 1
+      },
+      "pictures_collected": {
+        "smartthings": 194,
+        "synthetic": 1
+      }
+    },
+    "doorbells": {
+      "collected": 47,
+      "after_collapsing_variants": 43,
+      "in_app": 43,
+      "functions_published": 0,
+      "pictures_in_app": {
+        "smartthings": 43
+      },
+      "pictures_collected": {
+        "smartthings": 47
+      }
+    },
+    "energy": {
+      "collected": 64,
+      "after_collapsing_variants": 58,
+      "in_app": 58,
+      "functions_published": 26,
+      "pictures_in_app": {
+        "smartthings": 56,
+        "synthetic": 2
+      },
+      "pictures_collected": {
+        "smartthings": 61,
+        "synthetic": 3
+      }
+    },
+    "garage_doors": {
+      "collected": 37,
+      "after_collapsing_variants": 33,
+      "in_app": 33,
+      "functions_published": 3,
+      "pictures_in_app": {
+        "smartthings": 33
+      },
+      "pictures_collected": {
+        "smartthings": 37
+      }
+    },
+    "hubs": {
+      "collected": 62,
+      "after_collapsing_variants": 41,
+      "in_app": 41,
+      "functions_published": 6,
+      "pictures_in_app": {
+        "smartthings": 40,
+        "synthetic": 1
+      },
+      "pictures_collected": {
+        "smartthings": 60,
+        "synthetic": 2
+      }
+    },
+    "kitchen": {
+      "collected": 543,
+      "after_collapsing_variants": 459,
+      "in_app": 85,
+      "functions_published": 0,
+      "pictures_in_app": {
+        "smartthings": 85
+      },
+      "pictures_collected": {
+        "smartthings": 310,
+        "synthetic": 233
+      }
+    },
+    "laundry": {
+      "collected": 426,
+      "after_collapsing_variants": 344,
+      "in_app": 80,
+      "functions_published": 0,
+      "pictures_in_app": {
+        "smartthings": 80
+      },
+      "pictures_collected": {
+        "smartthings": 310,
+        "synthetic": 116
+      }
+    },
+    "lifestyle": {
+      "collected": 50,
+      "after_collapsing_variants": 33,
+      "in_app": 33,
+      "functions_published": 2,
+      "pictures_in_app": {
+        "smartthings": 33
+      },
+      "pictures_collected": {
+        "smartthings": 50
+      }
+    },
+    "lights": {
+      "collected": 1564,
+      "after_collapsing_variants": 907,
+      "in_app": 803,
+      "functions_published": 556,
+      "pictures_in_app": {
+        "smartthings": 764,
+        "synthetic": 39
+      },
+      "pictures_collected": {
+        "smartthings": 1522,
+        "synthetic": 42
+      }
+    },
+    "locks": {
+      "collected": 299,
+      "after_collapsing_variants": 235,
+      "in_app": 235,
+      "functions_published": 88,
+      "pictures_in_app": {
+        "smartthings": 231,
+        "synthetic": 4
+      },
+      "pictures_collected": {
+        "smartthings": 295,
+        "synthetic": 4
+      }
+    },
+    "plugs": {
+      "collected": 265,
+      "after_collapsing_variants": 195,
+      "in_app": 195,
+      "functions_published": 75,
+      "pictures_in_app": {
+        "smartthings": 190,
+        "synthetic": 5
+      },
+      "pictures_collected": {
+        "smartthings": 258,
+        "synthetic": 7
+      }
+    },
+    "remotes": {
+      "collected": 114,
+      "after_collapsing_variants": 64,
+      "in_app": 64,
+      "functions_published": 45,
+      "pictures_in_app": {
+        "smartthings": 57,
+        "synthetic": 7
+      },
+      "pictures_collected": {
+        "synthetic": 10,
+        "smartthings": 104
+      }
+    },
+    "sensors": {
+      "collected": 360,
+      "after_collapsing_variants": 254,
+      "in_app": 254,
+      "functions_published": 131,
+      "pictures_in_app": {
+        "smartthings": 239,
+        "synthetic": 15
+      },
+      "pictures_collected": {
+        "smartthings": 334,
+        "synthetic": 26
+      }
+    },
+    "sirens": {
+      "collected": 32,
+      "after_collapsing_variants": 22,
+      "in_app": 22,
+      "functions_published": 13,
+      "pictures_in_app": {
+        "smartthings": 21,
+        "synthetic": 1
+      },
+      "pictures_collected": {
+        "smartthings": 31,
+        "synthetic": 1
+      }
+    },
+    "speakers": {
+      "collected": 464,
+      "after_collapsing_variants": 78,
+      "in_app": 78,
+      "functions_published": 36,
+      "pictures_in_app": {
+        "smartthings": 62,
+        "synthetic": 13,
+        "open": 3
+      },
+      "pictures_collected": {
+        "smartthings": 430,
+        "synthetic": 24,
+        "open": 10
+      }
+    },
+    "switches": {
+      "collected": 608,
+      "after_collapsing_variants": 464,
+      "in_app": 464,
+      "functions_published": 204,
+      "pictures_in_app": {
+        "smartthings": 444,
+        "synthetic": 20
+      },
+      "pictures_collected": {
+        "smartthings": 583,
+        "synthetic": 25
+      }
+    },
+    "thermostats": {
+      "collected": 221,
+      "after_collapsing_variants": 109,
+      "in_app": 109,
+      "functions_published": 36,
+      "pictures_in_app": {
+        "smartthings": 109
+      },
+      "pictures_collected": {
+        "smartthings": 221
+      }
+    },
+    "trackers": {
+      "collected": 27,
+      "after_collapsing_variants": 26,
+      "in_app": 26,
+      "functions_published": 0,
+      "pictures_in_app": {
+        "smartthings": 26
+      },
+      "pictures_collected": {
+        "smartthings": 27
+      }
+    },
+    "tvs": {
+      "collected": 4634,
+      "after_collapsing_variants": 4245,
+      "in_app": 120,
+      "functions_published": 0,
+      "pictures_in_app": {
+        "smartthings": 120
+      },
+      "pictures_collected": {
+        "smartthings": 2033,
+        "synthetic": 2601
+      }
+    },
+    "vehicles": {
+      "collected": 42,
+      "after_collapsing_variants": 42,
+      "in_app": 42,
+      "functions_published": 0,
+      "pictures_in_app": {
+        "smartthings": 42
+      },
+      "pictures_collected": {
+        "smartthings": 42
+      }
+    },
+    "water": {
+      "collected": 39,
+      "after_collapsing_variants": 22,
+      "in_app": 22,
+      "functions_published": 10,
+      "pictures_in_app": {
+        "smartthings": 21,
+        "synthetic": 1
+      },
+      "pictures_collected": {
+        "smartthings": 38,
+        "synthetic": 1
+      }
+    }
+  },
+  "totals": {
+    "listings": 11410,
+    "collected": 11307,
+    "after_collapsing_variants": 8681,
+    "in_app": 3299,
+    "categories": 25,
+    "brands_in_app": 333,
+    "functions_in_app": {
+      "synthetic": 2005,
+      "model": 1087,
+      "driver": 207
+    },
+    "functions_collected": {
+      "synthetic": 9224,
+      "model": 1644,
+      "driver": 439
+    },
+    "pictures_in_app": {
+      "smartthings": 3180,
+      "synthetic": 116,
+      "open": 3
+    },
+    "pictures_collected": {
+      "smartthings": 7774,
+      "synthetic": 3523,
+      "open": 10
+    }
   },
   "leak_scan": {
-    "run_at": "2026-12-27",
+    "run_at": "2027-01-02",
     "terms": 0,
     "hits": 0,
-    "covers": [
-      "fixtures/minimal.json"
-    ]
+    "covers": []
+  },
+  "local_distributions": {
+    "catalog_devices": {
+      "category": {
+        "thermostats": 221,
+        "blinds": 215,
+        "lifestyle": 50,
+        "switches": 608,
+        "energy": 64,
+        "sensors": 360,
+        "plugs": 265,
+        "hubs": 62,
+        "lights": 1564,
+        "sirens": 32,
+        "doorbells": 47,
+        "remotes": 114,
+        "climate": 195,
+        "air_conditioners": 725,
+        "garage_doors": 37,
+        "locks": 299,
+        "water": 39,
+        "cameras": 267,
+        "trackers": 27,
+        "speakers": 464,
+        "kitchen": 543,
+        "laundry": 426,
+        "vehicles": 42,
+        "tvs": 4634,
+        "cleaning": 7
+      }
+    },
+    "product_functions": {
+      "category": {
+        "blinds": 57,
+        "sensors": 185,
+        "switches": 244,
+        "energy": 26,
+        "lights": 1109,
+        "sirens": 20,
+        "remotes": 81,
+        "hubs": 7,
+        "plugs": 80,
+        "climate": 10,
+        "locks": 106,
+        "lifestyle": 2,
+        "thermostats": 39,
+        "speakers": 69,
+        "garage_doors": 3,
+        "water": 21,
+        "air_conditioners": 24
+      }
+    },
+    "product_pictures": {
+      "category": {
+        "thermostats": 221,
+        "blinds": 206,
+        "lifestyle": 50,
+        "switches": 583,
+        "energy": 61,
+        "sensors": 334,
+        "plugs": 258,
+        "hubs": 60,
+        "lights": 1522,
+        "sirens": 31,
+        "doorbells": 47,
+        "remotes": 104,
+        "climate": 194,
+        "air_conditioners": 309,
+        "garage_doors": 37,
+        "locks": 295,
+        "water": 38,
+        "cameras": 266,
+        "trackers": 27,
+        "speakers": 440,
+        "kitchen": 310,
+        "laundry": 310,
+        "vehicles": 42,
+        "tvs": 2033,
+        "cleaning": 6
+      }
+    }
   }
 }

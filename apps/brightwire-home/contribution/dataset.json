@@ -1,19 +1,23 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "brightwire-home-fixtures",
-  "version": "1.0.0",
-  "description": "Synthetic Chicago household fixtures paired with a real public Works with SmartThings compatible device catalogue (320 devices across 10 categories) and licensed Wikimedia Commons room camera photographs.",
+  "version": "1.1.0",
+  "description": "103 synthetic US households (3 hand-written, 100 generated) with activity from 2025 through 2026, a catalog of 3,299 real Works with SmartThings products in 25 categories with one picture each, and 15 openly licensed photographs for camera views.",
   "record_source_ids": [
     "authored",
     "household-history",
+    "generated-households",
     "chicago-sun",
-    "smartthings-wwst-catalog"
+    "smartthings-wwst-catalog",
+    "smartthings-edge-drivers",
+    "smartthings-public-dth",
+    "synthetic-functions"
   ],
   "sources": [
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Household members, device inventory, routines and task scenario records.",
+      "description": "Members, accounts, device inventory, routines and task records of the three hand-written households.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -48,6 +52,26 @@
       }
     },
     {
+      "source_id": "generated-households",
+      "kind": "synthetic",
+      "description": "100 generated households in 107 locations across 15 household types, split over 10 seed files: members, accounts, rooms, devices, modes, scenes, routines, guest codes, Home Monitor history and activity from 2025-01-01 to 2026-12-31.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Seeded generator. Household sizes follow Census table HH-4 and device shares follow published adoption surveys, raised to describe households that own smart devices. See evidence/data/record-kinds.md.",
+        "tool": "apps/brightwire-home/scripts/households.cjs",
+        "tool_version": "1.1.0",
+        "seed": 20270102,
+        "parameters": {
+          "households": 100,
+          "households_per_seed": 10,
+          "clock": "2026-12-31T21:30:00-06:00"
+        }
+      }
+    },
+    {
       "source_id": "chicago-sun",
       "kind": "synthetic",
       "description": "Daily Chicago sunrise and sunset.",
@@ -73,7 +97,7 @@
     {
       "source_id": "reviewer-images",
       "kind": "synthetic",
-      "description": "Room icons, floor plans, camera drawings and the Brightwire mark.",
+      "description": "Room icons, floor plans and the Brightwire mark.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -89,31 +113,119 @@
     {
       "source_id": "smartthings-wwst-catalog",
       "kind": "collected",
-      "description": "Public Works with SmartThings supported device catalogue collected from partners.smartthings.com (110 partner pages, 9,662 total products, 3,240 mapped across 10 smart-home categories, 320 selected for the seed).",
+      "description": "Public Works with SmartThings catalog: 11,410 listings on 334 partner pages, 11,307 distinct products after removing duplicates, 8,681 after collapsing variants, 3,299 in the App across 25 categories. Brand, model name, model code and category are kept as published.",
       "uri": "https://partners.smartthings.com/supported-devices",
-      "license": "Public factual device compatibility catalogue (Works with SmartThings)",
+      "license": "Public factual product compatibility data",
       "usage": "permitted",
       "collection": {
-        "method": "HTTP GET of public partners.smartthings.com sitemap and Gatsby page-data JSON endpoints (robots.txt Allow: /)",
-        "collected_at": "2026-12-27T13:30:00Z"
+        "method": "HTTP GET of the public sitemap and the page-data JSON of every partner page (robots.txt allows /)",
+        "collected_at": "2027-01-02T01:15:00Z"
       },
       "generation": null
     },
     {
+      "source_id": "smartthings-edge-drivers",
+      "kind": "collected",
+      "description": "Capabilities per model from the fingerprints and device profiles of the Edge drivers SmartThings publishes (1,927 collected products matched). Commit 4dedf800076edf53cad77e383f2d578101e97b74.",
+      "uri": "https://github.com/SmartThingsCommunity/SmartThingsEdgeDrivers",
+      "license": "Apache-2.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "git clone; fingerprints matched to catalog products by model code or model name",
+        "collected_at": "2027-01-02T01:15:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "smartthings-public-dth",
+      "kind": "collected",
+      "description": "Capabilities per model from the device handlers SmartThings published earlier (156 collected products matched). Commit eb3cee1775bc55148813909aa9e891631de1e2e8.",
+      "uri": "https://github.com/SmartThingsCommunity/SmartThingsPublic",
+      "license": "Apache-2.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "git clone; fingerprints matched to catalog products by model code or model name",
+        "collected_at": "2027-01-02T01:15:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "synthetic-functions",
+      "kind": "synthetic",
+      "description": "Capabilities for the 2,005 products in the App that no published SmartThings profile matches.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Rules over the product category and the words in its model name, using the capability sets typical of published profiles for that category.",
+        "tool": "build.py in the local collection",
+        "tool_version": "1.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "smartthings-product-pictures",
+      "kind": "collected",
+      "description": "Product pictures shown on partners.smartthings.com: 7,774 products locally, 3,180 in the App.",
+      "uri": "https://partners.smartthings.com/supported-devices",
+      "license": "No open licence stated; used as 160 px thumbnails for non-commercial academic evaluation at the request of the maintainer review of 2027-01-01 on PR #86",
+      "usage": "permitted",
+      "collection": {
+        "method": "HTTP GET of each listed image, trimmed and fitted to a white square",
+        "collected_at": "2027-01-02T01:15:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-product-photos",
+      "kind": "collected",
+      "description": "Openly licensed photographs of Sonos speakers for which SmartThings shows no picture: 10 products locally, 3 in the App. Attribution in evidence/data/record-kinds.md.",
+      "uri": "https://commons.wikimedia.org",
+      "license": "CC BY-SA 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons API search by model name",
+        "collected_at": "2027-01-02T01:15:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "synthetic-product-pictures",
+      "kind": "synthetic",
+      "description": "Product-style drawings for products without a usable picture: 3,523 locally, 116 in the App.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Parametric vector drawings per product type, varied by a hash of the model.",
+        "tool": "synth.cjs in the local collection",
+        "tool_version": "1.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
       "source_id": "wikimedia-room-photos",
       "kind": "collected",
-      "description": "Six distinct residential room interior photographs for camera dialogs (nursery, living, hallway, kitchen, garage, entry) sourced from Wikimedia Commons under CC BY 2.0, CC BY-SA 4.0, and Public Domain.",
+      "description": "15 photographs of rooms and yards for camera views. Attribution in contribution/assets.catalog.json and evidence/data/record-kinds.md.",
       "uri": "https://commons.wikimedia.org",
-      "license": "CC BY 2.0 / CC BY-SA 4.0 / Public Domain (per-file attribution in contribution/assets.catalog.json)",
+      "license": "CC0 / CC BY 2.0 / CC BY 2.5 / CC BY-SA 4.0",
       "usage": "permitted",
       "collection": {
         "method": "Wikimedia Commons API imageinfo and thumbnail download, center-cropped to 640x360 JPEG",
-        "collected_at": "2026-12-27T13:35:00Z"
+        "collected_at": "2027-01-02T01:15:00Z"
       },
       "generation": null
     }
   ],
   "transformations": [
+    "Catalog listings were deduplicated by brand and model code. A display title joins brand and model without repeating the brand. The eight products in the App listed without a name show their category and model code.",
+    "Capability lists keep the standard SmartThings capabilities and drop vendor-specific and housekeeping ones. Each product is mapped to one App device type.",
+    "The connection type (Zigbee, Z-Wave, Matter, LAN, OCF or cloud) comes from the matched driver, or else from the model name and brand.",
+    "Product pictures in the repository are 160 px WebP thumbnails packed into gui/pictures/. The 256 px set for all collected products stays on the contributor's machine.",
     "Device transitions use the fixed household offset. Solar calculations round to the nearest minute in that offset.",
     "The coverage report converts timestamped records to America/Chicago and retains each solar calendar date."
   ],
@@ -129,6 +241,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+    "notes": "Counts by category, picture sources, the selection rule and the comparison of households with published statistics are in evidence/data/record-kinds.md."
   }
 }

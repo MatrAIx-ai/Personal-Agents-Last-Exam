@@ -94,7 +94,7 @@ function save(name, args, message) {
     return out;
   });
 }
-Object.assign(state, {call, send: (n, a) => send(n, a, true), write, save, go, refresh: () => load(), render: () => render(), more: n => { activityLimit = n; return load(); }});
+Object.assign(state, {call, send: (n, a) => send(n, a, true), write, save, go, refresh: () => queue(load), render: () => render(), more: n => { activityLimit = n; return queue(load).catch(fail); }});
 
 // ---------- routes
 const WEB = {
@@ -134,21 +134,22 @@ function jump() {
 // ---------- loading
 async function load() {
   const mine = ++serial;
-  const session = await call('account.session');
+  const r = route();
+  const wantsHistory = r.id && (r.page === 'device' || r.section === 'devices');
+  const [view, past] = await Promise.all([
+    call('home.overview', {activity_limit: activityLimit}).catch(err => { if (err.code === 'sign_in_required') return null; throw err; }),
+    wantsHistory ? call('devices.history', {device_id: r.id}).catch(() => null) : null
+  ]);
   if (mine !== serial) return;
-  version = session.version;
-  if (!session.signed_in) {
+  if (!view || !view.session.signed_in) {
+    version = view ? view.version : (await call('account.session')).version;
     if (signedIn || !document.querySelector('.auth')) showSignIn();
     return;
   }
-  const r = route();
-  const limit = r.page === 'advanced' || r.page === 'history' ? Math.max(activityLimit, 100) : activityLimit;
-  const view = await call('home.overview', {activity_limit: limit});
-  let history_ = null;
-  if (r.id && view.devices.some(d => d.device_id === r.id) && (r.page === 'device' || r.section === 'devices')) history_ = (await call('devices.history', {device_id: r.id})).entries;
-  if (mine !== serial) return;
+  const {session, ...rest} = view;
+  const history_ = past && view.devices.some(d => d.device_id === r.id) ? past.entries : null;
   version = view.version;
-  Object.assign(state, view, {user: session.user, history: history_, historyFor: history_ ? r.id : null});
+  Object.assign(state, rest, {user: session.user, history: history_, historyFor: history_ ? r.id : null});
   signedIn = true;
   render(true);
 }
@@ -250,7 +251,10 @@ function render(refresh = false) {
     if (same && deviceDialog) { deviceDialog = null; closeAll(); return go('/' + backdrop, true); }
     return missing();
   }
-  if ((r.page === 'device' || (r.section === 'devices' && r.id && device(r.id))) && state.historyFor !== r.id) { load().catch(fail); return; }
+  if ((r.page === 'device' || (r.section === 'devices' && r.id && device(r.id))) && state.historyFor !== r.id) {
+    call('devices.history', {device_id: r.id}).then(h => { Object.assign(state, {history: h.entries, historyFor: r.id}); render(refresh); }).catch(fail);
+    return;
+  }
   current = key;
 
   if (r.page === 'device' && deviceDialog) {

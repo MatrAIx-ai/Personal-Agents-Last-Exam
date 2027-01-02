@@ -5,7 +5,7 @@
 const crypto = require('node:crypto');
 const {fail, copy} = require('./domain-utils.cjs');
 
-const ROOT_KEYS = ['account_id', 'workspace', 'available_snapshots', 'catalog_devices', 'sun_table'];
+const ROOT_KEYS = ['account_id', 'workspace', 'available_snapshots', 'catalog_devices', 'product_functions', 'product_pictures', 'sun_table'];
 const RESET_MS = 15 * 60 * 1000;
 const OPEN_TOOLS = ['catalog.search', 'catalog.get', 'catalog.pictures'];
 
