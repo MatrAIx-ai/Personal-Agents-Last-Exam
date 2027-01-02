@@ -1,0 +1,412 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "tidepool",
+  "timezone": "America/Los_Angeles",
+  "product": "Spotify, Apple Podcasts and Pocket Casts",
+  "seed_files": [
+    "data/evaluation/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "artists",
+      "path": "artists",
+      "id_field": "artist_id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "text_fields": [
+        "bio"
+      ],
+      "text_policy": "licensed",
+      "people_fields": [
+        "name"
+      ],
+      "people": "as published",
+      "identifying_fields": []
+    },
+    {
+      "kind": "albums",
+      "path": "albums",
+      "id_field": "album_id",
+      "date_field": "released",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "album_type"
+      ],
+      "distribution_fields": [
+        "album_type"
+      ],
+      "people_fields": [
+        "artist_credit"
+      ],
+      "people": "as published",
+      "identifying_fields": []
+    },
+    {
+      "kind": "tracks",
+      "path": "tracks",
+      "id_field": "track_id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "people_fields": [
+        "artist_credit"
+      ],
+      "people": "as published",
+      "identifying_fields": []
+    },
+    {
+      "kind": "shows",
+      "path": "shows",
+      "id_field": "show_id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "licensed",
+      "people_fields": [
+        "publisher"
+      ],
+      "people": "as published",
+      "identifying_fields": [
+        "owner_email"
+      ]
+    },
+    {
+      "kind": "episodes",
+      "path": "episodes",
+      "id_field": "episode_id",
+      "date_field": "published_at",
+      "public": true,
+      "text_fields": [
+        "notes"
+      ],
+      "text_policy": "licensed",
+      "people_fields": [
+        "host"
+      ],
+      "people": "as published",
+      "identifying_fields": [
+        "author_address"
+      ]
+    },
+    {
+      "kind": "plans",
+      "path": "plans",
+      "id_field": "plan_id",
+      "date_field": null,
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "members",
+      "path": "members",
+      "id_field": "member_id",
+      "date_field": "joined_at",
+      "public": false,
+      "reason": "the family account's own record; the product never publishes it",
+      "people_fields": [
+        "display_name"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "invitations",
+      "path": "invitations",
+      "id_field": "invitation_id",
+      "date_field": "invited_at",
+      "public": false,
+      "reason": "the family account's own record; the product never publishes it"
+    },
+    {
+      "kind": "devices",
+      "path": "devices",
+      "id_field": "device_id",
+      "date_field": "registered_at",
+      "public": false,
+      "reason": "the family account's own record; the product never publishes it"
+    },
+    {
+      "kind": "sessions",
+      "path": "sessions",
+      "id_field": "session_id",
+      "date_field": "started_at",
+      "public": false,
+      "reason": "the members' own listening; no public source exists"
+    },
+    {
+      "kind": "progress",
+      "path": "progress",
+      "id_field": "updated_at",
+      "date_field": "updated_at",
+      "public": false,
+      "reason": "derived from the members' own sessions"
+    },
+    {
+      "kind": "plays",
+      "path": "plays",
+      "id_field": "last_played_at",
+      "date_field": "last_played_at",
+      "public": false,
+      "reason": "derived from the members' own sessions"
+    },
+    {
+      "kind": "follows",
+      "path": "follows",
+      "id_field": "followed_at",
+      "date_field": "followed_at",
+      "public": false,
+      "reason": "the family account's own record; the product never publishes it"
+    },
+    {
+      "kind": "past_follows",
+      "path": "past_follows",
+      "id_field": "followed_at",
+      "date_field": "followed_at",
+      "public": false,
+      "reason": "the family account's own record; the product never publishes it"
+    },
+    {
+      "kind": "upnext",
+      "path": "upnext",
+      "id_field": "updated_at",
+      "date_field": "updated_at",
+      "public": false,
+      "reason": "the members' own queues"
+    },
+    {
+      "kind": "downloads",
+      "path": "downloads",
+      "id_field": "download_id",
+      "date_field": "requested_at",
+      "public": false,
+      "reason": "the account's own device state"
+    },
+    {
+      "kind": "library",
+      "path": "library",
+      "id_field": "saved_at",
+      "date_field": "saved_at",
+      "public": false,
+      "reason": "the members' own saves"
+    },
+    {
+      "kind": "playlists",
+      "path": "playlists",
+      "id_field": "playlist_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the members' own playlists"
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "notice_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "notices the App writes to the members"
+    },
+    {
+      "kind": "plan changes",
+      "path": "billing.timeline",
+      "id_field": "set_at",
+      "date_field": "set_at",
+      "public": false,
+      "reason": "the family account's own record; the product never publishes it"
+    },
+    {
+      "kind": "payments",
+      "path": "billing.payments",
+      "id_field": "at",
+      "date_field": "at",
+      "public": false,
+      "reason": "the family account's own record; the product never publishes it"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "artists",
+      "records": 1098,
+      "pages": 1098,
+      "raw_files": 1098,
+      "raw_bytes": 8589241,
+      "raw_list_sha256": "8ae6f5e5aff4faf1d7707946b4d8f7c5de4f4e13305f1f68d4d6d9d865f690f8",
+      "by_source": {
+        "musicbrainz": 1098
+      },
+      "by_month": {
+        "2026-12": 1098
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "albums",
+      "records": 1219,
+      "pages": 161,
+      "raw_files": 161,
+      "raw_bytes": 12046845,
+      "raw_list_sha256": "0e280cf434d88e4a7786dc68de8a80549b9a4cae89d6d47a67ab8e46e872acae",
+      "by_source": {
+        "musicbrainz": 1219
+      },
+      "by_month": {
+        "2009-12": 1,
+        "2020-05": 1,
+        "2020-06": 1,
+        "2021-08": 2,
+        "2022-01": 1,
+        "2022-04": 1,
+        "2022-07": 1,
+        "2023-03": 1,
+        "2023-05": 1,
+        "2023-06": 2,
+        "2023-08": 1,
+        "2023-09": 2,
+        "2023-10": 2,
+        "2024-03": 1,
+        "2024-04": 1,
+        "2024-05": 1,
+        "2024-07": 1,
+        "2024-08": 1,
+        "2024-09": 2,
+        "2024-10": 2,
+        "2024-11": 2,
+        "2025-01": 17,
+        "2025-02": 7,
+        "2025-03": 7,
+        "2025-04": 24,
+        "2025-05": 37,
+        "2025-06": 15,
+        "2025-07": 15,
+        "2025-08": 20,
+        "2025-09": 17,
+        "2025-10": 11,
+        "2025-11": 5,
+        "2025-12": 2,
+        "2026-01": 54,
+        "2026-02": 74,
+        "2026-03": 105,
+        "2026-04": 89,
+        "2026-05": 65,
+        "2026-06": 105,
+        "2026-07": 94,
+        "2026-08": 125,
+        "2026-09": 101,
+        "2026-10": 106,
+        "2026-11": 96
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "tracks",
+      "records": 4469,
+      "pages": 1219,
+      "raw_files": 1219,
+      "raw_bytes": 11920517,
+      "raw_list_sha256": "fffb92060ba762623ff1688ca829ce2261793468b962032c392551f30b4739e7",
+      "by_source": {
+        "musicbrainz": 4469
+      },
+      "by_month": {
+        "2026-12": 4469
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "shows",
+      "records": 4,
+      "pages": 4,
+      "raw_files": 4,
+      "raw_bytes": 11530994,
+      "raw_list_sha256": "d61cadc0a8039a86c833389fd58a066af24e75cd7c8400854c2854d26e4aa2c5",
+      "by_source": {
+        "nasa-podcasts": 3,
+        "hacker-public-radio": 1
+      },
+      "by_month": {
+        "2026-12": 4
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "episodes",
+      "records": 676,
+      "pages": 512,
+      "raw_files": 512,
+      "raw_bytes": 13448492,
+      "raw_list_sha256": "6f1476d4914d55b51c0cb4df931c6456535f15702cdcca9dce69275f212de72c",
+      "by_source": {
+        "nasa-podcasts": 167,
+        "hacker-public-radio": 509
+      },
+      "by_month": {
+        "2024-12": 1,
+        "2025-01": 29,
+        "2025-02": 26,
+        "2025-03": 29,
+        "2025-04": 34,
+        "2025-05": 30,
+        "2025-06": 29,
+        "2025-07": 28,
+        "2025-08": 29,
+        "2025-09": 30,
+        "2025-10": 22,
+        "2025-11": 23,
+        "2025-12": 30,
+        "2026-01": 29,
+        "2026-02": 27,
+        "2026-03": 30,
+        "2026-04": 29,
+        "2026-05": 29,
+        "2026-06": 29,
+        "2026-07": 29,
+        "2026-08": 33,
+        "2026-09": 30,
+        "2026-10": 29,
+        "2026-11": 28,
+        "2026-12": 14
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    }
+  ],
+  "selection": "Every artist in the collection with a freely licensed Commons photograph (267 of 1,098), with that artist's release groups: for the sampled artists each 2025-26 group and the latest studio album before 2025, for the others the group found by the monthly search. Every episode the four feeds list in the window, except Houston We Have a Podcast after Nov. 24, 2026 and Small Steps, Giant Leaps before 2026.",
+  "product_counts": [],
+  "note": "Sources are declared in contribution/dataset.json. local_collection and leak_scan are written by collect_stats.py from the saved answers of 2026-12-14, which stay on the contributor's computer. Records without an ID of their own (progress, plays, follows, ended follows, Up Next, saves, plan changes, payments) are keyed by their time stamp.",
+  "clocks": {
+    "data/evaluation/seed.json": "2026-11-24T19:00:00-08:00"
+  },
+  "product_domains": [
+    "spotify.com",
+    "scdn.co",
+    "podcasts.apple.com",
+    "pocketcasts.com",
+    "pca.st"
+  ],
+  "pictures": {
+    "policy": "No picture is in the seed. The web page's artist photographs are Wikimedia Commons files, each with its author and licence in gui/public/img/credits.json.",
+    "licence": "per file; see gui/public/img/credits.json"
+  },
+  "leak_scan": {
+    "run_at": "2026-12-29",
+    "terms": 143,
+    "hits": 0,
+    "covers": [
+      "author_address",
+      "owner_email"
+    ]
+  }
+}

@@ -1,0 +1,267 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "73f1e0e47dd2a4eda6265219e685560266b9f2cf122eb923a0ced6d8ccb0ba71",
+  "package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
+  "package_tree_clean": false,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9290,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-02T05:21:19.489Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "L",
+    "only_steps_matching": ""
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-answers": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-11OisW"
+    }
+  },
+  "checks": [
+    "A move whose answer was lost is applied once, asked about with the same request, and said to be saved",
+    "A move that never arrived is said to have changed nothing, and trying again sends the same request",
+    "A move that was not made before something else changed is said not to be saved",
+    "A result that is not known yet is said so, never under \"Up to date.\", and settled with the same request, by the 3 s check and by Refresh; a reload meanwhile asks nothing, as the request is kept",
+    "A changed value is sent only after the first result is known and said, and each playlist is made once",
+    "Several removals: the lost one is settled by its own request, and the page says what was removed and what was not sent",
+    "Back and Forward keep the place and the open parts on every list, at both widths []",
+    "Typed text is kept when its page is left, said to be kept, and offered to start over; an untouched form says nothing",
+    "After each write from the keyboard the words are in view and the focus is on the control used or its successor []",
+    "A second press on the same spot confirms, chooses, adds and removes nothing (38 tried) []",
+    "The songs found come into view under their search field [{\"width\":1360,\"field\":573,\"count\":647.5,\"song\":731.5,\"foot\":900},{\"width\":390,\"field\":517.125,\"count\":591.625,\"song\":712.375,\"foot\":844}]",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (5 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (0 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "lost-answers",
+      "title": "Lost answers settled with the same request; Back to the same place; typed text kept; messages in view; the focus after a redraw; a second press",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On \"Focus\" choose Move down for the first song; Tidepool moves it and the answer is lost. Wait past the page's next check.",
+          "expected": "The page sends the same request once more and says the song was moved, once; it moved one place, not two.",
+          "observed": "Status \"Moved “Arrhythmia” to position 2. The first answer was lost; the change was saved, once.\"",
+          "screenshot": "lost-answers-01.png",
+          "url_route": "#/playlist/pl-priya-focus"
+        },
+        {
+          "n": 2,
+          "action": "Move the first song down again; this time the request never reaches Tidepool. Wait past the next check, then choose Move down again.",
+          "expected": "The page says that nothing has been changed so far; the second try sends the same request, and the song moves once.",
+          "observed": "First \"The connection dropped before Tidepool answered. Nothing has been changed so far, but your request may still arrive: this page keeps checking. Try again: the same request is sent, so it cannot be applied twice.\", then \"Moved “Bell Flame” to position 2.\"",
+          "screenshot": "lost-answers-02.png",
+          "url_route": "#/playlist/pl-priya-focus"
+        },
+        {
+          "n": 3,
+          "action": "Move the first song down; the request never arrives, and then the assistant marks an episode as played.",
+          "expected": "The page asks with the same request, finds that the move was not made, says so and shows the current state.",
+          "observed": "Status \"Tidepool’s answer was lost, and your change was not saved. Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). The page now shows the current state: check it, then try again.\"",
+          "screenshot": "lost-answers-03.png",
+          "url_route": "#/playlist/pl-priya-focus"
+        },
+        {
+          "n": 4,
+          "action": "Move the first song down; both the answer and the answer to the question about it are lost. Do nothing, then the same with Refresh.",
+          "expected": "The page says it is not known yet, never \"Up to date.\"; its next check, or Refresh, settles it with the same request.",
+          "observed": "Status \"Moved “Bell Flame” to position 2. The first answer was lost; the change was saved, once.\"",
+          "screenshot": "lost-answers-04.png",
+          "url_route": "#/playlist/pl-priya-focus"
+        },
+        {
+          "n": 5,
+          "action": "Create the playlist \"Lost one\"; both answers are lost. Change the name to \"Lost two\" and click Create at once; then click Create again.",
+          "expected": "The first is said to be made and the second not sent, with its name still in the form; the next click makes it, with its own request.",
+          "observed": "Status \"Created “Lost one”. The first answer was lost; the change was saved, once. What you asked for just now was not sent: check the page, then try again.\"",
+          "screenshot": "lost-answers-05.png",
+          "url_route": "#/playlist/pl-2"
+        },
+        {
+          "n": 6,
+          "action": "On Downloads, remove the played episodes; the answer to the second removal is lost, and so is the question about it.",
+          "expected": "The page says how many were done and that the next is not known yet; then that two were removed and the others were not sent.",
+          "observed": "\"1 of 15 done. The connection dropped before Tidepool answered. It is not known yet whether your change was saved. This page keeps checking; trying again sends the same request, so it cannot be applied twice.\", then \"Removed 2 played episodes: 87.4 MB freed. The first answer was lost; each change was saved once. The other 13 were not sent: choose it again for the rest.\"",
+          "screenshot": "lost-answers-06.png",
+          "url_route": "#/downloads"
+        },
+        {
+          "n": 7,
+          "action": "At 1360 and at 390 px, on History, Notifications, Downloads (its removed ones open), Saved tracks and a show: scroll down, open a link there, and go Back; then Forward and Back.",
+          "expected": "Each page is at the same place with the same parts open; a page opened by a link starts at its top.",
+          "observed": "1360 #/history: 3697 px; 1360 #/notifications: 4856 px; 1360 #/downloads: 3393 px; 1360 #/saved: 605 px; 1360 #/show/show-kettletheory: 2709 px; 390 #/history: 5980 px; 390 #/notifications: 8168 px; 390 #/downloads: 5456 px; 390 #/saved: 851 px; 390 #/show/show-kettletheory: 3089 px",
+          "screenshot": "lost-answers-07.png",
+          "url_route": "#/show/show-kettletheory"
+        },
+        {
+          "n": 8,
+          "action": "At 1360 and at 390 px, open Create playlist and leave it untouched; open it again, type a name and a description, choose Collaborative, click Cancel and go Back; then choose Start over. Type a time in \"Resume from\", leave and come back.",
+          "expected": "Nothing is said about the untouched form. What was typed is there again with a note, and the page left for says it is kept; Start over empties the form.",
+          "observed": "kept at both widths",
+          "screenshot": "lost-answers-08.png",
+          "url_route": "#/episode/ep-kettletheory-053"
+        },
+        {
+          "n": 9,
+          "action": "At 1360 and at 390 px, with the keyboard only: remove a download, a song from \"Focus\" and an episode from Up Next; add a song found below \"Focus\"; unfollow and follow a show; create a playlist.",
+          "expected": "Each time the words are in view and the focus is in view beside them: on the same control of the next row, on the control that took its place, or on the heading of the page that opened.",
+          "observed": "1360 download; 1360 song; 1360 song added; 1360 Up Next; 1360 unfollow; 1360 follow; 1360 playlist; 390 download; 390 song; 390 song added; 390 Up Next; 390 unfollow; 390 follow; 390 playlist",
+          "screenshot": "lost-answers-09.png",
+          "url_route": "#/playlist/pl-4"
+        },
+        {
+          "n": 10,
+          "action": "At 1360 and at 390 px, press twice on one spot, 60, 300 and 900 ms apart: Remove on Family plan, Remove played episodes, an episode's ⋯, a song's ⋯, Add to playlist and Download on an album. Then open a song's ⋯ menu and press twice on \"Remove from this playlist\".",
+          "expected": "The second press does nothing: the dialog stands and nothing is written. A press on Cancel after it works at once.",
+          "observed": "38 second presses, none taken",
+          "screenshot": "lost-answers-10.png",
+          "url_route": "#/playlist/pl-priya-focus"
+        },
+        {
+          "n": 11,
+          "action": "At 1360 and at 390 px, on \"Family car mix\", scroll until the song search is at the foot of the window, type \"love\" and press Enter.",
+          "expected": "The count and the first songs found are in view, with the search field above them.",
+          "observed": "1360 px: first song ends at 732 of 900; 390 px: first song ends at 712 of 844",
+          "screenshot": "lost-answers-11.png",
+          "url_route": "#/playlist/pl-family-car"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-tidepool-answers",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-answers",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-answers",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-answers",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-answers",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-answers",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-answers",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-answers",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-answers",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-answers",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-answers",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    }
+  ],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 5,
+  "scanned": {
+    "playlist": 8,
+    "downloads": 1,
+    "show": 1,
+    "episode": 1
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "finished_at": "2027-01-02T05:24:44.755Z"
+}

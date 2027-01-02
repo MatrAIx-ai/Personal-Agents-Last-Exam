@@ -1,0 +1,123 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "e0451ec9af5dc23fee81013b10dd065e373395bf3ea6b00fe27aa724721aa5d0",
+  "package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
+  "package_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9200,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-01T14:43:18.798Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "mhost,tables",
+    "only_steps_matching": ""
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-reload": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-1GtxNE"
+    }
+  },
+  "checks": [
+    "At 900 px the titles of the song tables can be read []",
+    "At 900 px a song's menu names what its row has no column for [\"The Art of Loving · Added by Priya on Apr 4, 2026\",\"Short n’ Sweet · Added on Mar 30, 2026\"]",
+    "At 1024 px the titles of the song tables can be read []",
+    "At 1024 px a song's menu names what its row has no column for [\"The Art of Loving · Added by Priya on Apr 4, 2026\",\"Short n’ Sweet · Added on Mar 30, 2026\"]",
+    "A clean song found by a search can be told from its explicit twin from 861 to 1180 px []",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (23 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (0 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "reload",
+      "title": "Every kind of write settled across a reload; the next record never reached; later typing kept; a reset; second presses by finger and after a slow read",
+      "reference": null,
+      "steps": []
+    },
+    {
+      "id": "song-tables",
+      "title": "Song tables beside the sidebar at 900 and 1024 px: the title keeps its place, the other columns give way",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 900 px open \"Family car songs\", Saved tracks, an album and the songs found for a playlist, and read the titles. Then open the menu of the first song of \"Family car songs\" and of Saved tracks.",
+          "expected": "Every title is shown whole or at least 150 px of it, no button of a row is cut off, and the menu names the album, who added the song and when.",
+          "observed": "Family car songs 60 px, Saved tracks 49 px, an album 36 px, songs found by a search 122 px; The Art of Loving · Added by Priya on Apr 4, 2026; Short n’ Sweet · Added on Mar 30, 2026",
+          "screenshot": "song-tables-01.png",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 2,
+          "action": "At 1024 px open \"Family car songs\", Saved tracks, an album and the songs found for a playlist, and read the titles. Then open the menu of the first song of \"Family car songs\" and of Saved tracks.",
+          "expected": "Every title is shown whole or at least 150 px of it, no button of a row is cut off, and the menu names the album, who added the song and when.",
+          "observed": "Family car songs 60 px, Saved tracks 49 px, an album 36 px, songs found by a search 122 px; The Art of Loving · Added by Priya on Apr 4, 2026; Short n’ Sweet · Added on Mar 30, 2026",
+          "screenshot": "song-tables-02.png",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 3,
+          "action": "Search for \"the\" at 861, 900 and 1024 px and for \"Clipse\" at 1100 and 1180 px, and open Songs.",
+          "expected": "Every clean song shows its whole \"Clean version\" mark, every explicit one its E, and every title can be read; the heading says that the rows are songs.",
+          "observed": "861 px: 50 songs, 15 clean versions, 17 explicit; 900 px: 50 songs, 15 clean versions, 17 explicit; 1024 px: 50 songs, 15 clean versions, 17 explicit; 1100 px: 50 songs, 23 clean versions, 25 explicit; 1180 px: 50 songs, 23 clean versions, 25 explicit",
+          "screenshot": "song-tables-03.png",
+          "url_route": "#/search/Clipse/songs"
+        }
+      ]
+    }
+  ],
+  "console": [],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 23,
+  "scanned": {
+    "saved": 2,
+    "search": 1
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "finished_at": "2027-01-01T14:43:33.493Z"
+}

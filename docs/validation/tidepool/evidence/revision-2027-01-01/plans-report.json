@@ -1,0 +1,223 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "eb3657a8e32d419ddc33e4797dca67927aae2601f77e2e53d7e7176c57434105",
+  "package_commit": "92e8cce7e354bb80f47aa849a44e1d6ce8ff04e3",
+  "package_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9240,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-01T13:15:55.196Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "P",
+    "only_steps_matching": ""
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-plan": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-qxCpHH"
+    }
+  },
+  "checks": [
+    "W5 the plan manager turns a member's filter on and off",
+    "W5 a declined invitation is cleared and frees its place",
+    "W5 Cancel keeps the member",
+    "W5 both members are removed",
+    "W5 the confirmation named the impact family.get showed beforehand, with no part of 0",
+    "The plan page shows the three plan cards with Family as the current plan",
+    "W5 the preview shows the quote's start and next bill",
+    "W5 the downgrade is scheduled for period end at the quoted price",
+    "After the plan change is confirmed, the move to Family plan says \"Loading…\" over the placeholders, never \"Up to date.\", then the change",
+    "W5 the scheduled downgrade is revoked",
+    "W5 after period end the downgrade is in effect and the new invoice is pending",
+    "W5 the upgrade preview shows the quote's proration and next bill",
+    "W5 the upgrade applies at once and the next bill equals the quote",
+    "W5 a declined charge shows the payment due and when its grace period ends",
+    "A device past its check-in is off in the chooser, says since when, and takes no download in the page or in Tidepool (offline_check_overdue)",
+    "A session checks its device in at its end, and the phone takes the download again",
+    "After the download completes it reads Downloaded with no check-in needed, and the phone was last online Dec 4",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (23 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (2 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "w5-plan",
+      "title": "Family plan: filters, a declined invitation, removing members, a downgrade and its revoke, an upgrade",
+      "reference": {
+        "product": "Spotify",
+        "page": "Account overview with \"Your plan\", and the plan cards: name, price a month, what each includes and a button",
+        "captures": [
+          "reference-w5-01.jpg",
+          "reference-w5-02.jpg"
+        ],
+        "url": "https://www.spotify.com/us/account/overview/",
+        "urls": [
+          "https://www.spotify.com/us/account/overview/",
+          "https://www.spotify.com/us/premium/"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Family plan and turn on \"Filter explicit content\" for Noor; then turn it off again.",
+          "expected": "Noor's filter is on, then off.",
+          "observed": "Status \"Explicit content for Noor: allowed.\"",
+          "screenshot": "w5-plan-01.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 2,
+          "action": "Invite \"Ana Raman\"; Infra applies her answer: declined (Nov. 26, 20:00); click Refresh.",
+          "expected": "The invitation is cleared and its place is free again.",
+          "observed": "4 of 6 places used · 2 places free",
+          "screenshot": "w5-plan-02.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 3,
+          "action": "Click Remove on Kai's row; the confirmation lists what ends; click Cancel. Then Remove again and confirm; then remove Noor.",
+          "expected": "Cancel keeps Kai. Each removal ends what the confirmation listed (the counts family.get showed); two of six places remain used.",
+          "observed": "Dialog: \"Remove Kai from the plan? — Kai loses Tidepool Family: edit access to 1 collaborative playlist ends. Tracks they added to playlists stay. — Cancel — Remove Kai\"; 2 of 6 places used · 4 places free",
+          "screenshot": "w5-plan-03.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 4,
+          "action": "Click \"Change plan\".",
+          "expected": "The plan cards: Individual, Duo and Family, each with its price, what it includes and a button; Family is marked as your plan.",
+          "observed": "individual, duo, family",
+          "screenshot": "w5-plan-04.png",
+          "url_route": "#/plan"
+        },
+        {
+          "n": 5,
+          "action": "Click \"Change plan\", then \"Choose Duo\"; the preview shows the change and the next bill; click \"Schedule change\".",
+          "expected": "Duo starts when the period ends (Dec 3, 2026); the next bill is $14.99; the Family plan page shows the scheduled change with \"Keep Family\".",
+          "observed": "Preview: From — Tidepool Family — To — Tidepool Duo · up to 2 accounts — Starts — When this billing period ends: Dec 3, 2026, 12:00 AM PST — Members — 2 members and open invitations counted — This period — You keep Family until then; no credit is given for the rest of the period — Your next bill · Dec 3, 2026 — Tidepool Duo, Dec 3, 2026 – Jan 3, 2027\t$14.99 — Total\t$14.99 — then: Your plan changes to Duo on Dec 3, 2026 — Until then you keep Family. Invitations count against the smaller plan’s 2 places. — Keep Family",
+          "screenshot": "w5-plan-05.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 6,
+          "action": "Click \"Keep Family\".",
+          "expected": "The scheduled change is revoked; the next bill is $17.99 again.",
+          "observed": "Status \"The change to Duo is cancelled. You keep Family.\"; Next bill $17.99 on Dec 3, 2026",
+          "screenshot": "w5-plan-06.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 7,
+          "action": "Schedule Duo again; Infra moves the clock to Dec 3, 09:00 (period end, no event); click Refresh.",
+          "expected": "The plan in effect is Duo; the Dec 3 bill ($14.99) is pending.",
+          "observed": "Your plan — Tidepool Duo — $14.99 / month · Raman-Ellis family · managed by Priya (you) — Billing period Dec 3, 2026 – Jan 3, 2027 · current bill $14.99 (pending) — Next bill $14.99 on Jan 3, 2027",
+          "screenshot": "w5-plan-07.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 8,
+          "action": "Click \"Change plan\", then \"Choose Family\".",
+          "expected": "An upgrade that starts right away, with $2.96 prorated for the rest of the period and a $20.95 next bill.",
+          "observed": "From — Tidepool Duo — To — Tidepool Family · up to 6 accounts — Starts — Right away: Dec 3, 2026, 9:00 AM PST — Members — 2 members and open invitations counted — Prorated charge — $2.96 for the rest of this period, added to your next bill — Your next bill · Jan 3, 2027 — Tidepool Family, Jan 3, 2027 – Feb 3, 2027\t$17.99 — Upgrade to Family for the rest of this period\t$2.96 — Total\t$20.95",
+          "screenshot": "w5-plan-08.png",
+          "url_route": "#/plan/family"
+        },
+        {
+          "n": 9,
+          "action": "Click \"Upgrade now\".",
+          "expected": "The plan is Family at once; the charge equals the quote.",
+          "observed": "Status \"You’re on Tidepool Family now. $2.96 is added to your next bill ($20.95).\"",
+          "screenshot": "w5-plan-09.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 10,
+          "action": "Infra records the Dec 3 charge as declined; click Refresh.",
+          "expected": "A payment-due banner with the amount, when it was declined, and the end of the 7-day grace period (Dec 10, 9:00 AM PST).",
+          "observed": "Payment due: $14.99, declined Dec 3, 2026, 9:00 AM PST — Downloads keep working until Dec 10, 2026, 9:00 AM PST. Plan upgrades are paused until the payment goes through.",
+          "screenshot": "w5-plan-10.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 11,
+          "action": "Infra moves the clock to Dec 4, 09:00; open \"Apply to be a Moonwalker\" and click Download….",
+          "expected": "Both of Priya's phones are past their check-in (Oct 31 and Jan 3): each is off in the chooser and says since when it has been offline; a click on one does nothing, and Tidepool refuses a download to the old phone too.",
+          "observed": "off: Priya's phone301.1 MB freeOffline since Oct 31, 2026: connect it to the internet so it che | off: Priya's old phone2 GB freeOffline since Jan 3, 2026: connect it to the internet so it chec; Tidepool: offline_check_overdue",
+          "screenshot": "w5-plan-11.png",
+          "url_route": "#/episode/ep-fieldnotes-113"
+        },
+        {
+          "n": 12,
+          "action": "Infra records a session on Priya's phone from 09:05 to 09:30 (listening.record); click Refresh, then Download… and choose Priya's phone.",
+          "expected": "The session checked the phone in at 09:30: it is on in the chooser again, and the download is queued.",
+          "observed": "last check-in 2026-12-04T09:30:00-08:00; status \"Downloading “Apply to be a Moonwalker” to Priya's phone: queued until 9:31 AM PST.\"",
+          "screenshot": "w5-plan-12.png",
+          "url_route": "#/episode/ep-fieldnotes-113"
+        },
+        {
+          "n": 13,
+          "action": "Infra moves the clock to 09:31 (no event); open Downloads, then Family plan (Your devices).",
+          "expected": "The download reads Downloaded, with no \"Needs a check-in\"; the phone was last online Dec 4 (the completed download is its latest check-in).",
+          "observed": "Apply to be a Moonwalker — Houston We Have a Podcast · Episode · 39.8 MB · downloaded by you Dec 4, 2026 — ↓ Downloaded  — Priya's phone — Phone · last online Dec 4, 2026, 9:31 AM PST ",
+          "screenshot": "w5-plan-13.png",
+          "url_route": "#/family"
+        }
+      ]
+    }
+  ],
+  "console": [],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 23,
+  "scanned": {
+    "family": 9,
+    "plan": 2,
+    "episode": 2
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "feed_text_scanned": 2,
+  "finished_at": "2027-01-01T13:16:34.033Z"
+}

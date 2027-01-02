@@ -1,0 +1,183 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "73f1e0e47dd2a4eda6265219e685560266b9f2cf122eb923a0ced6d8ccb0ba71",
+  "package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
+  "package_tree_clean": false,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9440,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-02T05:24:45.739Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "nhost,N",
+    "only_steps_matching": "estart the Host|access link|new Host|aste the|History in that"
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-commute": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-ixkhq9"
+    },
+    "browser-tidepool-restart": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-OOtcpL",
+      "restarted": true
+    }
+  },
+  "checks": [
+    "After a real Host restart the open page shows the access-link page by itself, with no raw text and its own tab title, after one 401, and its 3 s check stops: no request in 10 s, focus and visibility events included",
+    "After a real Host restart the open page shows the access-link message with no raw text",
+    "An access link from before the restart, pasted into the same tab, shows the access-link message with no raw text",
+    "The new access link pasted into the same tab opens a session and shows Home, with the page loaded anew by itself so that nothing of the session before is held, and the token gone from the address",
+    "With the new session the page's 3 s check runs again",
+    "The session ending during a held write: every 20 ms sample from \"Saving…\" to the calm \"Session ended\" page is busy with no write control enabled (50 samples), and the calm page then stays",
+    "The page then says that it is not known whether the change made before the restart was saved",
+    "The newest access link opens a session again in the same tab",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (0 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (0 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "n-routes",
+      "title": "Every page: direct link, reload, back and forward",
+      "reference": {
+        "product": "Spotify and Pocket Casts",
+        "page": "Your Library sidebar and a playlist page: header block (type, name, description, owner, song count and length) and the track table (#, title with the explicit badge and artist, album, date added, duration); the podcasts library as a grid of the followed shows' covers",
+        "captures": [
+          "reference-w4-01.png",
+          "reference-w3-07.jpg"
+        ],
+        "url": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+        "urls": [
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+          "https://pocketcasts.com/podcasts"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Restart the Host (the same port and state folder) and wait, without clicking, in the tab that was already open.",
+          "expected": "Within a few seconds the page shows by itself that the session has ended (its 3 s check met the new Host's 401), calmly and under its own tab title, never the Host's text; then it stops checking: no request for 10 s, even when the tab takes the focus or comes back into view.",
+          "observed": "restarted on the same port; 1 answer 401, then 0 requests in the 10 s after (focus and visibility fired); Session ended — Your session has ended — Open Tidepool again from your link to continue. Your sessio",
+          "screenshot": "n-routes-01.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 2,
+          "action": "Open History in that tab.",
+          "expected": "The page still says calmly that the session has ended, never the Host's text.",
+          "observed": "Session ended — Your session has ended — Open Tidepool again from your link to continue. Your sessio",
+          "screenshot": "n-routes-02.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 3,
+          "action": "Paste the access link from before the restart into the same tab.",
+          "expected": "The page keeps the calm message; the earlier link opens nothing.",
+          "observed": "Session ended — Your session has ended — Open Tidepool again from your link to continue. Your sessio",
+          "screenshot": "n-routes-03.png",
+          "url_route": "#access=0e18e6fec4958507d4645fddaf2ab30a3caa5f5d06fe3917c3882057682f0299"
+        },
+        {
+          "n": 4,
+          "action": "Paste the new access link the Host printed into the same tab.",
+          "expected": "The page opens a new session in the same tab and shows Home, without the link in the address.",
+          "observed": "#/home; Home — Continue listening — Show all — Houston We Have a Podcast — The Gunslingers of White Sands — ",
+          "screenshot": "n-routes-04.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 5,
+          "action": "In that tab, open Up Next and choose Move down on the first episode; while the write is held, restart the Host again (the same port and state folder); then let the write go.",
+          "expected": "The write meets the new Host's 401: the page stays busy with every write control off until the calm \"Session ended\" page is drawn, at once, never the page before it released under the message; the newest access link then opens a session again.",
+          "observed": "50 samples of \"[busy] Saving…\" with no write control enabled, then \"Your session has ended. Open Tidepool again from your link.\"; the newest link opens #/home",
+          "screenshot": "n-routes-05.png",
+          "url_route": "#/home"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-tidepool-restart",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-restart",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-restart",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/session",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-restart",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "path": "/api/call",
+      "expected": true
+    }
+  ],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 0,
+  "scanned": {
+    "home": 5
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "finished_at": "2027-01-02T05:25:12.314Z"
+}

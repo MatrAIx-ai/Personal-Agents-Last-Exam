@@ -1,0 +1,269 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "73f1e0e47dd2a4eda6265219e685560266b9f2cf122eb923a0ced6d8ccb0ba71",
+  "package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
+  "package_tree_clean": false,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9700,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-02T06:11:34.506Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "lhost,mhost,presses",
+    "only_steps_matching": "find songs for a new playlist, scroll to the end|press the last member"
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-answers": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-0QAP3F"
+    },
+    "browser-tidepool-reload": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-jDJGWu"
+    }
+  },
+  "checks": [
+    "At 1280 px the songs found stay in place when the page finds out about a lost Add by itself []",
+    "At 1280 px the page does not scroll to the switch used when it finds out by itself []",
+    "At 390 px the songs found stay in place when the page finds out about a lost Add by itself []",
+    "At 390 px the page does not scroll to the switch used when it finds out by itself []",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (8 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (0 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "lost-answers",
+      "title": "Lost answers settled with the same request; Back to the same place; typed text kept; messages in view; the focus after a redraw; a second press",
+      "reference": null,
+      "steps": []
+    },
+    {
+      "id": "reload",
+      "title": "Every kind of write settled across a reload; the next record never reached; later typing kept; a reset; second presses by finger and after a slow read",
+      "reference": null,
+      "steps": []
+    },
+    {
+      "id": "presses",
+      "title": "Presses after a script's scroll and after a redraw; a refusal that stays; a reset that is said; a switch pressed twice",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 1280 px, with the mouse, find songs for a new playlist, scroll to the end of the page and press an Add whose answer is lost. Scroll to the end again, read where the other Add buttons are, wait until the page finds out by itself whether the song was saved, and press the place read for another song. Once with the song saved, once not, and once in the middle of the songs.",
+          "expected": "The songs found stay where they are, and the song meant is added.",
+          "observed": "6, 6, 10 other songs in sight, the song meant each time",
+          "screenshot": "presses-01.png",
+          "url_route": "#/playlist/pl-3"
+        },
+        {
+          "n": 2,
+          "action": "At 1280 px, with the mouse, on Family plan, press the last member's explicit-content switch and lose the answer. Scroll until that switch ends 70 px below the foot of the window, read where the others are, wait until the page finds out by itself whether it was saved, and press the place read for another member. Once saved, once not.",
+          "expected": "The page does not scroll, and the switch meant changes, nobody else's.",
+          "observed": "The switch meant changed both times",
+          "screenshot": "presses-02.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 3,
+          "action": "At 390 px, by finger, find songs for a new playlist, scroll to the end of the page and press an Add whose answer is lost. Scroll to the end again, read where the other Add buttons are, wait until the page finds out by itself whether the song was saved, and press the place read for another song. Once with the song saved, once not, and once in the middle of the songs.",
+          "expected": "The songs found stay where they are, and the song meant is added.",
+          "observed": "2, 2, 5 other songs in sight, the song meant each time",
+          "screenshot": "presses-03.png",
+          "url_route": "#/playlist/pl-3"
+        },
+        {
+          "n": 4,
+          "action": "At 390 px, by finger, on Family plan, press the last member's explicit-content switch and lose the answer. Scroll until that switch ends 70 px below the foot of the window, read where the others are, wait until the page finds out by itself whether it was saved, and press the place read for another member. Once saved, once not.",
+          "expected": "The page does not scroll, and the switch meant changes, nobody else's.",
+          "observed": "The switch meant changed both times",
+          "screenshot": "presses-04.png",
+          "url_route": "#/family"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    }
+  ],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 8,
+  "scanned": {
+    "playlist": 2,
+    "family": 2
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "finished_at": "2027-01-02T06:13:44.848Z"
+}

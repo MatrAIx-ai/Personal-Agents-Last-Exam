@@ -1,0 +1,192 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "e0451ec9af5dc23fee81013b10dd065e373395bf3ea6b00fe27aa724721aa5d0",
+  "package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
+  "package_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9440,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-01T14:38:27.723Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "F",
+    "only_steps_matching": ""
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-more": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-l2uL7D"
+    }
+  },
+  "checks": [
+    "W4 Saved tracks lists the saved songs in library.list order",
+    "W4 Cancel keeps the saved song",
+    "W4 Remove unsaves the song",
+    "W2 Mark as Played and Mark as Unplayed are recorded as set_by agent",
+    "W3 a single download is removed",
+    "W4 a song found under the table is added at the end",
+    "W4 \"Add songs\" says how many songs it found and pages to the last one (178 for \"e\", 3 clicks)",
+    "W3 Move up moves an episode up one place",
+    "W3 the drag handle reorders from the keyboard",
+    "W3 only the write whose response was lost is resent, with its own request ID",
+    "W3 the whole queue is downloaded once",
+    "W3 Cancel keeps Up Next",
+    "W3 Clear empties Up Next",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (2 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (0 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "w-more",
+      "title": "The other changes: unsave, played and unplayed, remove a download, add from search, move up, Download all after a lost response, clear Up Next",
+      "reference": {
+        "product": "Spotify, Apple Podcasts and Pocket Casts",
+        "page": "The same pages as above: Saved tracks, the episode page, Downloads, a playlist, Up Next",
+        "captures": [
+          "reference-w4-01.png",
+          "reference-w2-01.png",
+          "reference-w3-03.png",
+          "reference-w3-02.jpg"
+        ],
+        "url": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+        "urls": [
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+          "https://podcasts.apple.com/us/podcast/topic-287-safe-travels-in-disney/id1503198324?i=1000737577929",
+          "https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/",
+          "https://pocketcasts.com/podcast/99-invisible/(id)"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Saved tracks; on the first song choose \"Remove from Saved tracks\" in its menu, Cancel; again, and Remove.",
+          "expected": "Cancel keeps the song; Remove takes it out of Saved tracks.",
+          "observed": "Status \"Removed “Coincidence” from Saved tracks.\"",
+          "screenshot": "w-more-01.png",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 2,
+          "action": "Open \"A better grilled cheese\" (Kettle Theory 53), click \"Mark as Played\", then \"Mark as Unplayed\".",
+          "expected": "Played, then unplayed, each recorded as set in Tidepool.",
+          "observed": "Not started; Set in Tidepool Nov 24, 2026, 7:00 PM PST; it replaced played.",
+          "screenshot": "w-more-02.png",
+          "url_route": "#/episode/ep-kettletheory-053"
+        },
+        {
+          "n": 3,
+          "action": "Open Downloads and click Remove on the song \"Otomo\" on Priya's phone; confirm.",
+          "expected": "The download is removed and its space freed.",
+          "observed": "Dialog: \"Remove download? — “Otomo” (7.5 MB) leaves Priya's phone. Your progress, Up Next and library are not changed. — Cancel — Remove\"; status \"Removed “Otomo” from Priya's phone: 7.5 MB freed, 308.6 MB free now.\"",
+          "screenshot": "w-more-03.png",
+          "url_route": "#/downloads"
+        },
+        {
+          "n": 4,
+          "action": "Open Priya's playlist \"Focus\", search \"Harbor\" under the table and click Add on the first song not already in it.",
+          "expected": "The song is added at the end of the playlist.",
+          "observed": "Status \"Added “SAG HARBOR” to “Focus”.\"",
+          "screenshot": "w-more-04.png",
+          "url_route": "#/playlist/pl-priya-focus"
+        },
+        {
+          "n": 5,
+          "action": "On \"Focus\", search \"e\" under the table, then click \"Show more\" until the list ends.",
+          "expected": "The search says how many songs it found; each click adds a page; the last row is the last song MCP lists for \"e\".",
+          "observed": "178 found; first page 50, 3 clicks, 178 rows",
+          "screenshot": "w-more-05.png",
+          "url_route": "#/playlist/pl-priya-focus"
+        },
+        {
+          "n": 6,
+          "action": "Open Up Next; choose Move up in the ⋯ menu of episode 2; then focus the drag handle (≡) of episode 3 and press the up arrow.",
+          "expected": "Episodes 1 and 2 change places, then 2 and 3.",
+          "observed": "Status \"Moved “Calibrating Satellite Image Data” to #2.\"",
+          "screenshot": "w-more-06.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 7,
+          "action": "Click \"Download all…\" and choose Priya's phone; the response to the second download is lost after Tidepool commits it.",
+          "expected": "The second write is sent once more with its request ID and is applied once; the other five follow; seven downloads, none twice, and the page says so.",
+          "observed": "Request ID web-24c5e37e-37df-4bac-82fc-fde2a280be8a resent; status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 76.6 MB free. The first answer was lost; each change was saved once.\"",
+          "screenshot": "w-more-07.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 8,
+          "action": "Click \"Clear Up Next\", Cancel; again, and Clear.",
+          "expected": "Cancel keeps the queue; Clear empties it and the page says so.",
+          "observed": "Status \"Up Next cleared.\"",
+          "screenshot": "w-more-08.png",
+          "url_route": "#/upnext"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-tidepool-more",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    }
+  ],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 2,
+  "scanned": {
+    "saved": 1,
+    "episode": 1,
+    "downloads": 1,
+    "playlist": 2,
+    "upnext": 3
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "finished_at": "2027-01-01T14:38:57.127Z"
+}
