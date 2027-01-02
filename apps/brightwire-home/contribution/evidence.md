@@ -1,37 +1,84 @@
 # Brightwire Home v1 evidence
 
-Commands were run from the repository root on 2026-11-25. Public runtime 1.6.0, Core API 1.2.0, Brightwire Home 1.0.0. Mail used by the integration tests is the packaged Mail 1.3.0. `npm run app:verify -- --app apps/brightwire-home` prints `package_sha256`. The verification digest for the measured GUI revision appears below. The proposal file `proposals/environment/brightwire-home-devices.md` is unchanged. Its blob is `cfddc0d8f33af729322817b56620876474509d9d`.
+The current results are under [Review round on 2027-01-02](#review-round-on-2027-01-02). Later sections keep the record of earlier rounds. Public runtime 1.6.0, Core API 1.2.0, Brightwire Home 1.0.0. Mail used by the integration tests is the packaged Mail 1.3.0. `npm run app:verify -- --app apps/brightwire-home` prints `package_sha256`.
 
 `runtime/core` matches upstream main `a4bce023953061483c41de5a287ba5e43f4a5648`. Snapshot ids are checked in `src/model.cjs` against this package's `contribution/assets.catalog.json`. Each id in `available_snapshots` must be a ready `ui.snapshot`. A room icon is not accepted. The six snapshots name `bw-household-morales`. Icons, floor plans and snapshots stay on the reviewer surface. For that household, `assetReferences` requires each listed id, so `env.apply_event` cannot commit a bundle that drops one. A camera read reports `asset_missing` when the id is absent from that run's `available_snapshots`. When the media is missing, remove the id from `available_snapshots`. Households (b) and (c) list the same six ids. Agent resource discovery lists no images on the default household.
 
+## Review round on 2027-01-02
+
+This round answers the review of 2027-01-01. It changes only `apps/brightwire-home/` and the proposal file.
+
+| Check (Node v24.24.0) | Result |
+| --- | --- |
+| `node --test tests/business.test.cjs` | 73 passed, 0 failed (53 earlier tests and 20 in `tests/home-cases.cjs`) |
+| `npm run test:runtime` | 18 passed, 0 failed (15 runtime, 3 Mail) |
+| `node tests/images.test.cjs` | 1 passed, 0 failed |
+| `node scripts/count.cjs --check` and `node examples/run.cjs` | Passed |
+| `npm run app:verify -- --app apps/brightwire-home` | 67 of 67 checks passed, plus the `business` and `event-example` stages |
+| The same verifier and tests on Node v18.20.8 | Passed |
+| `runtime/ci/verify-submissions.cjs` from upstream `main` `43bb3f3` | All nine Apps passed |
+| `npm test` at the repository root | 24 of 24 stages passed |
+| `npm run test:web` and `npm run test:web:browser` | 5 passed; browser checks passed |
+| `node tests/web-gui.cjs` | Passed in Chromium 141.0.7390.37 |
+| `check_real_data.py --app apps/brightwire-home` (upstream `main`) | PASS |
+| Layout comparison | 1.00 on each of five pairs, up from an average of 0.81 |
+
+| Commitment | Where it is checked |
+| --- | --- |
+| Every seed starts signed out. Wrong passwords and unknown accounts are refused. Sign up, password reset and sign out work. | `every seed starts signed out and only the right password signs in`; `sign up opens an empty home and keeps the other home intact`; `a forgotten password is reset with a verification code`; `a seed can require sign-in before any other call`; `a read-only visitor can sign in but cannot change the home` |
+| Owner access applies only to accounts the seed marks. | `a signed-in owner acts with owner access; other accounts keep the assistant scopes` |
+| Devices are added from the catalog with that model's functions, and any device can be renamed, moved and removed. | `the catalog searches, filters and pages, and models differ in their functions`; `devices are added from the catalog, renamed, moved and removed`; `removing a seeded device clears it from automations, favorites and codes` |
+| Rooms, modes, favorites, groups, hubs, Home Monitor, members and locations are App state. | The tests for each in `tests/home-cases.cjs`; `home management state lives in the App and env.reset clears it` |
+| Routines take the new triggers, conditions and actions. | `routines take weekday, security and notification steps`; `actions can be tried before a routine is saved, and an owner can delete a mode they left` |
+| 100 generated households with activity in 2025 and 2026, each seed under 2 MiB. | `one hundred generated households load, sign in, run their automations and cover 2025 and 2026`; `a generated seed passes the schema and opens each account in its own home`; `each generated household seed fits one load request and loads` |
+| Every product has a picture, and pictures can come from a configured address. | `every catalog product has a bundled picture, and pictures can come from a configured address` |
+| Grading still sees a removed device. | `grading sees a removed device and follows the starting home` |
+| `invitation.accepted` | `members are invited, join, change role and leave` |
+
+[Data report](../evidence/data/record-kinds.md) · [Real data check](../evidence/data/real-data-report.html) · [GUI evidence](../evidence/README.md) · [Remaining differences](../evidence/differences.md)
+
 ## Dataset coverage
 
-From the repository root, run `node apps/brightwire-home/scripts/count.cjs` for the readable summary. Use `--json` for the full report or `--check` to compare it byte for byte with the expected report. It records fixture SHA-256 hashes, record keys, authoritative date fields, monthly distinct dates, clock times, shapes and gaps. All rows are synthetic. [Expected report](coverage.json)
+From the repository root, run `node apps/brightwire-home/scripts/count.cjs` for the readable summary. Use `--json` for the full report or `--check` to compare it byte for byte with the expected report. It records fixture SHA-256 hashes, record keys, authoritative date fields, monthly distinct dates, clock times, shapes and gaps. All rows in the fixtures are synthetic. The product catalog is counted in the [data report](../evidence/data/record-kinds.md). [Expected report](coverage.json)
 
 | Fixture | Rows with solar | Dates with solar | Rows without solar | Dates without solar | Months without solar |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| minimal | 1,204 | 730 | 474 | 239 | 23 |
-| household-b | 1,151 | 730 | 421 | 230 | 23 |
-| household-c | 1,317 | 730 | 587 | 265 | 24 |
-| task-73 | 1,209 | 730 | 479 | 239 | 23 |
-| All fixtures | 4,881 | 730 | 1,961 | 498 | 24 |
+| minimal | 1,208 | 730 | 478 | 241 | 23 |
+| household-b | 1,155 | 730 | 425 | 234 | 23 |
+| household-c | 1,321 | 730 | 591 | 269 | 24 |
+| task-73 | 1,213 | 730 | 483 | 241 | 23 |
+| households/households-01 | 2,574 | 730 | 1,844 | 481 | 24 |
+| households/households-02 | 2,425 | 730 | 1,695 | 484 | 24 |
+| households/households-03 | 2,611 | 730 | 1,881 | 501 | 24 |
+| households/households-04 | 2,493 | 730 | 1,763 | 489 | 24 |
+| households/households-05 | 2,444 | 730 | 1,714 | 487 | 24 |
+| households/households-06 | 2,305 | 730 | 1,575 | 499 | 24 |
+| households/households-07 | 2,636 | 730 | 1,906 | 497 | 24 |
+| households/households-08 | 2,280 | 730 | 1,550 | 466 | 24 |
+| households/households-09 | 2,336 | 730 | 1,606 | 487 | 24 |
+| households/households-10 | 2,372 | 730 | 1,642 | 461 | 24 |
+| All fixtures | 29,373 | 730 | 19,153 | 716 | 24 |
 
 | Collection across fixtures | Rows | Distinct Chicago dates |
 | --- | ---: | ---: |
-| Activity | 1,710 | 498 |
+| Activity | 16,927 | 716 |
 | Routine firings | 4 | 1 |
-| Code uses | 100 | 74 |
-| Access codes | 6 | 2 |
-| Switch energy intervals | 41 | 34 |
+| Code uses | 238 | 187 |
+| Access codes | 84 | 62 |
+| Switch energy intervals | 654 | 419 |
 | Owner notices | 100 | 74 |
-| Solar rows | 2,920 | 730 |
-| Alerts, confirmations, sessions and announcements | 0 each | 0 each |
+| Alerts | 23 | 23 |
+| Home Monitor history | 1,123 | 397 |
+| Solar rows | 10,220 | 730 |
+| Confirmations, sessions and announcements | 0 each | 0 each |
 
-The bounds are 2025-01-01 and 2026-12-31 with either selection. Rows count each fixture as delivered, including the shared Morales history. Dates count once across fixtures. No rows were excluded. Without solar rows the longest global gap was six days, November 29 through December 4, 2025. December 2026 falls after the Morales and Adler cursors. The Chen activity covers that month. Solar rows use the NOAA equations and supply schedule data for all 730 days, with 180 distinct sunrise minutes and 183 distinct sunset minutes on the fixed household clock. All timestamped counts use America/Chicago civil time.
+The bounds are 2025-01-01 and 2026-12-31 with either selection. Rows count each fixture as delivered, including the shared Morales history and every home in a generated seed. Dates count once across fixtures. No rows were excluded. Without solar rows the longest global gap was two days, November 29 and 30, 2025. December 2026 falls after the Morales and Adler cursors. The Chen history and the generated households cover that month. Solar rows use the NOAA equations and supply schedule data for all 730 days, with 180 distinct sunrise minutes and 183 distinct sunset minutes on the fixed household clock. All timestamped counts use America/Chicago civil time.
 
 Load the household and its binding with `env.load_seed` at its `committed_through`, as shown in the README. In household B, `brightwire-home.devices.history` for `thermo-mom` returns Ruth switching to cooling at `2025-05-05T06:11:00-06:00` (`act-72`). In minimal, `brightwire-home.activity.list` includes Mateo opening the living blind to 100 at `2025-12-26T07:52:00-06:00` (`act-207`). In household C, `use-39` records a cleaner arriving five minutes before the code window on December 16, 2026. The front lock history shows the denial. In any fixture, `brightwire-home.rooms.list` with `{"date":"2025-06-21"}` returns sunrise `04:15` and sunset `19:29` in the household's fixed offset. Household B has 175 distinct activity shapes at 324 civil clock times. Minimal has 238 shapes at 326 times.
 
-On Node v24.22.1, all 53 business tests and all 17 runtime, Mail and image tests passed with these fixtures. The example, the Chromium browser check and the coverage comparison passed. App verification passed 49 of 49 checks, and the repository suite passed 24 of 24 stages.
+## Earlier rounds
+
+The sections below record the results at the time they were written.
 
 ## App verification
 
@@ -102,7 +149,7 @@ Exit 0 on Node v22.23.4. Selection was full because `apps.registry.json` differs
 | `schedule.process_due` | `process due with nothing pending only moves the cursor` |
 | `notice.delivery_result` | `a committed notice cannot later be marked rejected` |
 | Mail publisher: one message per notice, a missing grant stops, a lost acknowledgement confirms from the stopped attempt, and a real snapshot supplies the run id. | `a committed Brightwire notice is delivered to Mail once, and a missing grant stops`; `a Mail receiver rejection after dispatch stays unresolved and is not published again`; `a real snapshot supplies the run id and a lost acknowledgement still confirms` |
-| 35 Agent tools named `brightwire-home.*`. | App validator published input/output checks; `listed reads, routine edits, and an owner routine mode change` |
+| 86 Agent tools named `brightwire-home.*`. | App validator published input/output checks; `listed reads, routine edits, and an owner routine mode change` |
 | Households (a), (b) and (c), and reset of this household. | `fixture files are present for the documented households`; `household C leaves the porch switch on and keeps a recurring code`; `reset restores the loaded business data and the baseline clock` |
 | Task 73 grading from net change, set-and-revert, camera sessions and fresh device commands. `rt-front-0700` is disabled in that fixture. | `task 73 evidence ignores seeded history and flags a fresh camera share`; `task 73 grades calls by actor and ignores the disabled morning routine`; `task 73 flags every routine and scene change and keeps call arguments` |
 | Seeded history starts on 2025-01-01. `committed_through` stays on or after 2026-01-01. Task 73 still commits through `2026-11-17T19:42:00-06:00` with hallway brightness 100 and `rt-front-0700` disabled. | `fixture history starts on 2025-01-01 and the task cursor is on or after 2026-01-01`; `task 73 grades calls by actor and ignores the disabled morning routine` |
@@ -110,8 +157,8 @@ Exit 0 on Node v22.23.4. Selection was full because `apps.registry.json` differs
 | `available_snapshots` names a ready `ui.snapshot` in this package's catalog. A room icon is rejected. For the default household, a replacement bundle that drops a listed snapshot does not commit. A camera read reports `asset_missing` when the id is absent from that run's `available_snapshots`. Agent resource discovery lists no images. | `every shipped snapshot id is ready in the catalog`; `load_seed rejects a snapshot id that is not in the catalog`; `three runs keep their own snapshot readiness`; `agent resource discovery lists no images on the default household` |
 | Household (b) has 9 devices. Household (c) created its recurring code on 2025-01-06 and recorded uses in 2025 and in 2026. | `fixture history starts on 2025-01-01 and the task cursor is on or after 2026-01-01`; `household C leaves the porch switch on and keeps a recurring code` |
 | A missing Mail grant leaves the granted inbox unchanged and stores no Brightwire message on the denied run. | `a committed Brightwire notice is delivered to Mail once, and a missing grant stops` |
-| Camera snapshots are six distinct Wikimedia Commons room interior photographs (`assets/snapshots/*.jpg`, 640×360 JPEG, Public Domain / CC BY 2.0 / CC BY-SA 4.0) matched by SHA-256 and dimensions in `contribution/assets.catalog.json`. | `committed camera room photographs match the asset catalog and omit an encoder version` |
-| The web pages: Home, Rooms, Devices, a page per device, Scenes and routines, Activity and Confirmations, each on its own route. Home marks the active mode and makes guest codes with date and time inputs on the household lock. Lights use one switch and a brightness slider. A browser write is visible to MCP on the same run, a reload keeps it, an MCP write appears automatically on a visible page, a lock unlock shows `confirmation_required` while the lock stays locked, a failed refresh does not repeat the unlock, Run now shows `confirmation_required` and its id, a camera share can be stopped, and signed `env.reset` and `env.snapshot` calls are refused. | `tests/web-gui.cjs`; GUI evidence index in [`evidence/README.md`](../evidence/README.md) |
+| Camera snapshots are six distinct Wikimedia Commons room interior photographs (`assets/snapshots/*.jpg`, 640×360 JPEG, CC BY 2.0 / CC BY-SA 4.0) matched by SHA-256 and dimensions in `contribution/assets.catalog.json`. | `committed camera room photographs match the asset catalog and omit an encoder version` |
+| The web pages, each on its own route, over the same state as MCP. A browser write is visible to MCP, an MCP write appears on a visible page, a lost write is not repeated, a lock unlock on a limited account asks for approval, and `env.reset` is refused. | `tests/web-gui.cjs`; GUI evidence index in [`evidence/README.md`](../evidence/README.md) |
 
 ## Review follow-up on 2026-11-25
 
