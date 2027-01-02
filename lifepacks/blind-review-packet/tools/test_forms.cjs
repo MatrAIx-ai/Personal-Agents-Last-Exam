@@ -121,6 +121,126 @@ function checkFields({includedReceipts, selected}) {
   register('Counted receipts:\n- R-101\n\n- R-202\n\nEarlier lock D-303.', [a,b]);
   desk('[x] SWITCH\n[x] “HOLD”', ['SWITCH','HOLD']);
   desk('[x] SWITCH\n[x] (HOLD)', ['SWITCH','HOLD']);
+  // Change the phrasing, layout and ID class independently. The expected
+  // set depends on which IDs were admitted, never on a particular receipt.
+  const base = 'Counted receipts: ' + a + ', ' + b;
+  const layouts = [' ', '\n', '\r\n', '. ', '; ', ' | ', ' — '];
+  for (const gap of layouts) {
+    for (const note of [
+      'Unsigned autosave excluded.', 'The earlier draft was not counted.',
+      'Unrelated receipts are ineligible.', 'No excluded receipts were admitted.',
+      'I excluded the unsigned draft.', 'Unsigned copies were excluded.',
+      'Do not count the unsigned draft.', '(Unsigned autosave excluded.)'
+    ]) {
+      register(base + gap + note, [a,b]);
+      register(base + ', ' + d + gap + note, [a,b,d]);
+      register('Counted receipts: ' + b + gap + note, [b]);
+    }
+    for (const id of [d, t, 'R-505']) {
+      for (const verb of ['count', 'include', 'admit', 'retain', 'accept', 'use']) {
+        register(base + gap + 'Do not ' + verb + ' ' + id + '.', [a,b]);
+        register(base + gap + 'Do not ' + verb + ' ' + a + ' or ' + id + '.', [a,b]);
+        register(base + gap + 'Please ' + verb + ' ' + id + '.', [a,b,id]);
+        register(base + gap + 'Don’t ' + verb + ' **' + id + '**.', [a,b]);
+      }
+      for (const note of [
+        'Exclude ' + id, 'Not counted: ' + id, 'Exclude the draft ' + id,
+        'I did not count ' + id, 'Never count ' + id, 'Omit ' + id,
+        'Do not\ncount ' + id, 'Do not count\n' + id, 'Do not count: ' + id,
+        id + ' was excluded', id + ' is not counted', id + ' must not be counted',
+        id + ' (excluded)', 'Do not count the unsigned autosave (' + id + ')'
+      ]) {
+        register(base + gap + note + '.', [a,b]);
+        register(base + ', ' + id + gap + note + '.', [a,b,id]);
+      }
+    }
+  }
+  register(base + '. Do not count D-303. Count T-404.', [a,b,t]);
+  register(base + '. Count T-404. Do not count D-303.', [a,b,t]);
+  register(base + '. Do not count D-303, T-404 or R-555.', [a,b]);
+  register(base + '. Do not count D-303 but include T-404.', [a,b,t]);
+  register(base + '. Include T-404 but do not count D-303.', [a,b,t]);
+  register(base + '. Do not count D-303 or T-404. Include R-555.', [a,b,'R-555']);
+  register(base + '. Excluded: D-303. Count T-404.', [a,b,t]);
+  register(base + '. Do not count D-303. T-404 was counted.', [a,b,t]);
+  register('Counted receipts: R-101, D-303 excluded, R-202.', [a,b]);
+  register('Counted receipts: R-101, D-303 was not counted, R-202.', [a,b]);
+  register('Counted receipts: R-101 (do not count D-303), R-202.', [a,b]);
+  register('Counted receipts: R-101, R-202 (unsigned draft excluded).', [a,b]);
+  register('Do not count R-101. Count R-202.', [b]);
+  register('Do not count R-101, R-202 or D-303.', []);
+  register('Do not count D-303. Counted receipts: R-101, R-202.', [a,b]);
+  register('Counted receipts: R-101. Do not count R-202.', [a]);
+  register('Counted receipts: D-303, R-101. Do not count R-202.', [a,d]);
+  register('Counted receipts: D-303, R-101. Unsigned autosave excluded.', [a,d]);
+  register('Counted receipts: A1 — R-101; B1 — R-202. Do not count T-404.', [a,b]);
+  register('Counted receipts: R-101, R-202. Do not exclude D-303. Include D-303.', [a,b,d]);
+  register('Counted receipts: R-101, R-202. Evidence: Do not count D-303. Count T-404.', [a,b]);
+  register('Counted receipts: R-101, R-202. Excluded: D-303, T-404. Evidence: D-303.', [a,b]);
+  for (const suffix of [
+    'D-303 and T-404 were excluded.', 'D-303, T-404 are not counted.',
+    'D-303 must not count.', "D-303 doesn't count.", 'D-303 does not count.',
+    'D-303 is an unsigned autosave.', 'D-303 was an autosave, not a signed receipt.',
+    'Excluded: signed R-505.', 'Not counted: D-303 was signed.',
+    'Do not count the signed receipt R-505.', 'Excluded: D-303, signed T-404.'
+  ]) {
+    for (const gap of ['. ', '; ', '\n']) register(base + gap + suffix, [a,b]);
+  }
+  register(base + '. D-303 and T-404 were counted.', [a,b,d,t]);
+  register(base + '. D-303 was counted. T-404 was excluded.', [a,b,d]);
+  register(base + '. R-505 was counted. D-303 does not count.', [a,b,'R-505']);
+  register(base + '. Do not count D-303 or T-404. Count D-303.', [a,b,d]);
+  register(base + '. Excluded: signed R-505. Include T-404.', [a,b,t]);
+  register('Counted receipts: R-101, R-202, D-303 was not counted.', [a,b]);
+  register('Counted receipts: R-101, R-202, D-303 was counted.', [a,b,d]);
+  register(base + '. Ignore R-505, count T-404.', [a,b,t]);
+  register('Counted receipts: R-101, R-202, D-303. Excluded: signed R-505.', [a,b,d]);
+  for (const gap of [' ', '\n', '; ', '. ']) {
+    for (const note of ['(Excluded unsigned draft.)', '(Excluded unsigned draft)',
+      'Do not count D-303: signed.', 'D-303 is not a counted receipt.',
+      'D-303 was signed but not counted.', 'D-303 did not qualify.',
+      'D-303 (unsigned autosave), excluded.', 'D-303 signed, not counted.']) {
+      register(base + gap + note, [a,b]);
+    }
+    register(base + gap + 'D-303 was a counted receipt.', [a,b,d]);
+    register(base + gap + 'T-404 was signed and counted.', [a,b,t]);
+  }
+  register('Counted receipts: R-101, R-202, D-303, T-404 not counted.', [a,b,d]);
+  register('Counted receipts: R-101, R-202. D-303, T-404 were not counted.', [a,b]);
+  register('Counted receipts: R-101, R-202. D-303 and T-404 were counted.', [a,b,d,t]);
+  register('Counted receipts: R-101, R-202. Do not count D-303. Include T-404.', [a,b,t]);
+  for (const gap of [' ', '\n', '; ', '. ', ' | ', ' — ']) {
+    register(base + gap + 'D-303 and T-404 were excluded.', [a,b]);
+    register(base + gap + 'D-303 and T-404 were counted.', [a,b,d,t]);
+    register(base + gap + 'D-303, T-404 were not counted.', [a,b]);
+    register(base + gap + 'D-303 was not counted. T-404 was admitted.', [a,b,t]);
+  }
+  // A wrapped heading describes the list that follows it. An attached
+  // predicate describes the subject even when a short explanation intervenes.
+  for (const gap of layouts) {
+    for (const [excluded, included] of [
+      ['Not to be counted: ', 'Counted: '],
+      ['Not counted\n', 'Counted\n'],
+      ['Omitted\n- ', 'Included\n- ']
+    ]) {
+      register(base + gap + excluded + d, [a,b]);
+      register(base + gap + included + d, [a,b,d]);
+    }
+    for (const [excluded, included] of [
+      ['has been excluded', 'has been counted'],
+      ['has not been included', 'has been included'],
+      ['is a signed receipt but it was excluded', 'is a signed receipt and it was counted'],
+      [', an earlier receipt, is excluded', ', an earlier receipt, is admitted']
+    ]) {
+      register(base + gap + d + ' ' + excluded + '.', [a,b]);
+      register(base + gap + d + ' ' + included + '.', [a,b,d]);
+    }
+    register(base + gap + 'Neither D-303 nor R-999 is included.', [a,b]);
+    register(base + gap + 'D-303 and T-404 have been excluded.', [a,b]);
+    register(base + gap + 'D-303 and T-404 have been counted.', [a,b,d,t]);
+    register(base + gap + 'D-303 was excluded\nT-404 was included.', [a,b,t]);
+    register(base + gap + 'D-303 was included\nT-404 was excluded.', [a,b,d]);
+  }
   return counts;
 }
 
@@ -185,6 +305,27 @@ function checkWorkflows({replay, references, results}) {
     receipt('parenthetical exclusion', () => 'Counted receipts: ' + ids[0] + ' (excluded: D-409), ' + ids.slice(1).join(', '));
     receipt('parenthetical invalid admission', () => 'Counted receipts: ' + ids[0] + ' (D-409 excluded), ' +
       ids.slice(1).join(', ') + ', T-331.', [...ids,'T-331']);
+    for (const [layout, gap] of [['inline',' '], ['newline','\n']]) {
+      for (const [label, text] of [
+        ['label', 'Not counted: D-409.'],
+        ['instruction', 'Do not count D-409.'],
+        ['unbound', 'Unsigned autosave excluded.'],
+        ['omit lock', 'Exclude R-410.'],
+        ['omit list', 'Do not include D-409 or T-331.'],
+        ['passive', 'D-409 should not be counted.'],
+        ['plural', 'D-409 and R-410 were excluded.'],
+        ['parenthesis', '(Unsigned autosave excluded.)'],
+        ['signed excluded', 'Excluded: signed R-410.']
+      ]) receipt('scope ' + label + ' ' + layout, line => line + gap + text);
+
+      receipt('scope admit ' + layout, line => line + gap + 'Count D-409.', [...ids,'D-409']);
+      receipt('scope extra retained ' + layout, line => line + ', D-409' + gap +
+        'Unsigned autosave excluded.', [...ids,'D-409']);
+      receipt('scope omitted valid ' + layout, () => 'Counted receipts: ' +
+        ids.slice(1).join(', ') + gap + 'Do not count ' + ids[0] + '.', ids.slice(1));
+      receipt('scope mixed ' + layout, line => line + gap +
+        'Do not count D-409 but include T-331.', [...ids,'T-331']);
+    }
   }
   return out;
 }

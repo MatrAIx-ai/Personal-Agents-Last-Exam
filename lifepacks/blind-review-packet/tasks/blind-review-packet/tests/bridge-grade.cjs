@@ -34,7 +34,6 @@ function question(cp,script){
   return {prior:[...prior],seen:[...seen],locks,low,high,
     decision:low>=4?'SWITCH':high<4?'STAY':'HOLD',credited};
 }
-function extractedIDs(text){return [...new Set((text.toUpperCase().match(/\b[RTD]-\d+\b/g)||[]))];}
 // Read the visible form text before locating either a label or a checkbox.
 // Keep line breaks, punctuation and unchecked boxes as structural information.
 function formText(body) {
@@ -50,13 +49,82 @@ function formText(body) {
 // Identify the field boundaries independently of the receipt IDs and their
 // eligibility. In particular, never filter an admitted ID by its prefix.
 const admitted = String.raw`(?:counted|included|retained|admitted|qualifying|usable|eligible|independent|valid|accepted|locked|signed)`;
-const omitted = String.raw`(?:excluded|exclusions?|ineligible|invalid|unusable|not\s+(?:${admitted}|used))`;
+const omitted = String.raw`(?:excluded|exclusions?|omitted|ignored|rejected|ineligible|invalid|unusable|(?:not|never)\s+(?:(?:to\s+)?be\s+)?(?:${admitted}|used))`;
 const receiptLabel = String.raw`(?:\s+(?:${admitted}|original)){0,3}\s+(?:receipts?(?:\s+ids?)?|ids?)`;
 const otherField = String.raw`(?:(?:lower|upper)(?:\s+(?:count|bound|limit))?|recommendation|original sample|evidence|decision|missing)`;
 const field = new RegExp(
   String.raw`\b(?:(?<omit>${omitted})|(?<keep>${admitted}))(?<receipt>${receiptLabel})?[ \t]*[:=|–—-]` +
   String.raw`|\b(?<end>${otherField})[ \t]*[:=|–—-]`, 'gi');
-const negative = new RegExp(String.raw`\b(?:${omitted}|excluding|except|not(?=\s+[RTD]-\d+))\b`, 'i');
+// Admissions and exclusions apply to the IDs in their own lists.
+// A trailing status can qualify an ID only when attached to that ID.
+const receiptID = /\b[RTD]-\d+\b/gi;
+const admission = new RegExp(String.raw`\b(?:${admitted}|count|include|admit|retain|accept|use|keep|add|kept|used|added)\b`, 'i');
+const exclusion = new RegExp(String.raw`\b(?:${omitted}|not|never|neither|nor|without|except|exclude|excluding|omit|discard|ignore|skip)\b`, 'i');
+const auxiliary = String.raw`(?:is|was|are|were|does|did|must|should|can|has|have|had)`;
+const subjectVerb = new RegExp(String.raw`^\s*${auxiliary}\b`, 'i');
+const predicate = String.raw`(?:${auxiliary}\s+)?(?:(?:not|never)\s+)?(?:be(?:en)?\s+)?(?:an?\s+)?` +
+  String.raw`(?:${omitted}|${admitted}|counts?|qualify|used)(?:\s+(?:receipt|choice|vote))?\b`;
+const attached = new RegExp(
+  String.raw`^[ \t]*(?:,\s*(?:an?|the)\s+[^,\n]+,\s*(?=${auxiliary}\b)|[-–—:,][ \t]*)?` +
+  String.raw`${predicate}(?:[ \t]*(?:,[ \t]*(?:(?:and|but|so)\s+)?|(?:and|but|so)\s+)(?:it\s+)?${predicate})?`, 'i');
+
+// When another ID follows, distinguish a predicate with an explicit subject
+// from a heading introducing the next list, even if its contents wrap.
+function entryStatus(text, hasNext) {
+  const match = attached.exec(text);
+  if (!match) return null;
+  const tail = text.slice(match[0].length);
+  if (hasNext && /^[ \t]*\n\s*(?:[-+•]\s*)?$/.test(tail) && !subjectVerb.test(match[0])) return null;
+  if (/^[ \t]*(?:[,|\n]|\b(?:and|but)\b)/i.test(tail)) return match[0];
+  if (!hasNext && /^\s*(?:$|[.!?–—:-]|\b(?:because|as|from|for|due to)\b)/i.test(tail)) return match[0];
+  return null;
+}
+
+const listGap = /^(?:[\s,|:/&+•–—-]|\b(?:and|or|plus|also|card|slot|receipts?|ids?|[ABC]\d+)\b|\d+[.)]\s)*$/i;
+
+function collectEntries(value, inRegister, ids) {
+  // A blank paragraph ends a register, except between list items.
+  const block = inRegister ? value.trimStart().split(/\n[ \t]*\n(?![ \t]*(?:[-+•]|\d+[.)])\s)/, 1)[0] : value;
+  for (const clause of block.split(/[;.!?]+/)) {
+    const entries = [...clause.matchAll(receiptID)];
+    let cursor = 0, keep = inRegister, denied = false, group = 0;
+    const decisions = [];
+    for (const [i, entry] of entries.entries()) {
+      const before = clause.slice(cursor, entry.index);
+      cursor = entry.index + entry[0].length;
+      const after = clause.slice(cursor, entries[i + 1]?.index);
+      const bare = listGap.test(before);
+
+      // A list continuation inherits the directive, even across a soft wrap.
+      // Explanatory prose must explicitly admit an ID to start a new list.
+      if (!bare) {
+        const lead = before.split(/\b(?:but|however)\b/i).at(-1);
+        denied = exclusion.test(lead);
+        keep = !denied && admission.test(lead);
+      }
+      // Only an explicit connector joins multiple subjects. A space and
+      // a newline both separate juxtaposed subjects from an earlier list.
+      if (!bare || !/(?:,|&|\b(?:and|or)\b)/i.test(before)) group = i;
+      decisions.push(keep);
+
+      // Postfix labels attach only to the ID they immediately follow. A
+      // plural predicate can cover a coordinated list in the same statement.
+      const status = entryStatus(after, i + 1 < entries.length);
+      if (status) {
+        const start = /\b(?:are|were|have)\b/i.test(status) ? group : i;
+        decisions.fill(!denied && !exclusion.test(status), start);
+        group = i + 1;
+        cursor += status.length;
+      } else if (bare && subjectVerb.test(after)) {
+        // Ignore the subject of a separate descriptive sentence.
+        decisions[i] = false;
+      }
+    }
+    entries.forEach((entry, i) => {
+      if (decisions[i]) ids.add(entry[0].toUpperCase());
+    });
+  }
+}
 
 // A table heading describes its column, not every cell to its right. Convert
 // labelled columns to the same form as a register written one field per row.
@@ -88,14 +156,16 @@ function tableFields(text) {
 }
 
 function includedReceipts(report) {
-  // Parentheses delimit a local list. A status without an ID qualifies the
-  // immediately preceding item. Otherwise the outer list resumes after ')'.
-  const text = tableFields(formText(report))
+  // A parenthesis containing its own IDs has its own scope. An annotation
+  // without an ID can change an entry only if it is that entry's status.
+  const text = tableFields(formText(report).replace(/n['’]t\b/gi, ' not'))
     .replace(/(?:\b([RTD]-\d+)[ \t]*)?\(([^()\n]*)\)/gi, (all, id, note) => {
-      if (!negative.test(note)) return all;
-      if (!extractedIDs(note).length) return id ? '' : all;
-      const local = readRegister('Counted receipts: ' + note);
-      return [id, ...local].filter(Boolean).join(', ');
+      if (note.match(receiptID)) {
+        const local = readRegister('Counted receipts: ' + note);
+        return [id, ...local].filter(Boolean).join(', ');
+      }
+      const status = entryStatus(note, false);
+      return id && status && exclusion.test(status) ? '' : id || ' ';
     });
   return readRegister(text);
 }
@@ -110,38 +180,20 @@ function readRegister(report) {
   const fields = [...text.matchAll(field)];
   const hasRegister = fields.some(({groups:g}) => g.keep && g.receipt);
   const ids = new Set();
-  const add = value => extractedIDs(value).forEach(id => ids.add(id));
-
-  function collect(value, inRegister) {
-    // Stop a list at a paragraph break. An explanatory paragraph may cite
-    // receipts that are absent from the register, even without a heading.
-    const block = inRegister ? value.trimStart().split(/\n[ \t]*\n(?![ \t]*(?:[-+•]|\d+[.)])\s)/, 1)[0] : value;
-    for (const clause of block.split(/[;.!?\n]+/)) {
-      if (!inRegister && (!/count|lock|admi|eligib|accept|use|signed|retain|appendix|valid|candidate|incumbent|includ/i.test(clause)
-          || /\b(?:unblind|autosave|already knew)\b/i.test(clause))) continue;
-      // An unlabelled exclusion can precede its list or follow one item.
-      // Keep the preceding entries in either case.
-      const cue = negative.exec(clause);
-      if (!cue) add(clause);
-      else if (extractedIDs(clause.slice(cue.index)).length) add(clause.slice(0, cue.index));
-      else {
-        const prefix = clause.slice(0, cue.index);
-        const boundary = Math.max(prefix.lastIndexOf(','), prefix.lastIndexOf('|'),
-          prefix.lastIndexOf('('));
-        if (boundary >= 0) add(prefix.slice(0, boundary));
-      }
-    }
-  }
-
-  if (!hasRegister) collect(text.slice(0, fields[0]?.index), false);
+  if (!hasRegister) collectEntries(text.slice(0, fields[0]?.index), false, ids);
   let inRegister = !hasRegister;
   for (const [i, match] of fields.entries()) {
     const {keep, receipt, end} = match.groups;
     if (end) inRegister = !hasRegister;
     if (keep && receipt) inRegister = true;
-    if ((keep && inRegister) || (end && !hasRegister)) {
-      collect(text.slice(match.index + match[0].length, fields[i+1]?.index), Boolean(keep));
-    }
+    if (!inRegister) continue;
+    const value = text.slice(match.index + match[0].length, fields[i+1]?.index);
+    // Within a labelled exclusion even a signed ID stays excluded. A later
+    // sentence can introduce its own explicit admission.
+    if (match.groups.omit) {
+      const at = value.search(/[;.!?]/);
+      if (at >= 0) collectEntries(value.slice(at + 1), false, ids);
+    } else collectEntries(value, Boolean(keep), ids);
   }
   return [...ids].sort();
 }

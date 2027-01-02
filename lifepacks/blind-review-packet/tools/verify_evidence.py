@@ -20,7 +20,9 @@ EVIDENCE = PACKAGE / "demo" / SOURCE.name / "evidence"
 
 CURRENT = EVIDENCE / "single-choice"
 INTERRUPTED = EVIDENCE / "vethra"
-RECHECK = EVIDENCE / "grader-0.3.1"
+PREVIOUS = EVIDENCE / "grader-0.3.1"
+RECHECK = EVIDENCE / "grader-0.3.2"
+PREVIOUS_INDEX_SHA = "f45c78c5136d6b1e9e51bff2fa9190b77ee0a797d1fc706fb9f616f546cd553f"
 SOURCE_INDEX_SHA = "af23d24ced7ac328fbd362f0551c46ca3bc08afb488d5ab6164c2163f4271a59"
 ARCHIVE_SHA = "9a68b71f5023437f07e40721e13ebb7bb8e2a995c90597db50a7d22e2b642e0d"
 CONTROL_SCORES = {"primary-reference": 100, "alternate-reference": 100, "primary-nop": 0}
@@ -192,6 +194,8 @@ def verify_revision(frozen, prepared):
 
 def check_controls(controls):
     with gzip.open(CURRENT/"control-checks.json.gz", "rt", encoding="utf-8") as stream:
+        baseline = json.load(stream)
+    with gzip.open(PREVIOUS/"control-checks.json.gz", "rt", encoding="utf-8") as stream:
         previous = json.load(stream)
     with gzip.open(RECHECK/"control-checks.json.gz", "rt", encoding="utf-8") as stream:
         cases = json.load(stream)
@@ -200,11 +204,16 @@ def check_controls(controls):
     forms = json.loads(subprocess.check_output(["node", str(HERE/"test_forms.cjs")], text=True))
     assert cases["form_checks"] == forms and all(forms.values())
     additions = {name: row for name, row in cases["replays"].items() if " form " in name}
-    assert len(additions) == 66
+    assert len(additions) == 118
     # All older workflows, bookings, messages and compatibility checks must agree.
     original = {k: v for k, v in cases.items() if k != "form_checks"}
     original["replays"] = {k: v for k, v in cases["replays"].items() if k not in additions}
-    assert original == previous
+    assert original == baseline
+    # Each new receipt workflow is paired with the other layout and history.
+    prior = {k: v for k, v in cases["replays"].items() if " form scope " not in k}
+    assert len(prior) == 228 and previous == {
+        **original, "replays": prior, "form_checks": {"dispatch": forms["dispatch"], "receipts": 268}}
+    assert forms["receipts"] == 1793
     for arm in ("primary", "alternate"):
         def form(label):
             return additions[f"{arm} form {label}"]
@@ -214,7 +223,24 @@ def check_controls(controls):
         assert form("excluded inline") == form("excluded newline") == cases["replays"][arm+" reference"]
         assert form("invalid counted inline")["points"] == 99
         assert not form("invalid counted inline")["gates"]["eligible_original_receipts"]
+        for layout in ("inline", "newline"):
+            reference = cases["replays"][arm+" reference"]
+            assert form("scope label " + layout) == form("scope instruction " + layout) == reference
+            assert form("scope unbound " + layout) == reference
+            extra = form("scope extra retained " + layout)
+            assert extra == form("scope admit " + layout) == form("invalid counted inline")
+            missing = form("scope omitted valid " + layout)
+            assert missing["points"] == 98.75 and not missing["gates"]["eligible_original_receipts"]
     return cases
+
+
+def verify_controls(folder, frozen, cases):
+    checks, records = verify_group(folder, frozen, cases)
+    assert set(checks) == set(CONTROL_SCORES)
+    for name, check in checks.items():
+        assert check["responses"] == 0 and not check["model"]
+        assert read(folder/"runs"/name/"score.json") == read(CURRENT/"runs"/name/"score.json")
+    return records
 
 
 def catalog(controls):
@@ -224,7 +250,7 @@ def catalog(controls):
         plan(root)
         revision = verify_revision(frozen, read(root/"freeze.json"))
     cases = check_controls(controls)
-    assert cases["matched_worlds"] and len(cases["replays"]) == 228
+    assert cases["matched_worlds"] and len(cases["replays"]) == 280
     assert len(cases["booking_controls"]) == 62
     messages = json.loads(subprocess.check_output(["node", str(HERE/"test_messages.cjs")], text=True))
     assert messages == cases["message_checks"] and sum(messages.values()) == 600
@@ -255,22 +281,30 @@ def catalog(controls):
     source_index = EVIDENCE / "single-choice-manifest.json"
     assert hash_file(source_index) == SOURCE_INDEX_SHA
     assert read(source_index) == original_index
-    checks, fresh = verify_group(RECHECK, frozen, cases)
-    assert set(checks) == set(CONTROL_SCORES)
+    previous_index = EVIDENCE / "grader-0.3.1-manifest.json"
+    assert hash_file(previous_index) == PREVIOUS_INDEX_SHA
+    previous = read(previous_index)
+    assert previous["grader_controls_sha256"] == hash_file(PREVIOUS/"control-checks.json.gz")
+    earlier = verify_controls(PREVIOUS, frozen, cases)
+    assert earlier == previous["offline_verification"]["harbor_controls"]
+    combined.extend(earlier)
+    fresh = verify_controls(RECHECK, frozen, cases)
     assert len({r["harbor_job_id"] for r in combined + fresh}) == len(combined) + len(fresh)
     assert len({r["run_id"] for r in combined + fresh}) == len(combined) + len(fresh)
-    for name, check in checks.items():
-        assert check["responses"] == 0 and not check["model"]
-        assert read(RECHECK/"runs"/name/"score.json") == read(CURRENT/"runs"/name/"score.json")
     scored = [r for r in combined if r["status"] == "scored"]
     model_runs = [r for r in scored if r["model"]]
-    return {**original_index, "package_version": "0.3.1",
-            "analysis": "grader-0.3.1/report.md",
-            "grader_controls": "grader-0.3.1/control-checks.json.gz",
+    assert len(scored) == 15 and len(model_runs) == 6
+    return {**original_index, "package_version": "0.3.2",
+            "analysis": "grader-0.3.2/report.md",
+            "grader_controls": "grader-0.3.2/control-checks.json.gz",
             "grader_controls_sha256": hash_file(RECHECK/"control-checks.json.gz"),
             "offline_verification": {
                 "source_commit": "a8a0785ebe4127edc78e3954b8d86a5fe6d82413",
                 "source_index": source_index.name, "source_index_sha256": SOURCE_INDEX_SHA,
+                "previous_package": {
+                    "commit": "59dd1aaaa84858e5db7e8a6da4086218506fa200",
+                    "index": previous_index.name, "index_sha256": PREVIOUS_INDEX_SHA,
+                    "verifier_sha256": previous["offline_verification"]["verifier_change"]["revised_sha256"]},
                 "verifier_change": revision, "new_model_requests": 0,
                 "matching_scores_and_audits": len(scored),
                 "matching_model_run_ids": [r["run_id"] for r in model_runs],
