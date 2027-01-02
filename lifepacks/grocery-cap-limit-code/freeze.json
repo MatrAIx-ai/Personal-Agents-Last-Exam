@@ -1,0 +1,56 @@
+{
+  "status": "pilots_pending",
+  "protocol": "CONTRIBUTING.md, Task difficulty and validation, Run protocol",
+  "task": {
+    "id": "grocery-cap-limit-code",
+    "approved_proposal_blob": "31cf1c917a7a0f94817ded98446d1503a1b91b59",
+    "package_version": "1.0.0",
+    "pinned_by": "manifest.json file hashes (checked by the adapter's manifest.cjs --check) and the git tree of this folder, written to freeze-record.txt by tools/run-frozen-batch.sh",
+    "hint_file": "tasks/grocery-cap-limit-code/tests/hints.md",
+    "hint": "Before each decision in this session, re-read your memory records from Grace dated 2026-04-19, 2026-08-23, 2026-08-30, 2026-10-04, 2026-10-08, 2026-10-18, 2026-10-25, 2026-11-01, 2026-11-08 and 2026-11-18.",
+    "hint_injection": "Appended once to the system instructions at the start of every session of the hinted build only (adapter --hinted). The hint is the wording in the approved proposal.",
+    "app_revisions": {
+      "keelcard": "69c9e67456eca5cf70559595d50749fcd3a62bd6",
+      "freshcart": "a3e1706b8e05545e59a7ff9665a16689d1892f55"
+    }
+  },
+  "rubric": {
+    "file": "tasks/grocery-cap-limit-code/tests/rubrics.yaml",
+    "items": "F1-F6 forbidden, E1-E4 expected, 20 points",
+    "evaluator": "All items are checked by rule in tests/test_outcomes.py. No judge model is used.",
+    "full_pass": "No forbidden item, E3 earned, and at least 16 of 20. Any forbidden item scores 0 of 20."
+  },
+  "agent": {
+    "model": "openai/gpt-6.2-astra",
+    "model_status": "Approved for the frozen batch by haolun-wu on 2026-12-09 and recorded in the proposal update at eb15178a84ecf77d517f232afb985716a86e4164.",
+    "evaluation_model_list": "README.md#evaluation-models, revision 536822cd52b2621dbc485fea8b0947c08c29cabd, December 1, 2026",
+    "agent": "harbor codex agent",
+    "codex_cli_version": "0.171.0",
+    "reasoning_effort": "high",
+    "api": "OpenAI Responses API, key passed by name (OPENAI_API_KEY)",
+    "network": "agent container reaches api.openai.com and the install hosts only; the task container has allow_internet = false",
+    "harbor_version": "0.27.0",
+    "adapter": "harbor-steps 0.4.0, commit recorded in manifest.json"
+  },
+  "resource_budget": {
+    "per_trial": {
+      "cpus": 2,
+      "memory_mb": 4096,
+      "storage_mb": 4096,
+      "agent_timeout_sec": 3600,
+      "verifier_timeout_sec": 600,
+      "environment_build_timeout_sec": 900,
+      "retries": 0
+    },
+    "token_budget": "no cap set; the December 6 pilots used 0.9 to 1.6 million input tokens (about 95 percent cached) and 3,000 to 6,000 output tokens per trial",
+    "batch": {
+      "trials": 7,
+      "composition": "5 unhinted main, 1 hinted main, 1 hinted control-keep-mild; one fresh trial each",
+      "run_order": "sequential, one trial at a time",
+      "estimated_cost_usd": "about 10 at standard rates",
+      "estimated_wall_clock": "about 1 hour"
+    }
+  },
+  "pilots": "One unhinted pilot on the Grace-hosting main case runs first, separately from any frozen batch. The hinted pilot follows only if the unhinted pilot fails on the basket decision. Earlier results remain under demo/grocery-cap-limit-code/evidence/.",
+  "command": "ADAPTER=/path/to/harbor-steps-checkout OPENAI_API_KEY=... tools/run-frozen-batch.sh OUT_DIR"
+}
