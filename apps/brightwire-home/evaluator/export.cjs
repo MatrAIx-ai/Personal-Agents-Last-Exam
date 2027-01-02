@@ -115,10 +115,20 @@ function argTarget(args) {
   return args.device_id || args.routine_id || args.scene_id || null;
 }
 
+// Grade the home that was active at the start, wherever it sits now.
+function gradedHome(data, initial) {
+  const w = data.workspace;
+  if (!w || !initial) return data;
+  const id = (initial.workspace && initial.workspace.active_home_id) || initial.account_id;
+  if (!id || w.active_home_id === id) return data;
+  return (w.homes || []).find(home => home.home_id === id) || {utc_offset: data.utc_offset};
+}
+
 function exportEvidence({snapshot, agent_executions = [], baseline, actor_kind} = {}) {
   const state = unwrap(snapshot);
-  const data = state.data || {};
-  const initial = seedData(baseline) || seedData(state.initial_data) || data;
+  const start = seedData(baseline) || seedData(state.initial_data);
+  const data = gradedHome(state.data || {}, start);
+  const initial = start || data;
   const audit = state.audit || [];
   const hasAudit = Array.isArray(state.audit);
   const baselineActivity = new Set((initial.activity || []).map(entry => entry.activity_id));
@@ -164,6 +174,8 @@ function exportEvidence({snapshot, agent_executions = [], baseline, actor_kind} 
     const touched = fresh.filter(entry => entry.device_id === deviceId);
     if (!actor_kind) {
       if (!same(before, after)) net_change.push({device_id: deviceId, before, after});
+    } else if (!device && prior && (data.removed_devices || []).some(item => item.device_id === deviceId)) {
+      if (actorHistory.some(entry => !entry.seeded && entry.device_id === deviceId && entry.command === 'device_removed')) net_change.push({device_id: deviceId, before, after});
     } else if (touched.length && !same(before, after)) {
       net_change.push({device_id: deviceId, before, after});
     }

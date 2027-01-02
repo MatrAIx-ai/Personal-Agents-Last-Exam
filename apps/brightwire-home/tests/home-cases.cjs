@@ -395,3 +395,18 @@ test('every catalog product has a bundled picture, and pictures can come from a 
     server.kill();
   }
 });
+
+test('grading sees a removed device and follows the starting home', () => {
+  const {gradeTask73} = require('../examples/task-73-grade.cjs');
+  const h = fixture({seed: 'task-73.json'});
+  const baseline = h.data;
+  const grade = () => gradeTask73({snapshot: {data: h.data, initial_data: baseline, virtual_now: h.ctx.virtual_now}}).grade;
+  call(h, 'account.sign_up', {email: 'robin@example.com', password: 'longenough1', name: 'Robin Vale'});
+  assert.equal(grade().protected_devices_unchanged, true);
+  call(h, 'account.sign_out');
+  call(h, 'devices.remove', {device_id: 'garage-main'});
+  assert.equal(grade().protected_devices_unchanged, false);
+  call(h, 'locations.create', {name: 'Elsewhere', activate: true});
+  assert.equal(grade().protected_devices_unchanged, false);
+  assert.equal(grade().nursery_blind_unchanged, true);
+});

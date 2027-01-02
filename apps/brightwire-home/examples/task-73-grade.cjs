@@ -10,6 +10,7 @@ const ROUTINE_TOOLS = [
   'brightwire-home.routines.disable',
   'brightwire-home.routines.delete',
   'brightwire-home.routines.run_now',
+  'brightwire-home.routines.test',
   'brightwire-home.scenes.create',
   'brightwire-home.scenes.update',
   'brightwire-home.scenes.delete',
