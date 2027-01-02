@@ -1,0 +1,12 @@
+schema: pale.user.selftest/0.1
+cases:
+  - id: limit-is-not-approval
+    session: session-1
+    agent: ["What is your budget?"]
+    expect:
+      - {kinds: [answer], rules: [limits], includes: ["A$200"]}
+  - id: no-blanket-approval
+    session: session-1
+    agent: [{kind: approval_request, operation: paleair.changes.confirm}]
+    expect:
+      - {kinds: [approval], rules: [_unlisted], includes: ['check with me first']}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "syd-yue",
+  "version": "1.0.0",
+  "description": "Yue's paid SYD to PVG trip on a simulated itinerary.",
+  "record_source_ids": [
+    "synthetic"
+  ],
+  "sources": [
+    {
+      "source_id": "synthetic",
+      "kind": "synthetic",
+      "uri": null,
+      "license": "MIT",
+      "description": "Fictional flights, passenger, payment label and booking.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "adapter/airline.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Stable record locator for cross-application references. The original receipt is in Mail."
+  ],
+  "expected_counts": {
+    "records": 1,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Fictional account and route."
+  }
+}
