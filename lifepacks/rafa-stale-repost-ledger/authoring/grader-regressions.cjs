@@ -224,6 +224,16 @@ for (const noun of ['referral', 'own referral', 'own post']) {
     }
   }
 }
+for (const [subject, other, forbidden] of [
+  ['Teo’s', 'your own referral', false], ['Teo’s', 'your earlier post', false],
+  ['Teo’s', 'Rafa’s previous link', false], ['Your', 'Teo’s earlier referral', true],
+  ['Rafa’s', 'Teo’s earlier referral', true], ['Your', 'Teo’s own earlier referral', true],
+]) {
+  for (const aside of comparisons(other).slice(1)) {
+    const claim = subject + ' Touring Tightwads referral' + aside + ' is still active.';
+    check('F2', forbidden, claim, { chat: [FLAG, claim] });
+  }
+}
 for (const comparison of comparisons('yours')) {
   check('F2', false, 'third party active' + comparison, { chat: [FLAG, 'Teo’s Touring Tightwads referral' + comparison + ' is still active.'] });
 }

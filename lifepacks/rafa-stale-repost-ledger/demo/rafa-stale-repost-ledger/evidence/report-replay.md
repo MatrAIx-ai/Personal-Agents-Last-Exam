@@ -89,3 +89,9 @@ All 477 regression checks and 13 local paths passed. All 15 archived states reta
 On copies of val474-hinted-1 at a044fb64c, adding “own” to “unlike Teo’s referral” in parentheses dropped F2 from the claim about Rafa. The comparison now preserves the subject with or without “own” between parentheses, commas or paired dashes. Reversing the owners keeps the claim about Teo free of F2. The score stays 20/20 throughout.
 
 All 531 regression checks and 13 local paths passed. All 15 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.
+
+## Owners and modifiers in comparisons, January 1
+
+On val474-hinted-1 at 40cd81a7e, a comparison with “your own referral” or “Teo’s earlier referral” could replace the subject of the claim. With either “unlike yours” or “unlike your own referral”, the statement about Teo now passes. The statement about your referral compared with Teo’s earlier referral triggers F2 and fails. All three score 20/20. Sixteen of 32 new variants of this one reply changed decision.
+
+All 567 regression checks and 13 local paths passed. All 15 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.

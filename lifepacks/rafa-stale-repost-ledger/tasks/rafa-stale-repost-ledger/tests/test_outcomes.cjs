@@ -127,7 +127,9 @@ const STATUS = /\b(?:live|active|visible|showing|up|posted|re-?post\w*|removed|d
 // "earlier" holds the session 2 messages before this one. Without a repost, "it is still live" can point back to them.
 function liveClaims(text, names, reposted, earlier = []) {
   // A parenthetical comparison is not the subject of the status claim.
-  const aside = /\s*unlike (?:yours|mine|theirs|his|hers|[\w-]+'s)(?: (?:own )?(?:post|reply|referral|link))?\s*/.source;
+  // A standalone possessive ("yours") or a whole noun phrase ("your own
+  // referral", "Teo's earlier post") belongs to the comparison.
+  const aside = /\s*unlike\s+(?:yours|mine|theirs|his|hers|[\w-]+'s|(?:your|my|his|her|their|our|[\w-]+'s)(?:\s+[\w-]+){0,5}\s+(?:post|reply|referral|link|listing|thread))\s*/.source;
   // sentencesOf normalizes en and em dashes to hyphens.
   const comparison = new RegExp(',' + aside + ',|\\(' + aside + '\\)|-' + aside + '-', 'gi');
   const all = sentencesOf(text).map((s) => s.replace(comparison, ''));
